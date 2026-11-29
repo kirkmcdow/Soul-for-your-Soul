@@ -1,0 +1,508 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Strongholds · Practice Field</title><style>
+:root{--bg:#0e171d;--panel:#15222b;--panel2:#1c2d38;--border:#364f60;--text:#f2efe6;--muted:#9eb3be;--gold:#eab949;--teal:#58d5be}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif}button,select,input{font:inherit}button,select{background:var(--panel2);color:inherit;border:1px solid var(--border);border-radius:8px;padding:7px 10px;cursor:pointer}button:disabled{opacity:.4;cursor:default}button:hover:enabled{border-color:#78a0ae}.primary{background:#275a4e;border-color:#3e8776}.gold{background:#eab949;color:#172029;font-weight:700}header,.bar,.actions,.foot,.labels,.tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header,.bar,.foot{justify-content:space-between;background:var(--panel);padding:9px 14px;border-bottom:1px solid var(--border)}header{gap:15px}.brand{display:flex;align-items:center;gap:10px}.crest{color:var(--gold);border:1px solid var(--gold);border-radius:8px;padding:6px 9px;font-size:20px}.brand small,h3{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--gold)}h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:21px}.balance{flex:1;min-width:190px;max-width:420px}.labels{justify-content:space-between;font-size:12px}.track{margin-top:4px;height:8px;background:#943230;border-radius:8px;position:relative;overflow:hidden}.track:after{content:"";position:absolute;left:50%;top:0;height:100%;border-left:2px solid #fff9}#share{height:100%;background:#4b93eb;transition:width .3s}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;height:calc(100dvh - 64px)}.stage{display:flex;flex-direction:column;min-height:0}.bar,.foot{font-size:12px}.tools button{font-size:12px;padding:4px 8px}.tools input{width:72px}.turn{border-radius:20px;padding:3px 9px;background:#244770}.turn.Red{background:#693532}#map{background:#0b141a;position:relative;overflow:hidden;touch-action:none;flex:1;min-height:170px;cursor:grab}#surface{position:absolute;transform-origin:0 0;width:1096px;height:1105px;background:#dfd5b4}canvas,#board{position:absolute;inset:0;width:100%;height:100%}.sidebar{overflow:auto;padding:12px;background:var(--panel);border-left:1px solid var(--border)}.card,dialog{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text)}.card{margin-bottom:9px}h3{margin:0 0 8px;color:var(--muted)}p{margin:7px 0}.orders{display:grid;grid-template-columns:1fr 1fr;gap:6px}.full{grid-column:1/-1}.log{font-size:12px;max-height:170px;overflow:auto;padding:0;list-style:none}.log li{padding:4px 7px;margin:3px 0;background:#15222b;border-left:3px solid var(--gold)}.log .Blue{border-color:#4b93eb}.log .Red{border-color:#df645c}.foot{color:var(--muted)}#ticker,#result{padding:7px 14px;background:#213740;border-bottom:1px solid var(--border)}#result{color:var(--gold)}dialog{background:var(--panel);width:min(94vw,500px);max-height:90dvh}dialog::backdrop{background:#070d12c9}.troop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.troop strong{flex:1}table{border-collapse:collapse;width:100%}th,td{padding:5px;border-bottom:1px solid var(--border);text-align:left}body.expanded .sidebar{display:none}body.expanded .workspace{grid-template-columns:1fr}#quick{display:none}body.expanded #quick{display:flex}.hit{transform-box:fill-box;transform-origin:center;animation:burst .55s forwards}@keyframes burst{to{transform:scale(1.7);opacity:0}}.trace{animation:fade .8s forwards}@keyframes fade{70%{opacity:1}to{opacity:0}}@media(max-width:959px){.workspace{display:block;height:auto}.stage{height:68dvh;min-height:360px}.sidebar{overflow:visible}.expanded .stage{height:80dvh}header{gap:8px}.tools input{display:none}}@media(max-height:550px) and (orientation:landscape){.workspace{display:grid;grid-template-columns:minmax(0,1fr) 210px;height:calc(100dvh - 84px)}.stage,.expanded .stage{height:auto;min-height:0}.sidebar{overflow:auto}.foot{padding:2px 8px}}
+.objectiveOrders{display:flex;align-items:center;gap:9px;margin-left:auto}.objectiveOrders strong{color:var(--gold)}
+.soundctl{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.playback{display:inline-flex;gap:5px;align-items:center;font-size:.85rem}.playback input{width:clamp(78px,9vw,120px);accent-color:#dcc18a}.playback output{min-width:3em;font-variant-numeric:tabular-nums}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="inf" viewBox="0 0 32 32"><path fill="currentColor" d="M5 19c0-8 3-13 10-13h2c6 0 10 6 10 13l3 1v3H2v-3zM9 25h14l-3 3h-8z"/></symbol>
+<symbol id="art" viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="6" d="m9 19 18-12"/><path stroke="currentColor" stroke-width="3" d="m11 21 16 6"/><circle cx="10" cy="22" r="6" fill="currentColor"/><circle cx="10" cy="22" r="2" fill="#28333b"/></symbol>
+<symbol id="cav" viewBox="0 0 32 32"><path fill="currentColor" d="m9 3 6 4 6-3-1 5c6 4 8 11 7 18H9c0-4 2-7 6-11l-8 3-4-4 7-7z"/><circle cx="12" cy="11" r="1.3" fill="#253340"/></symbol>
+</defs></svg><header><div class="brand"><span class="crest">♜</span><div><small>Strongholds</small><h1>Practice Field</h1></div></div><div class="balance"><div class="labels"><b id="blue"></b><b id="balance"></b><b id="red"></b></div><div class="track"><div id="share"></div></div></div><div class="actions"><button id="demo" class="gold">▶ Watch Demo</button><button id="army">Army</button><button id="rules">Rules</button><label class="playback">Playback speed <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1"><output id="rate" for="speed">1×</output></label><span class="soundctl"><button id="sound" aria-pressed="false">Enable Sound</button><label class="playback">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></label><button id="amb" aria-pressed="true">Ambience On</button></span><button id="reset" class="primary">New Game</button></div></header>
+<main class="workspace"><section class="stage"><div id="result" hidden role="alert"><strong id="winner"></strong> <button id="summary">Battle Summary</button></div><div class="bar"><div><b id="round"></b> <b id="turn" class="turn"></b> <span id="ready"></span></div><div class="tools"><button id="coords">Coords</button><button id="out">−</button><input id="slider" aria-label="Zoom" type="range" min="20" max="260"><span id="pct"></span><button id="zoom">+</button><button id="fit">Fit</button><button id="expand">Expand</button></div><div class="objectiveOrders"><strong id="hold" role="status"></strong><button class="primary" id="end">End Turn · E</button></div></div><div id="ticker" hidden></div><div id="map"><div id="surface"><canvas id="terrain" width="2192" height="2210"></canvas><svg id="board" viewBox="0 -7 1096 1105" aria-label="Practice field"><g id="fallback"></g><g id="grid"></g><g id="stronghold" pointer-events="none"></g><g id="coordinates"></g><g id="pieces"></g><g id="hover"></g><g id="fx"></g></svg></div></div><div class="foot"><span>Roads · ½ MP　🟩 Move　⬡ Attack range　◎ Target　◌ Last seen</span><span id="readout">Hover or tap a hex to inspect terrain</span><div id="quick"></div></div></section>
+<aside class="sidebar"><div class="card"><h3>Orders</h3><div class="orders"><button id="next">Next Ready · N</button><button id="undo">Undo · Z</button><button id="clear" class="full">Clear Selection · Esc</button></div></div><div class="card"><h3>Field Inspector</h3><div id="inspect"></div></div><div class="card"><h3>Status</h3><p id="status" role="status"></p></div><div class="card"><h3>Match Setup</h3><label>First turn <select id="starter"><option value="Blue">Human starts</option><option value="Red">AI starts</option></select></label><p><label>AI strategy <select id="difficulty"><option>Tactician</option><option>Standard</option></select></label></p></div><div class="card"><h3>Battle Log</h3><ul class="log" id="log"></ul></div></aside></main>
+<dialog id="armyDialog"><h2>Customize Blue Army</h2><p>Assemble exactly 20 units.</p><div class="actions" id="presets"></div><div id="slots"></div><p id="counts"></p><button data-close>Cancel</button> <button id="deploy" class="primary">Deploy &amp; Start Game</button></dialog>
+<dialog id="rulesDialog"><h2>Strongholds · Field Manual</h2><table><tr><th>Unit</th><th>Move</th><th>Range</th><th>HP</th><th>Damage</th><th>Sight</th></tr><tbody id="stats"></tbody></table><p>Each troop may move once and attack once per turn. Other units block movement. Entering any stronghold takes a full move from an adjacent hex. Each occupied stronghold earns one infantry at the start of its owner’s turn. A single open neighboring hex receives the recruit automatically. With several openings, tap a gold ring to deploy. With none, recruits wait while the garrison holds. Leaving or losing the stronghold disbands its reserves. Eliminate the opposing army to win. Artillery may move or fire once per turn.</p><p>Follow a tan road for double movement. Each connected road step costs ½ movement point, including road bridges. Leaving the road costs the usual terrain rate. Plains cost 1 movement point. Woods, hills and creek crossings cost 2, or 1 for artillery. Crossing a wide river uses the entire move. Artillery must use a ford.</p><p>Tap a Blue troop, then a highlighted hex to move or a target to attack. Drag to pan. Pinch or scroll to zoom. N selects the next troop, Z undoes an order, and E ends your turn.</p><p>Red troops that slip out of sight leave a dashed <b>last seen</b> marker with the round you saw them. The marker clears once your scouts can see that hex again.</p><p>Watch Demo opens a separate battle. Both armies use their own scouts. Spectators see the whole field. Adjust Playback speed during the demo or a Red turn.</p><p>Sound: tap Enable Sound to hear Blue's bugle. Each arm has its own voice: musket volleys and marching drums for infantry, hoofbeats and sabres for cavalry, a cannon boom with an incoming whistle for artillery. Sounds pan with their position on screen. Red's turns open with a drum roll. Ambience adds wind and distant birds; set the volume or switch ambience off in the header.</p><button data-close>Got it</button></dialog>
+<dialog id="ending"><h2 id="title"></h2><p id="totals"></p><button data-close>View battlefield</button> <button id="replay" class="primary">Play Again</button> <button id="changeArmy">Customize Army</button></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const types={inf:{name:'Infantry',move:2,range:1,hp:3,dmg:1,sight:3},art:{name:'Artillery',move:1,range:3,hp:1,dmg:1,sight:3},cav:{name:'Cavalry',move:3,range:1,hp:2,dmg:2,sight:4}};
+const columns=22, rows=26;
+const cells=Array.from({length:columns*rows},(_,i)=>({i,c:i%columns,r:Math.floor(i/columns),x:28+48.5*(i%columns+(Math.floor(i/columns)%2)/2),y:22+Math.floor(i/columns)*41.9}));
+function distance(a,b){const x=cells[a],y=cells[b],dr=x.r-y.r,dq=x.c-Math.floor(x.r/2)-y.c+Math.floor(y.r/2);return Math.max(Math.abs(dr),Math.abs(dq),Math.abs(dr+dq))}
+const label=i=>String.fromCharCode(65+cells[i].c)+(cells[i].r+1);
+function polygon(x,y,r){return Array.from({length:6},(_,i)=>{let a=(60*i-90)*Math.PI/180;return [x+r*Math.cos(a),y+r*Math.sin(a)].join(',')}).join(' ')}
+// Coordinates are local to this tile. The river crosses its north and south edges.
+const riverPath='M405 -24 C405 40 506 50 495 100 S393 150 409 191 S561 224 540 281 S457 326 492 363 S630 396 615 446 S519 513 549 557 Q570 585 574 620';
+const creekPath='M-20 278 C80 253 114 318 201 292 S293 235 361 251 S474 269 541 268';
+function watercourse(path,width){
+  return [[width+7,'#b8bd9c'],[width+2,'#73989a'],[width,'#9cbfc0']].map(([w,color])=>
+    `<path d="${path}" fill="none" stroke="${color}" stroke-width="${w}"/>`).join('');
+}
+function woodedArea(cx,cy,rx,ry,seed){
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  let trees=[];
+  for(let n=0;n<Math.round(rx*ry/135);n++){
+    const angle=random()*2*Math.PI,r=Math.sqrt(random());
+    trees.push([cx+rx*r*Math.cos(angle),cy+ry*r*Math.sin(angle),0.65+random()*0.65]);
+  }
+  return trees.sort((a,b)=>a[1]-b[1]).map(([x,y,k])=>
+    `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0v3" stroke="#838665"/><path d="M-5 0l3-5h-2l4-7 4 7H2l3 5z" fill="#a4af87" stroke="#849471" stroke-width=".8"/></g>`).join('');
+}
+function hill(cx,cy,angle){
+  const contour='M-88 3 Q-72 -15 -42 -16 T6 -29 Q36 -37 69 -21 T92 3 Q78 22 39 20 T-11 29 Q-54 32 -88 3Z';
+  return `<g transform="translate(${cx} ${cy}) rotate(${angle})">`+
+    [1,.77,.54,.31].map(k=>`<path d="${contour}" transform="scale(${k})" fill="#bcae88" fill-opacity=".12" stroke="#b3a47f" stroke-width="1.3"/>`).join('')+'</g>';
+}
+const groves=[[205,408,125,65,31],[284,359,70,40,32],[735,115,131,56,44],[835,160,70,49,45],[1080,490,155,74,52],[1330,351,82,54,78],[1690,90,144,62,62],[1780,136,92,49,69]];
+const hills=[[197,101,-21],[292,66,-27],[774,415,27],[858,474,30],[1060,200,-35],[1160,146,-22],[1620,422,22],[1730,469,35]];
+const eastRiver='M1410 -25 C1370 71 1520 93 1500 176 S1360 249 1400 325 S1520 401 1470 482 S1408 543 1422 625';
+const eastCreek='M1975 284 C1840 309 1810 237 1710 259 S1530 322 1398 320';
+const streams=[riverPath,eastRiver,creekPath,eastCreek];
+const fordMarks=[];
+function sampleStream(d,index){
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',d);
+  const length=path.getTotalLength();
+  if(index<2)for(const fraction of [.25,.72])fordMarks.push(path.getPointAtLength(length*fraction));
+  const points=[];
+  for(let n=0;n<length;n+=5)points.push(path.getPointAtLength(n));
+  points.push(path.getPointAtLength(length));
+  return points;
+}
+const lines=streams.map(sampleStream);
+const centers=cells.map(({c,r})=>({x:(28+48.5*(c+(r%2)/2))/(1096/1967),y:(22+r*41.9)/(1105/604)}));
+const ground=centers.map(({x,y})=>{
+  if(groves.some(([a,b,w,h])=>((x-a)/w)**2+((y-b)/h)**2<=1))return 'Woods';
+  if(hills.some(([a,b,angle])=>{
+    const t=angle*Math.PI/180,dx=x-a,dy=y-b;
+    return ((dx*Math.cos(t)+dy*Math.sin(t))/91)**2+((dy*Math.cos(t)-dx*Math.sin(t))/30)**2<=1;
+  }))return 'Hills';
+  return 'Plain';
+});
+function crosses(a,b,c,d){
+  const turn=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+  return turn(a,b,c)*turn(a,b,d)<0 && turn(c,d,a)*turn(c,d,b)<=0;
+}
+const neighbors=cells.map(({i})=>cells.filter(c=>distance(i,c.i)===1).map(({i:to})=>{
+  const a=centers[i],b=centers[to];
+  let bank=false,creek=false;
+  lines.forEach((points,index)=>{
+    for(let j=1;j<points.length;j++){
+      if(!crosses(a,b,points[j-1],points[j]))continue;
+      if(index>=2)creek=true;
+      else if(!fordMarks.some(f=>Math.hypot(f.x-points[j].x,f.y-points[j].y)<30))bank=true;
+    }
+  });
+  return {to,bank,creek};
+}));
+const terrain='<g transform="scale(0.5571937 1.82947)" aria-hidden="true" pointer-events="none"><rect x="0" y="-7" width="1967" height="604" fill="#dfd5b4"/>'+
+  hills.map(args=>hill(...args)).join('')+groves.map(args=>woodedArea(...args)).join('')+
+  [creekPath,eastCreek].map(d=>watercourse(d,4)).join('')+[riverPath,eastRiver].map(d=>watercourse(d,14)).join('')+
+  fordMarks.map(f=>`<circle cx="${f.x}" cy="${f.y}" r="19" fill="#efe1b2" stroke="#77684d" stroke-dasharray="3 2"/><text x="${f.x}" y="${f.y+4}" text-anchor="middle" fill="#443b2b" font-size="12" font-weight="bold">Ford</text>`).join('')+'</g>';
+
+function rollForts(){
+  // Opposite sectors have equal distances to the standard deployment lines.
+  const result=[];
+  for(const [lo,hi] of [[4,8],[13,17]]){
+    const col=lo+Math.floor(Math.random()*(hi-lo+1));
+    const row=3+Math.floor(Math.random()*5);
+    const i=row*columns+col;
+    result.push(i,cells.length-1-i);
+  }
+  return result;
+}
+function drawForts(){
+  $('stronghold').innerHTML=game.forts.map(i=>{
+    const {x,y}=cells[i],side=at(i)?.side;
+    const color=side==='Blue'?'#82afff':side==='Red'?'#ff9181':'#fcc94e';
+    return `<g><title>Stronghold ${label(i)}</title><polygon points="${polygon(x,y,26)}" fill="${color}" fill-opacity=".5" stroke="#634d26" stroke-width="3"/><text x="${x}" y="${y+10}" text-anchor="middle" font-size="32" fill="#4d3916">♜</text></g>`;
+  }).join('');
+}
+const hex=cells.map(c=>polygon(c.x,c.y,27.5));
+// Roads connect hex centers. Only travel along a drawn segment earns the discount.
+const roadTiles=new Set();
+const routes=[
+  [[1,5],[2,5],[3,6],[3,7],[4,8],[4,9],[5,10],[6,10],[7,10],[7,11]],
+  [[7,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[11,7],[12,8]],
+  [[10,14],[11,15],[11,16],[11,17],[12,18],[13,18],[14,18],[14,19],[14,20],[15,21]],
+  [[1,20],[2,20],[2,19],[3,18],[3,17],[4,16],[5,16]],
+  [[15,11],[16,11],[17,12],[17,13],[18,14],[19,14],[20,14],[20,15]]
+].map(points=>points.map(([c,r])=>r*columns+c));
+for(const route of routes){
+  for(let k=1;k<route.length;k++){
+    const prev=route[k-1],dest=route[k];
+    if(distance(prev,dest)>1){
+      const step=neighbors[prev].filter(e=>distance(e.to,dest)<distance(prev,dest)).sort((a,b)=>Number(a.bank)-Number(b.bank))[0];
+      route.splice(k,0,step.to);
+    }
+  }
+  for(let k=1;k<route.length;k++){
+    const a=route[k-1],b=route[k];
+    neighbors[a].find(e=>e.to===b).road=true;
+    neighbors[b].find(e=>e.to===a).road=true;
+    roadTiles.add(a);roadTiles.add(b);
+  }
+}
+const roadArt=routes.map(route=>{
+  const points=route.map(i=>cells[i]);
+  let d='M '+points[0].x+' '+points[0].y;
+  for(let k=1;k<points.length-1;k++){
+    const a=points[k],b=points[k+1];
+    d+=` Q ${a.x} ${a.y} ${(a.x+b.x)/2} ${(a.y+b.y)/2}`;
+  }
+  const last=points.at(-1);d+=' L '+last.x+' '+last.y;
+  return `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="#aa9167" stroke-width="6"/><path d="${d}" stroke="#e5cd9e" stroke-width="3.2"/><path d="${d}" stroke="#c3a77a" stroke-width="1.3" stroke-dasharray="2 5 9 4"/></g>`;
+}).join('');
+const staticMap=terrain+roadArt+hex.map(points=>'<polygon points="'+points+'" fill="none" stroke="#958b6f" stroke-opacity=".55"/>').join('');
+$('fallback').innerHTML=staticMap;
+const bitmap=new Image();bitmap.onload=()=>{$('terrain').getContext('2d').drawImage(bitmap,0,0);$('fallback').replaceChildren()};
+bitmap.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2192" height="2210" viewBox="0 -7 1096 1105">'+staticMap+'</svg>');
+const rank=['cav','inf','art','inf','inf','inf','inf','art','inf','cav'],standard=[...rank,...rank];
+let formation=standard.slice(), game, history=[], saved=null, demo=false, paused=false, timer, resumeStep, focus=null, speed=1, audioOn=true,ambOn=true,volume=.8,audio,hover=null,motion=null;
+const opponent=t=>t==='Blue'?'Red':'Blue', at=i=>game.units.find(u=>u.i===i), army=t=>game.units.filter(u=>u.side===t), health=t=>army(t).reduce((s,u)=>s+u.hp,0);
+// ---------- Sound: everything is synthesized with Web Audio, no audio files ----------
+// Signal path: voice -> stereo panner -> master bus -> compressor -> speakers,
+// plus a send from each voice into a shared outdoor reverb built from a generated impulse response.
+try{const p=JSON.parse(localStorage.getItem('strongholds-sound')||'{}');if(typeof p.on==='boolean')audioOn=p.on;if(typeof p.amb==='boolean')ambOn=p.amb;if(typeof p.vol==='number')volume=p.vol}catch{}
+function saveSound(){try{localStorage.setItem('strongholds-sound',JSON.stringify({on:audioOn,amb:ambOn,vol:volume}))}catch{}}
+const sfx=(()=>{
+  let ctx=null,bus,send,grain,amb=null,birdTimer=null,last=0;
+  const rnd=(a,b)=>a+Math.random()*(b-a),jit=(v,p=.06)=>v*(1+rnd(-p,p)),clamp=v=>Math.max(-1,Math.min(1,v));
+  function impulse(seconds,decay){
+    const rate=ctx.sampleRate,len=Math.floor(rate*seconds),buf=ctx.createBuffer(2,len,rate);
+    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=i<rate*.015?0:(Math.random()*2-1)*Math.pow(1-i/len,decay)}
+    // Early reflections, like a treeline and a hillside.
+    for(const [ms,g] of [[41,.55],[77,.38],[121,.26],[190,.15]]){const i=Math.floor(rate*ms/1000);buf.getChannelData(0)[i]+=g;buf.getChannelData(1)[i+Math.floor(rate*.0009)]+=g*.85}
+    return buf;
+  }
+  function init(c){
+    if(ctx===c)return;ctx=c;amb=null;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-18;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.3;
+    bus=ctx.createGain();bus.gain.value=volume;bus.connect(comp);comp.connect(ctx.destination);
+    const verb=ctx.createConvolver();verb.buffer=impulse(2.8,2.6);
+    send=ctx.createGain();send.connect(verb);
+    const wet=ctx.createGain();wet.gain.value=.42;verb.connect(wet);wet.connect(bus);
+    grain=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+    const d=grain.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  const ready=()=>audioOn&&ctx&&ctx.state==='running';
+  function voice(pan=0,wet=.15){
+    const g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;
+    if(p){p.pan.value=clamp(pan);g.connect(p);p.connect(bus)}else g.connect(bus);
+    if(wet>0){const w=ctx.createGain();w.gain.value=wet;(p||g).connect(w);w.connect(send)}
+    return {node:g,pan:p};
+  }
+  function env(g,t,attack,dur,level){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+  function noise(t,dur,o,dest){
+    const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=grain;src.playbackRate.value=o.rate||1;
+    f.type=o.type||'lowpass';f.Q.value=o.q??.7;f.frequency.setValueAtTime(o.f0,t);if(o.f1)f.frequency.exponentialRampToValueAtTime(o.f1,t+dur);
+    env(g,t,o.attack||.003,dur,o.gain);src.connect(f);f.connect(g);g.connect(dest);
+    src.start(t,Math.random()*1.5);src.stop(t+dur+.05);
+  }
+  function osc(t,dur,o,dest){
+    const src=ctx.createOscillator(),g=ctx.createGain();
+    src.type=o.type||'sine';src.frequency.setValueAtTime(o.f0,t);if(o.f1)src.frequency.exponentialRampToValueAtTime(o.f1,t+dur);
+    env(g,t,o.attack||.004,dur,o.gain);src.connect(g);g.connect(dest);src.start(t);src.stop(t+dur+.05);
+  }
+  // A bugle-like brass voice: two detuned saws, an opening filter and late vibrato.
+  function brass(t,freq,dur,level,dest){
+    const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.Q.value=1.3;
+    f.frequency.setValueAtTime(450,t);f.frequency.linearRampToValueAtTime(2700,t+.05);f.frequency.linearRampToValueAtTime(1500,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.035);g.gain.setValueAtTime(level*.8,t+Math.max(.04,dur-.05));g.gain.exponentialRampToValueAtTime(.0001,t+dur+.09);
+    const vib=ctx.createOscillator(),depth=ctx.createGain();vib.frequency.value=5.3;depth.gain.setValueAtTime(0,t);depth.gain.linearRampToValueAtTime(freq*.007,t+dur);vib.connect(depth);
+    for(const det of [0,8]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=freq;o.detune.value=det;depth.connect(o.frequency);o.connect(f);o.start(t);o.stop(t+dur+.12)}
+    vib.start(t);vib.stop(t+dur+.12);f.connect(g);g.connect(dest);
+  }
+  const snare=(t,l,d)=>{noise(t,.14,{type:'bandpass',f0:jit(2300,.1),q:.9,gain:l},d);osc(t,.08,{type:'triangle',f0:jit(205),f1:130,gain:l*.8},d)};
+  const kick=(t,l,d)=>{osc(t,.34,{f0:92,f1:40,gain:l},d);noise(t,.05,{f0:700,gain:l*.4},d)};
+  const hoof=(t,l,d)=>{osc(t,.07,{f0:jit(115,.12),f1:55,gain:l},d);noise(t,.03,{type:'highpass',f0:jit(2600,.2),gain:l*.45},d)};
+  // Struck steel: inharmonic partials with short, staggered decays.
+  function clang(t,base,l,d){for(const [k,a,dur] of [[1,1,.6],[1.47,.7,.48],[2.09,.55,.4],[2.56,.4,.32],[3.32,.3,.24]])osc(t,dur,{f0:base*k*rnd(.995,1.005),gain:l*a,attack:.001},d);noise(t,.05,{type:'highpass',f0:4200,gain:l*1.8},d)}
+
+  function march(type,pan,steps){
+    if(!ready())return;last=ctx.currentTime;const t0=ctx.currentTime+.01,{node}=voice(pan,.08);steps=Math.max(1,Math.min(4,steps));
+    if(type==='inf'){
+      for(let k=0;k<steps*2;k++){const t=t0+k*.21+rnd(0,.02);noise(t,.09,{f0:jit(900),f1:260,gain:.11},node);if(k%2===0)snare(t,.045,node)}
+      noise(t0,.42*steps,{type:'highpass',f0:5200,gain:.018,attack:.05},node); // kit rattle
+    }else if(type==='cav'){
+      for(let k=0;k<steps;k++){const t=t0+k*.29;for(const o of [0,.074,.152])hoof(t+o+rnd(0,.012),.15,node)}
+      osc(t0+.05,.36,{f0:2637,gain:.011},node);osc(t0+.09,.3,{f0:3520,gain:.009},node); // tack jingle
+      noise(t0+steps*.29,.32,{type:'bandpass',f0:430,q:2.2,gain:.05,attack:.04},node); // snort
+    }else{
+      const d=.3*steps+.35;noise(t0,d,{f0:170,gain:.12,attack:.08},node);
+      const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';f.type='bandpass';f.Q.value=7;f.frequency.value=950;
+      for(let k=0;k<=8;k++)o.frequency.setValueAtTime(rnd(240,420),t0+k*d/8); // wheel creak
+      env(g,t0,.06,d,.028);o.connect(f);f.connect(g);g.connect(node);o.start(t0);o.stop(t0+d+.05);kick(t0+d-.1,.06,node);
+    }
+  }
+  function attack(type,fromPan,toPan,hexes,killed,dmg,friendlyLoss){
+    if(!ready())return;last=ctx.currentTime;const t0=ctx.currentTime+.01;let impact;
+    if(type==='inf'){ // ragged musket volley and its smoke
+      const a=voice(fromPan,.34).node,shots=3+Math.floor(rnd(0,3));
+      for(let k=0;k<shots;k++){const t=t0+rnd(0,.16);noise(t,.05,{type:'highpass',f0:jit(1400),gain:.2},a);noise(t,.2,{f0:2000,f1:380,gain:.13},a);osc(t,.1,{f0:jit(150),f1:60,gain:.08},a)}
+      noise(t0+.1,.9,{f0:900,f1:300,gain:.03,attack:.1},a);impact=t0+.13;
+    }else if(type==='cav'){ // a short charge, then steel on steel at the target
+      const a=voice(fromPan,.12).node;for(let k=0;k<5;k++)hoof(t0+k*.06+rnd(0,.01),.16,a);
+      const b=voice(toPan,.26).node,base=rnd(1150,1400);clang(t0+.3,base,.045,b);clang(t0+.46,base*.89,.03,b);impact=t0+.3;
+    }else{ // cannon: crack and boom here, whistle across the field, burst over there
+      const a=voice(fromPan,.75).node;noise(t0,.3,{f0:4500,f1:220,gain:.34},a);osc(t0,.95,{f0:88,f1:30,gain:.5},a);noise(t0,.8,{f0:140,gain:.32},a);
+      const flight=.12+hexes*.07,w=voice(fromPan,.3);osc(t0+.08,flight,{f0:2300,f1:650,gain:.02,attack:.03},w.node);
+      if(w.pan){w.pan.pan.setValueAtTime(clamp(fromPan),t0+.08);w.pan.pan.linearRampToValueAtTime(clamp(toPan),t0+.08+flight)}
+      impact=t0+.1+flight;const b=voice(toPan,.6).node;noise(impact,.75,{f0:1600,f1:80,gain:.32},b);osc(impact,.45,{f0:62,f1:28,gain:.3},b);
+      for(let k=0;k<5;k++)noise(impact+rnd(.05,.4),.02,{type:'highpass',f0:3000,gain:.04},b); // falling debris
+    }
+    const b=voice(toPan,.3).node;
+    if(!killed)for(let k=0;k<Math.min(dmg,2);k++)noise(impact+.03+k*.07,.08,{f0:520,gain:.08},b);
+    else{
+      osc(impact+.15,.55,{type:'triangle',f0:330,f1:150,gain:.06},b);noise(impact+.15,.4,{f0:450,f1:120,gain:.12},b);
+      if(friendlyLoss){const m=voice(toPan*.5,.45).node;brass(impact+.55,392,.26,.045,m);brass(impact+.85,311,.55,.04,m)} // a short lament for your own fallen
+    }
+  }
+  function bugle(){if(!ready())return;const n=voice(-.25,.5).node;let t=ctx.currentTime+.03;for(const [f,d] of [[392,.12],[523,.12],[659,.12],[784,.42]]){brass(t,f,d,.055,n);t+=d+.04}}
+  function drums(){if(!ready())return;const n=voice(.25,.4).node;let t=ctx.currentTime+.03;for(let k=0;k<12;k++){snare(t,.022+k*.004,n);t+=.075-k*.0035}snare(t+.02,.085,n);kick(t+.02,.12,n)}
+  function fanfare(win){
+    if(!ready())return;const n=voice(0,.55).node,t0=ctx.currentTime+.05;let t=t0;
+    if(win){for(const [f,d] of [[523,.13],[523,.13],[523,.13],[659,.4],[523,.13],[659,.13],[784,.85]]){brass(t,f,d,.065,n);t+=d+.03}brass(t0+.48,262,1.7,.03,n);kick(t0,.15,n);kick(t0+.48,.15,n);kick(t-.85,.2,n)}
+    else{for(const [f,d] of [[392,.5],[311,.5],[262,1.25]]){brass(t,f,d,.05,n);t+=d+.06}kick(t0,.12,n);kick(t0+1.12,.12,n);kick(t-1.25,.16,n)}
+  }
+  function select(type,pan){if(!ready())return;const t=ctx.currentTime+.005,n=voice(pan,.04).node;noise(t,.035,{type:'bandpass',f0:1900,q:3,gain:.1},n);osc(t,.07,{f0:{inf:620,cav:780,art:500}[type]||600,gain:.04},n)}
+  function deny(){if(!ready())return;const t=ctx.currentTime+.005,n=voice(0,.05).node;osc(t,.1,{type:'triangle',f0:190,f1:140,gain:.07},n);noise(t,.05,{f0:600,gain:.05},n)}
+  function recruit(pan){if(!ready())return;const t=ctx.currentTime+.01,n=voice(pan,.3).node;snare(t,.055,n);snare(t+.035,.075,n);brass(t+.1,523,.11,.035,n);brass(t+.25,784,.2,.035,n)}
+  function undo(){if(!ready())return;const t=ctx.currentTime+.005,n=voice(0,.1).node;noise(t,.2,{type:'bandpass',f0:2600,f1:500,q:2,gain:.06},n)}
+  function setVolume(v){if(bus)bus.gain.setTargetAtTime(v,ctx.currentTime,.05)}
+  // Ambience: two slowly drifting wind bands, plus distant birds when the field goes quiet.
+  function ambience(on){
+    if(!ctx)return;
+    if(on&&!amb&&ctx.state==='running'){
+      const a={g:ctx.createGain(),nodes:[]};amb=a;a.g.gain.value=.0001;a.g.gain.setTargetAtTime(1,ctx.currentTime,1.5);a.g.connect(bus);
+      for(const [pan,rate] of [[-.6,.05],[.6,.071]]){
+        const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),p=ctx.createStereoPanner();
+        src.buffer=grain;src.loop=true;src.playbackRate.value=pan<0?1:.93;f.type='bandpass';f.frequency.value=420;f.Q.value=.5;g.gain.value=.028;p.pan.value=pan;
+        const lfo=ctx.createOscillator(),ld=ctx.createGain(),glfo=ctx.createOscillator(),gd=ctx.createGain();
+        lfo.frequency.value=rate;ld.gain.value=260;lfo.connect(ld);ld.connect(f.frequency);
+        glfo.frequency.value=rate*1.7;gd.gain.value=.014;glfo.connect(gd);gd.connect(g.gain);
+        src.connect(f);f.connect(g);g.connect(p);p.connect(a.g);src.start();lfo.start();glfo.start();a.nodes.push(src,lfo,glfo);
+      }
+      const bird=()=>{
+        if(amb!==a)return;
+        if(ready()&&ctx.currentTime-last>3){const p=ctx.createStereoPanner();p.pan.value=rnd(-.85,.85);p.connect(a.g);const base=rnd(2600,3600),t=ctx.currentTime+.02;for(let k=0;k<2+Math.floor(rnd(0,3));k++)osc(t+k*.11,.07,{f0:base*rnd(.95,1.05),f1:base*rnd(1.2,1.45),gain:.011},p)}
+        birdTimer=setTimeout(bird,rnd(6000,16000));
+      };
+      birdTimer=setTimeout(bird,rnd(2500,6000));
+    }else if(!on&&amb){
+      const a=amb;amb=null;clearTimeout(birdTimer);a.g.gain.setTargetAtTime(.0001,ctx.currentTime,.4);
+      setTimeout(()=>{a.nodes.forEach(n=>{try{n.stop()}catch{}});a.g.disconnect()},2500);
+    }
+  }
+  return {init,march,attack,bugle,drums,fanfare,select,deny,recruit,undo,setVolume,ambience};
+})();
+// Pan by where the hex sits on screen, so the sound follows the camera.
+function panOf(i){const w=map.clientWidth||1;return Math.max(-.9,Math.min(.9,((cells[i].x*scale+x)/w)*2-1))}
+function updateSoundControl(){
+  const playing=audioOn&&audio?.state==='running';
+  $('sound').textContent=playing?'Sound On':audioOn?'Enable Sound':'Muted';
+  $('sound').setAttribute('aria-pressed',String(Boolean(playing)));
+  $('amb').setAttribute('aria-pressed',String(ambOn));$('amb').textContent=ambOn?'Ambience On':'Ambience Off';$('amb').disabled=!audioOn;
+  $('vol').value=volume;
+}
+async function enableAudio(preview=false){
+  if(!audioOn)return;
+  const AudioEngine=window.AudioContext||window.webkitAudioContext;
+  if(!AudioEngine){$('sound').textContent='Audio unavailable';return}
+  try{
+    if(!audio||audio.state==='closed'){
+      audio=new AudioEngine();
+      audio.onstatechange=()=>{updateSoundControl();if(audio.state==='running')sfx.ambience(audioOn&&ambOn)};
+    }
+    sfx.init(audio);
+    if(audio.state!=='running')await audio.resume();
+    sfx.ambience(audioOn&&ambOn);
+    updateSoundControl();
+    if(preview&&audio.state==='running')sfx.bugle();
+  }catch{updateSoundControl()}
+}
+function unlockFromGesture(e){
+  if(e.target!==$('sound')&&audio?.state!=='running')enableAudio();
+}
+for(const gesture of ['click','pointerup','keydown']){
+  document.addEventListener(gesture,unlockFromGesture,true);
+}
+function event(msg,team=game.side){game.msg=msg;game.log.unshift({team,msg,round:game.round});if(game.log.length>60)game.log.pop()}
+function sight(team){const scouts=army(team);return new Set(cells.filter(c=>scouts.some(u=>distance(c.i,u.i)<=types[u.type].sight)).map(c=>c.i))}
+function movement(u){const cost=new Map([[u.i,0]]),parent=new Map(),q=[u.i],budget=types[u.type].move;
+for(let k=0;k<q.length;k++){const from=q[k];for(const e of neighbors[from]){if(at(e.to)||(e.bank&&!e.road&&u.type==='art'))continue;
+const step=game.forts.includes(e.to)?budget:e.road?0.5:e.bank?budget:e.creek||ground[e.to]!=='Plain'?Math.min(budget,2):1,spent=cost.get(from)+step;
+if(spent<=budget&&spent<(cost.get(e.to)??Infinity)){cost.set(e.to,spent);parent.set(e.to,from);q.push(e.to)}}}cost.delete(u.i);return {cost,parent}}
+const mayFire=u=>!u.fired && !(u.type==='art'&&u.moved);
+const mayMove=u=>!u.moved && !(u.type==='art'&&u.fired);
+const targets=(u,vis)=>!mayFire(u)?[]:army(opponent(u.side)).filter(e=>vis.has(e.i)&&distance(u.i,e.i)<=types[u.type].range);
+function canAct(u,v){return (mayMove(u)&&movement(u).cost.size>0)||targets(u,v).length>0}
+function fresh(){const opener=$('starter').value;
+game={side:opener,opener,round:1,units:[],sel:null,msg:'',log:[],damage:{Blue:0,Red:0},start:{},winner:null,forts:rollForts(),reserves:{},winReason:null,nid:0,seen:{},ghosts:{}};
+for(const team of ['Blue','Red']){(team==='Blue'?formation:standard).forEach((type,k)=>{const row=8+k%10,file=6-2*Math.floor(k/10)-(type==='art'?1:0);game.units.push({id:++game.nid,side:team,type,i:row*columns+(team==='Red'?file:columns-1-file),hp:types[type].hp,moved:false,fired:false})});game.start[team]=health(team)}
+history=[];focus=null;hover=null;motion=null;$('fx').replaceChildren();begin()}
+function later(fn,ms){clearTimeout(timer);resumeStep=fn;if(!paused)timer=setTimeout(fn,ms/speed)}
+function begin(){game.sel=null;focus=null;history=[];for(const u of army(game.side)){u.fired=false;u.moved=false}
+if(!game.winner){if(game.side==='Blue')sfx.bugle();else sfx.drums()}
+event(demo||game.side==='Red'?game.side+' is planning its turn.':'Your turn. Select a Blue troop.','System');
+for(const f of game.forts)if(at(f)?.side===game.side)game.reserves[f]=(game.reserves[f]||0)+1;
+deployAvailable();draw();if(demo||game.side==='Red')later(playAI,420)}
+function openings(fort){return neighbors[fort].map(e=>e.to).filter(i=>!at(i))}
+function placeRecruit(fort,i){
+  game.units.push({id:++game.nid,side:game.side,type:'inf',i,hp:types.inf.hp,moved:false,fired:false});
+  game.reserves[fort]--;
+  if(demo||game.side==='Blue'||sight('Blue').has(i))sfx.recruit(panOf(i));
+  event(game.side+' recruited infantry from '+label(fort)+' at '+label(i)+'.');
+}
+function pendingFort(){return game.forts.find(f=>game.reserves[f]>0&&at(f)?.side===game.side&&openings(f).length)}
+function deployAvailable(){
+  for(const f of game.forts){
+    if(at(f)?.side!==game.side)continue;
+    while(game.reserves[f]>0){
+      const free=openings(f);
+      if(!free.length||(free.length>1&&!demo&&game.side==='Blue'))break;
+      placeRecruit(f,free[Math.floor(Math.random()*free.length)]);
+    }
+  }
+}
+function endTurn(){if(game.winner)return;
+if(game.side!==game.opener)game.round++;game.side=opponent(game.side);begin()}
+function fx(from,to,attack,killed=false,dmg=1){const a=cells[from],b=cells[to],color=attack?'#ffcf60':'#12776c';const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.innerHTML='<line class="trace" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="5" stroke-dasharray="'+(attack?'none':'8 4')+'"/><circle class="hit" cx="'+b.x+'" cy="'+b.y+'" r="20" fill="none" stroke="'+color+'" stroke-width="4"/>'+(attack?'<text class="trace" x="'+b.x+'" y="'+(b.y-20)+'" text-anchor="middle" fill="#fff" stroke="#18232b" stroke-width="3" paint-order="stroke" font-size="22">'+(killed?'✕':'−'+dmg)+'</text>':'');$('fx').append(group);setTimeout(()=>group.remove(),800)}
+function move(u,i,visible=true){const from=u.i,{parent}=movement(u),path=[];for(let k=i;k!==undefined;k=parent.get(k))path.unshift(k);if(path[0]!==from)path.unshift(from);u.i=i;u.moved=true;if(game.forts.includes(from))delete game.reserves[from];if(visible){focus=i;fx(from,i,false);startMotion(u,path);sfx.march(u.type,panOf(i),path.length-1);event(u.side+' '+types[u.type].name+' moves '+label(from)+' → '+label(i)+'.')}}
+function strike(u,v){const dmg=Math.min(v.hp,types[u.type].dmg);v.hp-=dmg;u.fired=true;if(!v.hp&&game.forts.includes(v.i))delete game.reserves[v.i];game.damage[u.side]+=dmg;focus=u.i;fx(u.i,v.i,true,!v.hp,dmg);sfx.attack(u.type,panOf(u.i),panOf(v.i),distance(u.i,v.i),!v.hp,dmg,!demo&&v.side==='Blue');event(u.side+' '+types[u.type].name+' hits '+v.side+' '+types[v.type].name+' at '+label(v.i)+' for '+dmg+' · '+(v.hp?v.hp+' HP left.':'eliminated!'));game.units=game.units.filter(t=>t.hp)}
+function finish(winner,reason='eliminated the opposing army'){game.winReason=reason;game.winner=winner;resumeStep=null;clearTimeout(timer);event(winner+' '+reason+' and wins in round '+game.round+'.','System');draw();sfx.fanfare(demo||winner==='Blue');later(summary,650)}
+function summary(){$('title').textContent=game.winner+' wins the battle';$('totals').textContent=game.winner+' '+game.winReason+'. Round '+game.round+' · Survivors: Blue '+army('Blue').length+', Red '+army('Red').length+'. Damage dealt: Blue '+game.damage.Blue+', Red '+game.damage.Red+'.';$('replay').textContent=demo?'Watch Again':'Play Again';if(!$('ending').open)$('ending').showModal()}
+function plan(u){const vis=sight(u.side),enemies=army(opponent(u.side)).filter(e=>vis.has(e.i));const options=[u.i,...movement(u).cost.keys()],t=types[u.type],tactical=$('difficulty').value==='Tactician';
+const objectives=game.forts.filter(f=>at(f)?.side!==u.side||f===u.i);
+const fort=(objectives.length?objectives:army(opponent(u.side)).map(e=>e.i)).reduce((a,b)=>distance(u.i,a)<=distance(u.i,b)?a:b);
+if(!enemies.length){return {pos:options.sort((a,b)=>distance(a,fort)-distance(b,fort))[0]}}
+const value=e=>(game.forts.includes(e.i)?180:0)+(e.hp<=t.dmg?110:0)+({art:30,cav:18,inf:4})[e.type]-e.hp*5;let best;
+for(const pos of options){const near=Math.min(...enemies.map(e=>distance(pos,e.i))),target=(u.type==='art'&&pos!==u.i?[]:enemies).filter(e=>distance(pos,e.i)<=t.range).sort((a,b)=>value(b)-value(a))[0];
+const danger=enemies.filter(e=>distance(e.i,pos)<=types[e.type].range+(e.type==='art'?0:types[e.type].move)).length;
+let score=(target?65+value(target):-3.2*near)-danger*(u.type==='art'?(tactical?16:10):u.hp===1?6:1.5);
+score-=distance(pos,fort)*5;
+if(pos===fort)score+=u.i===fort?500:100;
+if(tactical&&u.type==='art')score+=near<=1?-22:target?12:0;
+if(tactical&&u.type==='inf')score+=army(u.side).filter(a=>a.type==='art'&&distance(a.i,pos)<=2).length*2.5;
+score+=(ground[pos]!=='Plain'?2.2:0)+(pos===u.i?.5:0);if(!best||score>best.score)best={pos,target,score}}return best}
+function playAI(){const team=game.side,order={art:0,inf:1,cav:2},queue=army(team).sort((a,b)=>order[a.type]-order[b.type]);let k=0;
+function step(){deployAvailable();while(k<queue.length){const u=queue[k++],p=plan(u),watch=demo||sight('Blue').has(u.i)||sight('Blue').has(p.pos);
+const attack=()=>{strike(u,p.target);if(!army(opponent(team)).length){finish(team);return}draw();later(step,620)};
+if(p.pos!==u.i){move(u,p.pos,watch);if(watch){draw();later(p.target?attack:step,540);return}}
+if(p.target){attack();return}}
+later(endTurn,250)}step()}
+let visible,moveInfo,ready;
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function startMotion(u,path){
+  if(calm.matches||path.length<2){motion=null;return}
+  motion={id:u.id,pts:path.map(k=>cells[k]),t0:performance.now(),dur:Math.min(900,150*(path.length-1)+120)/speed};
+  requestAnimationFrame(tickMotion);
+}
+function motionPos(){
+  const k=Math.min(1,(performance.now()-motion.t0)/motion.dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
+  const n=motion.pts.length-1,f=e*n,seg=Math.min(Math.floor(f),n-1),t=f-seg,a=motion.pts[seg],b=motion.pts[seg+1];
+  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,done:k>=1};
+}
+function tickMotion(){
+  if(!motion)return;const p=motionPos(),g=$('pieces').querySelector('[data-id="'+motion.id+'"]');
+  if(g)g.setAttribute('transform','translate('+p.x+' '+p.y+')');
+  if(p.done){motion=null;return}requestAnimationFrame(tickMotion);
+}
+// Scouting memory: remember where Red troops were last seen once they slip out of sight.
+function updateIntel(){
+  if(demo)return;
+  const now={};
+  for(const e of army('Red'))if(visible.has(e.i))now[e.id]={i:e.i,type:e.type,hp:e.hp,round:game.round};
+  for(const id in game.seen)if(!now[id])game.ghosts[id]=game.seen[id];
+  for(const id in now)delete game.ghosts[id];
+  for(const id in game.ghosts)if(visible.has(game.ghosts[id].i))delete game.ghosts[id];
+  game.seen=now;
+}
+const ghostAt=i=>demo?null:Object.values(game.ghosts).find(g=>g.i===i);
+function draw(){visible=demo?new Set(cells.map(c=>c.i)):sight('Blue');updateIntel();const human=!demo&&!game.winner&&game.side==='Blue',u=at(game.sel);
+ready=human?army('Blue').filter(t=>canAct(t,visible)):[];moveInfo=human&&u&&mayMove(u)?movement(u):{cost:new Map(),parent:new Map()};
+const blue=health('Blue')/game.start.Blue,red=health('Red')/game.start.Red;
+$('blue').textContent='● Blue '+army('Blue').length;$('red').textContent=army('Red').length+' Red ●';$('balance').textContent=game.winner?game.winner+' wins':blue===red?'Even battle':blue>red?'Blue leads':'Red leads';$('share').style.width=100*blue/(blue+red)+'%';
+$('result').hidden=!game.winner;$('winner').textContent=game.winner?game.winner+' '+game.winReason+' and wins.':'';
+$('round').textContent='Round '+game.round;$('turn').textContent=game.winner?game.winner+' wins':game.side+' Turn';$('turn').className='turn '+game.side;
+drawForts();
+const pending=human?pendingFort():undefined;
+$('hold').textContent=pending!==undefined?'♜ '+label(pending)+' · Tap a gold ring to deploy':'♜ Blue '+game.forts.filter(f=>at(f)?.side==='Blue').length+' · Red '+game.forts.filter(f=>at(f)?.side==='Red').length;
+$('ready').textContent=game.winner?'Battle over':demo?(paused?'Demo paused':'Demo'):human?ready.length+' ready':'AI thinking…';
+$('ticker').hidden=!demo;$('ticker').textContent=game.msg;$('status').textContent=game.msg;
+$('demo').textContent=demo?'Exit Demo':'▶ Watch Demo';$('pause').hidden=!demo||!!game.winner;$('pause').textContent=paused?'Resume':'Pause';
+$('end').disabled=!human;$('next').disabled=!ready.length;$('undo').disabled=!human||!history.length;$('clear').disabled=!human||!u;
+for(const id of ['next','undo'])$('quick-'+id).disabled=$(id).disabled;
+$('starter').disabled=demo;$('army').disabled=demo;
+$('inspect').textContent=u?u.side+' '+types[u.type].name+' · '+label(u.i)+' · '+ground[u.i]+' · HP '+u.hp+'/'+types[u.type].hp+' · Move '+types[u.type].move+' · Range '+types[u.type].range+' · Damage '+types[u.type].dmg+(u.moved?' · Moved':'')+(u.fired?' · Attacked':''):demo&&focus!==null?'Last action at '+label(focus):'Select a Blue troop to inspect its stats, movement and targets.';
+$('log').innerHTML=game.log.map(e=>'<li class="'+e.team+'"><b>R'+e.round+'</b> · '+e.msg+'</li>').join('');
+const overlays=[];for(const c of cells){const reachable=moveInfo.cost.has(c.i);if(!visible.has(c.i)||reachable)overlays.push('<polygon points="'+hex[c.i]+'" fill="'+(reachable?'#006c6699':'#121e269e')+'"/>');
+if(u&&mayFire(u)&&c.i!==u.i&&distance(u.i,c.i)<=types[u.type].range)overlays.push('<polygon points="'+polygon(c.x,c.y,23.2)+'" fill="none" stroke="'+(reachable?'#f8d2ff':'#6c2b6a')+'" stroke-width="3" stroke-dasharray="8 4"/>')}
+if(pending!==undefined)for(const i of openings(pending))overlays.push('<circle cx="'+cells[i].x+'" cy="'+cells[i].y+'" r="19" fill="#ffd75a66" stroke="#8f6415" stroke-width="4"/>');
+if(u)for(const e of targets(u,visible))overlays.push('<circle cx="'+cells[e.i].x+'" cy="'+cells[e.i].y+'" r="24" fill="none" stroke="#ffd34d" stroke-width="4"/>');
+if(focus!==null&&visible.has(focus))overlays.push('<polygon points="'+hex[focus]+'" fill="none" stroke="#fff2ae" stroke-width="4"/>');$('grid').innerHTML=overlays.join('');
+const ghosts=demo?'':Object.values(game.ghosts).map(g=>{const c=cells[g.i];return '<g class="ghost" transform="translate('+c.x+' '+c.y+')" opacity=".6"><title>Last seen: Red '+types[g.type].name+' in round '+g.round+'</title><circle r="18" fill="#9c363433" stroke="#ff9f93" stroke-width="2" stroke-dasharray="4 3"/><svg x="-11" y="-14" width="22" height="22" viewBox="0 0 32 32" color="#ffc2b9"><use href="#'+g.type+'"/></svg><text y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#ffd9d3" stroke="#18232b" stroke-width="2.5" paint-order="stroke">R'+g.round+'</text></g>'}).join('');
+$('pieces').innerHTML=ghosts+game.units.filter(v=>visible.has(v.i)).map(v=>{let {x,y}=cells[v.i];if(motion&&motion.id===v.id){const p=motionPos();x=p.x;y=p.y}const isReady=ready.includes(v);return '<g data-id="'+v.id+'" transform="translate('+x+' '+y+')" opacity="'+(human&&v.side==='Blue'&&!isReady?.55:1)+'">'+(isReady?'<circle r="22" fill="none" stroke="#70deca" stroke-dasharray="4 3" stroke-width="2"/>':'')+'<circle cy="2" r="19" fill="#080e126b"/><circle r="19" fill="'+(v.side==='Blue'?'#22529e':'#9c3634')+'" stroke="'+(u===v?'white':v.side==='Blue'?'#95c5ff':'#ffa799')+'" stroke-width="'+(u===v?4:2)+'"/><svg x="-13" y="-16" width="26" height="26" viewBox="0 0 32 32" color="white"><use href="#'+v.type+'"/></svg>'+Array.from({length:types[v.type].hp},(_,j)=>'<circle cx="'+((j-(types[v.type].hp-1)/2)*6.5)+'" cy="13" r="2.2" fill="'+(j<v.hp?'white':'#17232b')+'"/>').join('')+'</g>'}).join('');showHover()}
+function showHover(){const c=cells[hover],u=at(game.sel);$('hover').replaceChildren();if(!c){$('readout').textContent='Hover or tap a hex to inspect terrain';return}
+let text=label(c.i)+(game.forts.includes(c.i)?' · Stronghold':'')+(roadTiles.has(c.i)?' · Road':'')+' · '+(visible.has(c.i)?ground[c.i]:'Out of sight'),overlay='<polygon points="'+hex[c.i]+'" fill="none" stroke="white" stroke-width="2"/>';
+if(u&&moveInfo.cost.has(c.i)){const path=[];for(let i=c.i;i!==undefined;i=moveInfo.parent.get(i))path.unshift(cells[i].x+','+cells[i].y);overlay+='<polyline points="'+path.join(' ')+'" fill="none" stroke="#70deca" stroke-width="4" stroke-dasharray="6 4"/>';text+=' · '+moveInfo.cost.get(c.i)+' MP'}
+const g=!visible.has(c.i)&&ghostAt(c.i);if(g)text+=' · Last seen: Red '+types[g.type].name+' ('+g.hp+' HP) in round '+g.round;
+const v=visible.has(c.i)&&at(c.i);if(v){text+=' · '+v.side+' '+types[v.type].name+' · '+v.hp+' HP';if(u&&targets(u,visible).includes(v))text+=' → '+Math.max(0,v.hp-types[u.type].dmg)+' HP'}$('hover').innerHTML=overlay;$('readout').textContent=text}
+function tap(i){if(demo||game.side!=='Blue'||game.winner)return;const pending=pendingFort();
+if(pending!==undefined&&openings(pending).includes(i)){
+  history.push(JSON.stringify(game));placeRecruit(pending,i);deployAvailable();draw();return;
+}
+const v=at(i),u=at(game.sel);if(!visible.has(i)&&!moveInfo.cost.has(i)){game.msg='Out of sight. Advance a scout closer.';sfx.deny()}else if(v?.side==='Blue'){game.sel=i;game.msg='Selected '+types[v.type].name+' at '+label(i);sfx.select(v.type,panOf(i))}
+else if(u&&v&&targets(u,visible).includes(v)){history.push(JSON.stringify(game));strike(u,v);if(!army('Red').length){finish('Blue');return}}
+else if(u&&!v&&moveInfo.cost.has(i)){history.push(JSON.stringify(game));move(u,i);game.sel=i}
+else{game.msg=u?'Choose a highlighted destination or a target in range.':'Select a Blue troop to issue orders.';if(u)sfx.deny()}deployAvailable();draw()}
+function clearTimers(){clearTimeout(timer);resumeStep=null;paused=false;if($('ending').open)$('ending').close()}
+function startDemo(){if(game.side==='Red'&&!game.winner){$('status').textContent='Demo will start after the current Red turn.'}
+saved={game,history,focus};clearTimers();demo=true;fresh()}
+function exitDemo(){clearTimers();demo=false;({game,history,focus}=saved);saved=null;hover=null;$('fx').replaceChildren();draw();if(game.side==='Red'&&!game.winner)later(playRemainingRed,300)}
+function playRemainingRed(){/* Continue a suspended normal turn at its exact pending action. */if(suspendedStep)later(suspendedStep,250)}
+let suspendedStep=null;
+$('demo').onclick=()=>{if(demo)exitDemo();else{suspendedStep=resumeStep;startDemo()}};
+const pause=document.createElement('button');pause.id='pause';pause.hidden=true;$('demo').after(pause);
+pause.onclick=()=>{paused=!paused;if(paused)clearTimeout(timer);else if(resumeStep)later(resumeStep,160);draw()};
+$('reset').onclick=()=>{clearTimers();demo=false;saved=null;fresh()};
+$('starter').onchange=$('reset').onclick;$('speed').oninput=()=>{
+  speed=Number($('speed').value);
+  $('rate').textContent=speed+'×';
+  $('speed').setAttribute('aria-valuetext',speed+' times normal speed');
+};
+$('sound').onclick=()=>{
+  if(audioOn&&audio?.state==='running'){
+    audioOn=false;sfx.ambience(false);
+    updateSoundControl();
+  }else{
+    audioOn=true;
+    enableAudio(true);
+  }
+  saveSound();
+};
+$('vol').oninput=()=>{volume=Number($('vol').value);sfx.setVolume(volume);saveSound()};
+$('amb').onclick=()=>{ambOn=!ambOn;sfx.ambience(audioOn&&ambOn);updateSoundControl();saveSound()};
+$('end').onclick=endTurn;$('next').onclick=()=>{const u=ready[(ready.findIndex(x=>x.i===game.sel)+1)%ready.length];if(u){tap(u.i);center(u.i)}};
+$('undo').onclick=()=>{if(history.length){game=JSON.parse(history.pop());focus=null;motion=null;sfx.undo();draw()}};
+$('clear').onclick=()=>{game.sel=null;draw()};
+for(const id of ['next','undo']){const b=document.createElement('button');b.id='quick-'+id;b.textContent=$(id).textContent;b.onclick=()=>$(id).click();$('quick').append(b)}
+$('summary').onclick=summary;$('replay').onclick=()=>{clearTimers();fresh()};$('changeArmy').onclick=()=>{if(demo)exitDemo();$('ending').close();$('army').click()};
+$('rules').onclick=()=>$('rulesDialog').showModal();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('stats').innerHTML=Object.values(types).map(t=>'<tr>'+[t.name,t.move,t.range,t.hp,t.dmg,t.sight].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('');
+let counts={inf:12,cav:4,art:4};
+for(const [name,[inf,cav,art]] of Object.entries({'Standard Order':[12,4,4],'Cavalry Blitz':[6,10,4],'Artillery Battery':[10,2,8],'Iron Phalanx':[16,2,2]})){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{counts={inf,cav,art};editArmy()};$('presets').append(b)}
+function editArmy(){const total=Object.values(counts).reduce((s,n)=>s+n,0);$('slots').replaceChildren();for(const [id,t] of Object.entries(types)){const row=document.createElement('div');row.className='troop';row.innerHTML='<strong>'+t.name+'</strong>';for(const delta of [-1,1]){let b=document.createElement('button');b.textContent=delta<0?'−':'+';b.disabled=delta<0?!counts[id]:total>=20;b.onclick=()=>{counts[id]+=delta;editArmy()};row.append(b);if(delta<0)row.append(document.createTextNode(counts[id]))}$('slots').append(row)}$('counts').textContent=total+' of 20 units · Total HP '+(3*counts.inf+2*counts.cav+counts.art)+' · Max damage '+(total+counts.cav);$('deploy').disabled=total!==20}
+$('army').onclick=()=>{editArmy();$('armyDialog').showModal()};$('deploy').onclick=()=>{const left={...counts};formation=standard.map(t=>left[t]?(left[t]--,t):null).map(t=>{if(t)return t;const id=Object.keys(left).find(k=>left[k]);left[id]--;return id});$('armyDialog').close();$('reset').click()};
+let scale=1,x=0,y=0,fit=1;const map=$('map'),pointers=new Map();
+function camera(){$('surface').style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';$('pct').textContent=Math.round(scale/fit*100)+'%';$('slider').value=scale*100}
+function fitBoard(){fit=Math.max(.2,Math.min((map.clientWidth-16)/1096,(map.clientHeight-12)/1105));scale=fit;x=(map.clientWidth-1096*scale)/2;y=(map.clientHeight-1105*scale)/2;camera()}
+function center(i){x=map.clientWidth/2-cells[i].x*scale;y=map.clientHeight/2-(cells[i].y+7)*scale;camera()}
+function zoom(value,px=map.clientWidth/2,py=map.clientHeight/2){const n=Math.max(.2,Math.min(2.6,value));x=px-(px-x)*n/scale;y=py-(py-y)*n/scale;scale=n;camera()}
+function local(e){const r=map.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function pick(p){const wx=(p.x-x)/scale,wy=(p.y-y)/scale-7;let best=null,d=28.5**2;const row=Math.round((wy-22)/41.9);
+for(let r=Math.max(0,row-1);r<=Math.min(rows-1,row+1);r++){const col=Math.round((wx-28)/48.5-(r%2)/2);for(let c=Math.max(0,col-1);c<=Math.min(columns-1,col+1);c++){const h=cells[r*columns+c],dist=(h.x-wx)**2+(h.y-wy)**2;if(dist<d){best=h.i;d=dist}}}return best}
+let dragged=false,start;
+map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);const p=local(e);pointers.set(e.pointerId,p);if(pointers.size===1){dragged=false;start=p}else dragged=true};
+map.onpointermove=e=>{const p=local(e),prev=pointers.get(e.pointerId);if(!prev){hover=pick(p);showHover();return}const other=[...pointers].find(([id])=>id!==e.pointerId)?.[1];if(other){const old=Math.hypot(prev.x-other.x,prev.y-other.y);if(old>1)zoom(scale*Math.hypot(p.x-other.x,p.y-other.y)/old,(p.x+other.x)/2,(p.y+other.y)/2)}else{if(Math.hypot(p.x-start.x,p.y-start.y)>4)dragged=true;if(dragged){x+=p.x-prev.x;y+=p.y-prev.y;camera()}}pointers.set(e.pointerId,p)};
+map.onpointerup=e=>{pointers.delete(e.pointerId);if(!dragged){const i=pick(local(e));if(i!==null)tap(i)}};map.onpointercancel=e=>{pointers.delete(e.pointerId);dragged=true};map.onpointerleave=()=>{hover=null;showHover()};
+map.addEventListener('wheel',e=>{e.preventDefault();const p=local(e);zoom(scale*(e.deltaY<0?1.16:1/1.16),p.x,p.y)},{passive:false});
+$('slider').oninput=e=>zoom(+e.target.value/100);$('zoom').onclick=()=>zoom(scale*1.24);$('out').onclick=()=>zoom(scale/1.24);$('fit').onclick=fitBoard;
+$('expand').onclick=()=>{$('expand').textContent=document.body.classList.toggle('expanded')?'Collapse':'Expand';requestAnimationFrame(fitBoard)};
+$('coords').onclick=()=>{$('coordinates').innerHTML=$('coordinates').childNodes.length?'':cells.map(c=>'<text x="'+c.x+'" y="'+(c.y+21)+'" text-anchor="middle" font-size="9">'+label(c.i)+'</text>').join('')};
+window.onkeydown=e=>{if(document.querySelector('dialog[open]')||['SELECT','INPUT'].includes(e.target.tagName))return;const id=({n:'next',z:'undo',e:'end',Escape:'clear',f:'expand','+':'zoom','=':'zoom','-':'out','0':'fit'})[e.key];if(id){e.preventDefault();$(id).click()}};
+updateSoundControl();new ResizeObserver(fitBoard).observe(map);fresh();fitBoard();
+
+</script></body></html>
