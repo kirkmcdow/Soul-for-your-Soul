@@ -31,7 +31,7 @@
 <aside class="sidebar"><div class="card"><h3>Orders</h3><div class="orders"><button id="next">Next Ready · N</button><button id="undo">Undo · Z</button><button id="clear" class="full">Clear Selection · Esc</button></div></div><div class="card"><h3>Field Inspector</h3><div id="inspect"></div></div><div class="card"><h3>Status</h3><p id="status" role="status"></p></div><div class="card"><h3>Match Setup</h3><label>First turn <select id="starter"><option value="Blue">Human starts</option><option value="Red">AI starts</option></select></label><p><label>AI strategy <select id="difficulty"><option>Tactician</option><option>Standard</option></select></label></p></div><div class="card"><h3>Battle Log</h3><ul class="log" id="log"></ul></div></aside></main>
 <div id="hud" aria-label="Battle controls"><div class="hud-l"><b id="hudTurn" class="turn"></b> <span id="hudInfo"></span></div><div class="hud-r"><button id="hudUndo" aria-label="Undo">↶ Undo</button><button id="hudNext">Next</button><button id="hudEnd" class="primary">End Turn</button><button id="hudFs" hidden aria-label="Full screen">⛶</button><button id="hudMenu" aria-label="Show menus and sidebar">☰</button></div><div id="hudMsg" role="status"></div></div><button id="hudBack">⤢ Full battlefield</button>
 <dialog id="armyDialog"><h2>Customize Blue Army</h2><p>Assemble exactly 20 units.</p><div class="actions" id="presets"></div><div id="slots"></div><p id="counts"></p><button data-close>Cancel</button> <button id="deploy" class="primary">Deploy &amp; Start Game</button></dialog>
-<dialog id="rulesDialog"><h2>Strongholds · Field Manual</h2><table><tr><th>Unit</th><th>Move</th><th>Range</th><th>HP</th><th>Damage</th><th>Sight</th></tr><tbody id="stats"></tbody></table><p>Each troop may move once and attack once per turn. Other units block movement. Entering any stronghold takes a full move from an adjacent hex. Each occupied stronghold earns one infantry at the start of its owner’s turn. A single open neighboring hex receives the recruit automatically. With several openings, tap a gold ring to deploy. With none, recruits wait while the garrison holds. Leaving or losing the stronghold disbands its reserves. Eliminate the opposing army to win. Artillery may move or fire once per turn.</p><p>Follow a tan road for double movement. Each connected road step costs ½ movement point, including road bridges. Leaving the road costs the usual terrain rate. Plains cost 1 movement point. Woods, hills and creek crossings cost 2, or 1 for artillery. Crossing a wide river uses the entire move. Artillery must use a ford.</p><p>Tap a Blue troop, then a highlighted hex to move or a target to attack. Drag to pan. Pinch or scroll to zoom. N selects the next troop, Z undoes an order, and E ends your turn.</p><p>Red troops that slip out of sight leave a dashed <b>last seen</b> marker with the round you saw them. The marker clears once your scouts can see that hex again.</p><p>The field takes the shape of your screen when a battle starts: wide when your phone is sideways or on a computer, tall when it is upright. Turn your phone first, then press New Game to switch shapes.</p><p>Your battle saves itself after every order, so closing the page or locking your phone loses nothing. New Game starts fresh. If some of your troops can still act, End Turn asks you to tap it a second time.</p><p>Watch Demo opens a separate battle. Both armies use their own scouts. Spectators see the whole field. Adjust Playback speed during the demo or a Red turn.</p><p>Sound: tap Enable Sound to hear Blue's horn call. Each arm has its own voice: musket volleys and marching drums for infantry, hoofbeats and sabres for cavalry, a cannon boom and the rush of the shot across the field for artillery. Sounds pan with their position on screen. Your turns open with a distant horn and Red's with a muffled drum roll. Ambience adds wind and distant birds; set the volume or switch ambience off in the header.</p><button data-close>Got it</button></dialog>
+<dialog id="rulesDialog"><h2>Strongholds · Field Manual</h2><table><tr><th>Unit</th><th>Move</th><th>Range</th><th>HP</th><th>Damage</th><th>Sight</th></tr><tbody id="stats"></tbody></table><p>Each troop may move once and attack once per turn. Other units block movement. Entering any stronghold takes a full move from an adjacent hex. Each occupied stronghold earns one infantry at the start of its owner’s turn. A single open neighboring hex receives the recruit automatically. With several openings, tap a gold ring to deploy. With none, recruits wait while the garrison holds. Leaving or losing the stronghold disbands its reserves. Eliminate the opposing army to win. Artillery may move or fire once per turn.</p><p>Follow a tan road for double movement. Each connected road step costs ½ movement point, including road bridges. Leaving the road costs the usual terrain rate. Plains cost 1 movement point. Woods, hills and creek crossings cost 2, or 1 for artillery. Crossing a wide river uses the entire move. Artillery must use a ford.</p><p>Tap a Blue troop, then a highlighted hex to move or a target to attack. Drag to pan. Pinch or scroll to zoom. N selects the next troop, Z undoes an order, and E ends your turn.</p><p>Red troops that slip out of sight leave a dashed <b>last seen</b> marker with the round you saw them. The marker clears once your scouts can see that hex again.</p><p>The field takes the shape of your screen when a battle starts: wide when your phone is sideways or on a computer, tall when it is upright. Turn your phone at any time and the field reshapes to fit, with your troops and the strongholds keeping their places relative to the rivers, roads and woods. During Red's turn the change waits until your turn begins.</p><p>Your battle saves itself after every order, so closing the page or locking your phone loses nothing. New Game starts fresh. If some of your troops can still act, End Turn asks you to tap it a second time.</p><p>Watch Demo opens a separate battle. Both armies use their own scouts. Spectators see the whole field. Adjust Playback speed during the demo or a Red turn.</p><p>Sound: tap Enable Sound to hear Blue's horn call. Each arm has its own voice: musket volleys and marching drums for infantry, hoofbeats and sabres for cavalry, a cannon boom and the rush of the shot across the field for artillery. Sounds pan with their position on screen. Your turns open with a distant horn and Red's with a muffled drum roll. Ambience adds wind and distant birds; set the volume or switch ambience off in the header.</p><button data-close>Got it</button></dialog>
 <dialog id="ending"><h2 id="title"></h2><p id="totals"></p><button data-close>View battlefield</button> <button id="replay" class="primary">Play Again</button> <button id="changeArmy">Customize Army</button></dialog>
 <script>
 'use strict';
@@ -171,6 +171,37 @@ function buildField(name){
   const img=new Image();bitmap=img;
   img.onload=()=>{if(bitmap!==img)return;const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);g.drawImage(img,0,0);$('fallback').replaceChildren()};
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W*2+'" height="'+H*2+'" viewBox="0 -7 '+W+' '+H+'">'+staticMap+'</svg>');
+}
+// Re-cut the current battle onto the other field shape. Strongholds and troops move to the matching
+// spot in the shared terrain design, so they keep their places relative to rivers, roads and woods.
+function reshape(name){
+  if(!game||layout===name)return;
+  const oW=W,oH=H,oCells=cells,design=i=>({x:oCells[i].x*1967/oW,y:oCells[i].y*604/oH});
+  buildField(name);game.layout=name;
+  const sx=W/1967,sy=H/604;
+  const nearest=(i,skip)=>{const d=design(i),px=d.x*sx,py=d.y*sy;let best=-1,bd=Infinity;for(const c of cells){if(skip&&skip(c.i))continue;const dd=(c.x-px)**2+(c.y-py)**2;if(dd<bd){bd=dd;best=c.i}}return best};
+  const fortMap=new Map(),fortCells=new Set();
+  game.forts=game.forts.map(f=>{const n=nearest(f,i=>fortCells.has(i));fortMap.set(f,n);fortCells.add(n);return n});
+  const reserves={};for(const [k,v] of Object.entries(game.reserves))if(fortMap.has(+k))reserves[fortMap.get(+k)]=v;game.reserves=reserves;
+  const selUnit=game.units.find(u=>u.i===game.sel),taken=new Set();
+  const onFort=new Set();
+  for(const u of game.units)if(fortMap.has(u.i)){u.i=fortMap.get(u.i);taken.add(u.i);onFort.add(u)}
+  for(const u of game.units){if(onFort.has(u))continue;const n=nearest(u.i,i=>taken.has(i)||fortCells.has(i));u.i=n;taken.add(n)}
+  game.sel=selUnit?selUnit.i:null;
+  for(const store of [game.ghosts,game.seen])for(const id in store)store[id].i=nearest(store[id].i);
+  history=[];focus=null;motion=null;hover=null;$('fx').replaceChildren();
+  game.msg='The field reshaped to fit your screen.';
+  draw();requestAnimationFrame(fitBoard);
+}
+let shapeTimer=null;
+// Called on every screen resize: snap the field to the new shape once the turn allows it.
+function followScreen(){
+  clearTimeout(shapeTimer);
+  shapeTimer=setTimeout(()=>{
+    if(!game||preferredLayout()===layout)return;
+    if(game.winner||(!demo&&game.side==='Blue'))reshape(preferredLayout());
+    // During Red's turn or a demo, begin() applies it at the next turn change.
+  },180);
 }
 function rollForts(){
   // Opposite sectors have equal distances to the standard deployment lines.
@@ -377,7 +408,8 @@ game={layout,side:opener,opener,round:1,units:[],sel:null,msg:'',log:[],damage:{
 for(const team of ['Blue','Red']){(team==='Blue'?formation:standard).forEach((type,k)=>{const row=Math.floor((rows-10)/2)+k%10,file=Math.round((columns-10)/2)-2*Math.floor(k/10)-(type==='art'?1:0);game.units.push({id:++game.nid,side:team,type,i:row*columns+(team==='Red'?file:columns-1-file),hp:types[type].hp,moved:false,fired:false})});game.start[team]=health(team)}
 history=[];focus=null;hover=null;motion=null;$('fx').replaceChildren();begin();if(typeof fitBoard==='function'&&typeof map!=='undefined')requestAnimationFrame(fitBoard)}
 function later(fn,ms){clearTimeout(timer);resumeStep=fn;if(!paused)timer=setTimeout(fn,ms/speed)}
-function begin(){game.sel=null;focus=null;history=[];for(const u of army(game.side)){u.fired=false;u.moved=false}
+function begin(){if(!game.winner&&preferredLayout()!==layout&&typeof reshape==='function'){const m=game.msg;reshape(preferredLayout());game.msg=m}
+game.sel=null;focus=null;history=[];for(const u of army(game.side)){u.fired=false;u.moved=false}
 if(!game.winner){if(game.side==='Blue')sfx.bugle();else sfx.drums()}
 event(demo||game.side==='Red'?game.side+' is planning its turn.':'Your turn. Select a Blue troop.','System');
 for(const f of game.forts)if(at(f)?.side===game.side)game.reserves[f]=(game.reserves[f]||0)+1;
@@ -526,7 +558,7 @@ else{game.msg=u?'Choose a highlighted destination or a target in range.':'Select
 function clearTimers(){clearTimeout(timer);resumeStep=null;paused=false;if($('ending').open)$('ending').close()}
 function startDemo(){if(game.side==='Red'&&!game.winner){$('status').textContent='Demo will start after the current Red turn.'}
 saved={game,history,focus};clearTimers();demo=true;fresh()}
-function exitDemo(){clearTimers();demo=false;({game,history,focus}=saved);buildField(game.layout||'tall');requestAnimationFrame(fitBoard);saved=null;hover=null;$('fx').replaceChildren();draw();if(game.side==='Red'&&!game.winner)later(playRemainingRed,300)}
+function exitDemo(){clearTimers();demo=false;({game,history,focus}=saved);buildField(game.layout||'tall');requestAnimationFrame(fitBoard);followScreen();saved=null;hover=null;$('fx').replaceChildren();draw();if(game.side==='Red'&&!game.winner)later(playRemainingRed,300)}
 function playRemainingRed(){/* Continue a suspended normal turn at its exact pending action. */if(suspendedStep)later(suspendedStep,250)}
 let suspendedStep=null;
 $('demo').onclick=()=>{if(demo)exitDemo();else{suspendedStep=resumeStep;startDemo()}};
@@ -603,6 +635,8 @@ $('hudEnd').onclick=()=>demo?$('demo').click():$('end').click();
 $('hudMenu').onclick=()=>{document.body.classList.add('chrome');requestAnimationFrame(fitBoard)};
 $('hudBack').onclick=()=>{document.body.classList.remove('chrome');requestAnimationFrame(fitBoard)};
 if(document.fullscreenEnabled){$('hudFs').hidden=false;$('hudFs').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}}
-updateSoundControl();new ResizeObserver(fitBoard).observe(map);if(!restore())fresh();fitBoard();
+updateSoundControl();new ResizeObserver(()=>{fitBoard();followScreen()}).observe(map);addEventListener('orientationchange',followScreen);if(!restore())fresh();else followScreen();fitBoard();
+// Fit again once layout and fonts have settled, so the field opens at its true size.
+requestAnimationFrame(()=>requestAnimationFrame(fitBoard));addEventListener('load',fitBoard);
 
 </script></body></html>
