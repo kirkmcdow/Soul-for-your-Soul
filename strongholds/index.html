@@ -852,6 +852,9 @@ function updateHud(){
 $('hudUndo').onclick=()=>$('undo').click();$('hudNext').onclick=()=>$('next').click();
 $('hudEnd').onclick=()=>demo?$('demo').click():$('end').click();
 $('hudMenu').onclick=()=>{document.body.classList.add('chrome');requestAnimationFrame(fitBoard)};
+// Turning the phone sideways always returns to the full-screen battlefield, even if the menu was open earlier.
+const onSideways=e=>{if(e.matches)document.body.classList.remove('chrome');requestAnimationFrame(fitBoard)};
+if(landscapeField.addEventListener)landscapeField.addEventListener('change',onSideways);else if(landscapeField.addListener)landscapeField.addListener(onSideways);
 $('hudBack').onclick=()=>{document.body.classList.remove('chrome');requestAnimationFrame(fitBoard)};
 if(document.fullscreenEnabled){$('hudFs').hidden=false;$('hudFs').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}}
 updateSoundControl();new ResizeObserver(()=>{fitBoard();followScreen()}).observe(map);addEventListener('orientationchange',followScreen);if(!restore())fresh();else followScreen();fitBoard();
