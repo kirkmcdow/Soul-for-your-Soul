@@ -32,7 +32,7 @@
 <aside class="sidebar"><div class="card"><h3>Orders</h3><div class="orders"><button id="next">Next Ready · N</button><button id="undo">Undo · Z</button><button id="clear" class="full">Clear Selection · Esc</button></div></div><div class="card"><h3>Field Inspector</h3><div id="inspect"></div></div><div class="card"><h3>Status</h3><p id="status" role="status"></p></div><div class="card"><h3>Match Setup</h3><label>First turn <select id="starter"><option value="Blue">Human starts</option><option value="Red">AI starts</option></select></label><p><label>AI strategy <select id="difficulty"><option>Tactician</option><option>Standard</option></select></label></p><p><label>Battlefield <select id="fieldType"><option value="random">Random field, balanced</option><option value="mirror">Random field, mirrored</option><option value="classic">Classic field</option></select></label></p><p class="mapline"><label>Map number <input id="mapNo" inputmode="numeric" maxlength="5" aria-label="Map number"></label> <button id="playMap">Play this map</button></p></div><div class="card"><h3>Field Report · <span id="reportTitle"></span></h3><ul class="report" id="report"></ul></div><div class="card"><h3>Battle Log</h3><ul class="log" id="log"></ul></div></aside></main>
 <div id="hud" aria-label="Battle controls"><div class="hud-l"><b id="hudTurn" class="turn"></b> <span id="hudInfo"></span></div><div class="hud-r"><button id="hudUndo" aria-label="Undo">↶ Undo</button><button id="hudNext">Next</button><button id="hudEnd" class="primary">End Turn</button><button id="hudFs" hidden aria-label="Full screen">⛶</button><button id="hudMenu" aria-label="Show menus and sidebar">☰</button></div><div id="hudMsg" role="status"></div></div><button id="hudBack">⤢ Full battlefield</button>
 <dialog id="armyDialog"><h2>Customize Blue Army</h2><p>Assemble exactly 20 units.</p><div class="actions" id="presets"></div><div id="slots"></div><p id="counts"></p><button data-close>Cancel</button> <button id="deploy" class="primary">Deploy &amp; Start Game</button></dialog>
-<dialog id="rulesDialog"><h2>Strongholds · Field Manual</h2><table><tr><th>Unit</th><th>Move</th><th>Range</th><th>HP</th><th>Damage</th><th>Sight</th></tr><tbody id="stats"></tbody></table><p>Each troop may move once and attack once per turn. Other units block movement. Entering any stronghold takes a full move from an adjacent hex. Each occupied stronghold earns one infantry at the start of its owner’s turn. A single open neighboring hex receives the recruit automatically. With several openings, tap a gold ring to deploy. With none, recruits wait while the garrison holds. Leaving or losing the stronghold disbands its reserves. Eliminate the opposing army to win. Artillery may move or fire once per turn.</p><p>Follow a tan road for double movement. Each connected road step costs ½ movement point, including road bridges. Leaving the road costs the usual terrain rate. Plains cost 1 movement point. Woods, hills and creek crossings cost 2, or 1 for artillery. Crossing a wide river uses the entire move. Artillery must use a ford.</p><p>Tap a Blue troop, then a highlighted hex to move or a target to attack. Drag to pan. Pinch or scroll to zoom. N selects the next troop, Z undoes an order, and E ends your turn.</p><p>Red troops that slip out of sight leave a dashed <b>last seen</b> marker with the round you saw them. The marker clears once your scouts can see that hex again.</p><p><b>Terrain.</b> Woods hide troops: a wooded hex can only be seen from the hex next to it, so artillery cannot shell what it cannot see, and cavalry charging into woods deal 1 less damage. Hills let a unit see 1 hex farther, artillery on a hill fires 4 hexes, and cavalry charging uphill deal 1 less damage. A stronghold's garrison takes 1 less damage from infantry and cavalry, so infantry alone cannot hurt it: bring cavalry or artillery to take a held stronghold. Roads halve movement costs, creeks slow, and rivers can only be crossed at fords and road bridges.</p><p><b>Random fields.</b> Each new battle on a random field gets a fresh map. Choose <b>mirrored</b> for maps where both sides face the same ground, turned end to end, or <b>balanced</b> for maps that are fair without being mirror images: one side may have a river moat or wooded strongholds, the other a faster road or the nearby high ground. The Field Report sums up each side's edge. Every map has a number; enter it under Match Setup to play it again or share it. Play Again replays the same map.</p><p>The field takes the shape of your screen when a battle starts: wide when your phone is sideways or on a computer, tall when it is upright. Turn your phone at any time and the field reshapes to fit, with your troops and the strongholds keeping their places relative to the rivers, roads and woods. During Red's turn the change waits until your turn begins.</p><p>Your battle saves itself after every order, so closing the page or locking your phone loses nothing. New Game starts fresh. If some of your troops can still act, End Turn asks you to tap it a second time.</p><p>Watch Demo opens a separate battle. Both armies use their own scouts. Spectators see the whole field. Adjust Playback speed during the demo or a Red turn.</p><p>Sound: tap Enable Sound to hear Blue's horn call. Each arm has its own voice: musket volleys and marching drums for infantry, hoofbeats and sabres for cavalry, a cannon boom and the rush of the shot across the field for artillery. Sounds pan with their position on screen. Your turns open with a distant horn and Red's with a muffled drum roll. Ambience adds wind and distant birds; set the volume or switch ambience off in the header.</p><button data-close>Got it</button></dialog>
+<dialog id="rulesDialog"><h2>Strongholds · Field Manual</h2><table><tr><th>Unit</th><th>Move</th><th>Range</th><th>HP</th><th>Damage</th><th>Sight</th></tr><tbody id="stats"></tbody></table><p>Each troop may move once and attack once per turn. Other units block movement. Entering any stronghold takes a full move from an adjacent hex. Each occupied stronghold earns one infantry at the start of its owner’s turn. A single open neighboring hex receives the recruit automatically. With several openings, tap a gold ring to deploy. With none, recruits wait while the garrison holds. Leaving or losing the stronghold disbands its reserves. Eliminate the opposing army to win. Artillery may move or fire once per turn.</p><p>Follow a tan road for double movement. Each connected road step costs ½ movement point, including road bridges. Leaving the road costs the usual terrain rate. Plains cost 1 movement point. Woods, hills and creek crossings cost 2, or 1 for artillery. Crossing a wide river away from a ford or bridge must be a unit's first step that turn and uses its entire move, so troops, artillery included, halt at the bank and cross on their next turn.</p><p>Tap a Blue troop, then a highlighted hex to move or a target to attack. Drag to pan. Pinch or scroll to zoom. N selects the next troop, Z undoes an order, and E ends your turn.</p><p>Red troops that slip out of sight leave a dashed <b>last seen</b> marker with the round you saw them. The marker clears once your scouts can see that hex again.</p><p><b>Terrain.</b> Woods hide troops: a wooded hex can only be seen from the hex next to it, so artillery cannot shell what it cannot see, and cavalry charging into woods deal 1 less damage. Hills let a unit see 1 hex farther and artillery on a hill fires 4 hexes.</p><p><b>Cover.</b> A defender in a strong position shrugs off the first hit it takes each enemy turn: that attack deals 1 less damage. A stronghold gives cover against infantry and cavalry (artillery batters it in full), a hill gives cover against attackers below it, and a river between the two sides gives cover except at a ford. Two sources stack, so a stronghold on a hill or behind a river absorbs two hits. Cover refreshes at the start of each enemy turn, so concentrate your attacks. Roads halve movement costs, creeks slow, and rivers can only be crossed at fords and road bridges.</p><p><b>Random fields.</b> Each new battle on a random field gets a fresh map. Choose <b>mirrored</b> for maps where both sides face the same ground, turned end to end, or <b>balanced</b> for maps that are fair without being mirror images: one side may have a river moat or wooded strongholds, the other a faster road or the nearby high ground. The Field Report sums up each side's edge. Every map has a number; enter it under Match Setup to play it again or share it. Play Again replays the same map.</p><p>The field takes the shape of your screen when a battle starts: wide when your phone is sideways or on a computer, tall when it is upright. Turn your phone at any time and the field reshapes to fit, with your troops and the strongholds keeping their places relative to the rivers, roads and woods. During Red's turn the change waits until your turn begins.</p><p>Your battle saves itself after every order, so closing the page or locking your phone loses nothing. New Game starts fresh. If some of your troops can still act, End Turn asks you to tap it a second time.</p><p>Watch Demo opens a separate battle. Both armies use their own scouts. Spectators see the whole field. Adjust Playback speed during the demo or a Red turn.</p><p>Sound: tap Enable Sound to hear Blue's horn call. Each arm has its own voice: musket volleys and marching drums for infantry, hoofbeats and sabres for cavalry, a cannon boom and the rush of the shot across the field for artillery. Sounds pan with their position on screen. Your turns open with a distant horn and Red's with a muffled drum roll. Ambience adds wind and distant birds; set the volume or switch ambience off in the header.</p><button data-close>Got it</button></dialog>
 <dialog id="ending"><h2 id="title"></h2><p id="totals"></p><button data-close>View battlefield</button> <button id="replay" class="primary">Play Again</button> <button id="changeArmy">Customize Army</button></dialog>
 <script>
 'use strict';
@@ -248,7 +248,7 @@ function assess(def){
   const march=(sources,art)=>{
     const cost=new Array(cs.length).fill(Infinity),done=new Array(cs.length).fill(false);for(const s of sources)cost[s]=0;
     for(;;){let u=-1,b=Infinity;for(let i=0;i<cs.length;i++)if(!done[i]&&cost[i]<b){b=cost[i];u=i}if(u<0)break;done[u]=true;
-      for(const e of nb[u]){let c;if(e.road)c=.5;else if(e.bank)c=art?Infinity:3;else if(art)c=1;else c=e.creek||gr[e.to]!=='Plain'?2:1;
+      for(const e of nb[u]){let c;if(e.road)c=.5;else if(e.bank)c=3;else if(art)c=1;else c=e.creek||gr[e.to]!=='Plain'?2:1;
         if(cost[u]+c<cost[e.to])cost[e.to]=cost[u]+c}}
     return cost;
   };
@@ -273,7 +273,7 @@ function describe(ev){
   if(Math.abs(ev.coverR-ev.coverB)>=3){const s=ev.coverR>ev.coverB?'Red':'Blue';out.push(`${s}'s strongholds sit among woods and hills: easier to hold and hard to scout. ${other(s)}'s stand in more open ground.`)}
   for(const [s,mine,theirs] of [['Red',ev.bankR,ev.bankB],['Blue',ev.bankB,ev.bankR]])
     if(mine>=5&&mine>theirs*1.5)out.push(`A river shields ${s}'s front: strong in defence, but ${s} must find a ford or bridge to attack.`);
-  if(Math.abs(ev.hillR-ev.hillB)>=3){const s=ev.hillR>ev.hillB?'Red':'Blue';out.push(`${s} is closer to the high ground mid-field, where artillery reaches 4 hexes.`)}
+  if(Math.abs(ev.hillR-ev.hillB)>=3){const s=ev.hillR>ev.hillB?'Red':'Blue';out.push(`${s} is closer to the high ground mid-field, where artillery reaches 4 hexes and defenders gain cover.`)}
   if(Math.abs(ev.roadR-ev.roadB)>=4){const s=ev.roadR>ev.roadB?'Red':'Blue';out.push(`${s} has more roads on its side of the field for fast moves.`)}
   if(!ev.rivers)out.push('No river divides this field: open ground favours a quick, hard fight.');
   else out.push(`${ev.fords} ford${ev.fords===1?'':'s'}${ev.bridges?` and ${ev.bridges} road bridge${ev.bridges===1?'':'s'}`:''} cross the river${ev.rivers>1?'s':''}.`);
@@ -341,7 +341,7 @@ function buildField(name){
   $('surface').style.width=W+'px';$('surface').style.height=H+'px';
   $('board').setAttribute('viewBox','0 -7 '+W+' '+H);
   const canvas=$('terrain');canvas.width=W*2;canvas.height=H*2;canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
-  $('fallback').innerHTML=staticMap;$('coordinates').replaceChildren();
+  $('fallback').innerHTML=staticMap;$('coordinates').replaceChildren();riverCache=new Map();
   const img=new Image();bitmap=img;
   img.onload=()=>{if(bitmap!==img)return;const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);g.drawImage(img,0,0);$('fallback').replaceChildren()};
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W*2+'" height="'+H*2+'" viewBox="0 -7 '+W+' '+H+'">'+staticMap+'</svg>');
@@ -350,12 +350,37 @@ function buildField(name){
 const sightOf=u=>types[u.type].sight+(ground[u.i]==='Hills'?1:0);
 const rangeAt=(u,pos)=>types[u.type].range+(u.type==='art'&&ground[pos]==='Hills'?1:0);
 const rangeOf=u=>rangeAt(u,u.i);
-// Defence: a stronghold's garrison takes 1 less from infantry and cavalry (artillery hits in full);
-// cavalry charging into woods or up a hill deal 1 less.
-const dmgOf=(u,v)=>{const base=types[u.type].dmg;
-  if(game&&game.forts.includes(v.i)&&u.type!=='art')return Math.max(0,base-1);
-  if(u.type==='cav'&&(ground[v.i]==='Woods'||ground[v.i]==='Hills'))return Math.max(1,base-1);
-  return base};
+// ---------- Cover ----------
+// A defender in a strong position shrugs off the first hit(s) it takes each enemy turn: each point of
+// cover cuts one attack's damage by 1. Sources: a stronghold (against infantry and cavalry; artillery
+// is the siege arm), a hill (against attackers not on a hill), and a river between attacker and
+// defender (except at a ford). Cover stacks to 2 and refreshes when the enemy's next turn begins.
+let riverCache=new Map();
+function riverBetween(a,b){
+  if(!mapDef||!mapDef.rivers.length)return false;
+  const k=a<b?a*4096+b:b*4096+a;if(riverCache.has(k))return riverCache.get(k);
+  let hit=false;
+  if(distance(a,b)===1)hit=!!neighbors[a].find(e=>e.to===b)?.bank;
+  else{
+    const sx=W/DW,sy=H/DH,p={x:cells[a].x/sx,y:cells[a].y/sy},q={x:cells[b].x/sx,y:cells[b].y/sy};
+    for(let li=0;li<mapDef.rivers.length&&!hit;li++){const pts=mapDef.lines[li];
+      for(let j=1;j<pts.length;j++)if(crosses(p,q,pts[j-1],pts[j])&&!mapDef.fords.some(f=>Math.hypot(f.x-pts[j].x,f.y-pts[j].y)<30)){hit=true;break}}
+  }
+  riverCache.set(k,hit);return hit;
+}
+function coverReasons(u,v){
+  const why=[];
+  if(game&&game.forts.includes(v.i)&&u.type!=='art')why.push('stronghold');
+  if(ground[v.i]==='Hills'&&ground[u.i]!=='Hills')why.push('hill');
+  if(riverBetween(u.i,v.i))why.push('river');
+  return why.slice(0,2);
+}
+const coverLeft=(u,v)=>Math.max(0,coverReasons(u,v).length-(v.absorbed||0));
+// Woods still blunt a cavalry charge.
+const dmgOf=(u,v)=>{let d=types[u.type].dmg;
+  if(u.type==='cav'&&ground[v.i]==='Woods')d=Math.max(1,d-1);
+  if(coverLeft(u,v)>0)d=Math.max(0,d-1);
+  return d};
 // Re-cut the current battle onto the other field shape. Strongholds and troops move to the matching
 // spot in the shared terrain design, so they keep their places relative to rivers, roads and woods.
 function reshape(name){
@@ -582,12 +607,12 @@ function event(msg,team=game.side){game.msg=msg;game.log.unshift({team,msg,round
 // Woods conceal: a wooded hex is seen only from next door. Hills extend sight by one.
 function sight(team){const scouts=army(team);return new Set(cells.filter(c=>scouts.some(u=>{const d=distance(c.i,u.i);return d<=sightOf(u)&&(d<=1||ground[c.i]!=='Woods')})).map(c=>c.i))}
 function movement(u){const cost=new Map([[u.i,0]]),parent=new Map(),q=[u.i],budget=types[u.type].move;
-for(let k=0;k<q.length;k++){const from=q[k];for(const e of neighbors[from]){if(at(e.to)||(e.bank&&!e.road&&u.type==='art'))continue;
+for(let k=0;k<q.length;k++){const from=q[k];for(const e of neighbors[from]){if(at(e.to))continue;
 const step=game.forts.includes(e.to)?budget:e.road?0.5:e.bank?budget:e.creek||ground[e.to]!=='Plain'?Math.min(budget,2):1,spent=cost.get(from)+step;
 if(spent<=budget&&spent<(cost.get(e.to)??Infinity)){cost.set(e.to,spent);parent.set(e.to,from);q.push(e.to)}}}cost.delete(u.i);return {cost,parent}}
 const mayFire=u=>!u.fired && !(u.type==='art'&&u.moved);
 const mayMove=u=>!u.moved && !(u.type==='art'&&u.fired);
-const targets=(u,vis)=>!mayFire(u)?[]:army(opponent(u.side)).filter(e=>vis.has(e.i)&&distance(u.i,e.i)<=rangeOf(u)&&dmgOf(u,e)>0);
+const targets=(u,vis)=>!mayFire(u)?[]:army(opponent(u.side)).filter(e=>vis.has(e.i)&&distance(u.i,e.i)<=rangeOf(u));
 function canAct(u,v){return (mayMove(u)&&movement(u).cost.size>0)||targets(u,v).length>0}
 function fresh(m){const opener=$('starter').value,kind=$('fieldType').value;
 setMap(m&&(m.seed||m.classic)?m:kind==='classic'?{classic:true}:{seed:10000+Math.floor(Math.random()*90000),mirror:kind==='mirror'});buildField(preferredLayout());
@@ -595,7 +620,8 @@ game={layout,map:currentMap,side:opener,opener,round:1,units:[],sel:null,msg:'',
 for(const team of ['Blue','Red']){(team==='Blue'?formation:standard).forEach((type,k)=>{const row=Math.floor((rows-10)/2)+k%10,file=Math.round((columns-10)/2)-2*Math.floor(k/10)-(type==='art'?1:0);game.units.push({id:++game.nid,side:team,type,i:row*columns+(team==='Red'?file:columns-1-file),hp:types[type].hp,moved:false,fired:false})});game.start[team]=health(team)}
 history=[];focus=null;hover=null;motion=null;$('fx').replaceChildren();begin();if(mapDef){event(mapDef.title+' · '+mapDef.report[0],'System');draw()}if(typeof fitBoard==='function'&&typeof map!=='undefined')requestAnimationFrame(fitBoard)}
 function later(fn,ms){clearTimeout(timer);resumeStep=fn;if(!paused)timer=setTimeout(fn,ms/speed)}
-function begin(){if(!game.winner&&preferredLayout()!==layout&&typeof reshape==='function'){const m=game.msg;reshape(preferredLayout());game.msg=m}
+function begin(){for(const u of game.units)if(u.side!==game.side)u.absorbed=0;
+if(!game.winner&&preferredLayout()!==layout&&typeof reshape==='function'){const m=game.msg;reshape(preferredLayout());game.msg=m}
 game.sel=null;focus=null;history=[];for(const u of army(game.side)){u.fired=false;u.moved=false}
 if(!game.winner){if(game.side==='Blue')sfx.bugle();else sfx.drums()}
 event(demo||game.side==='Red'?game.side+' is planning its turn.':'Your turn. Select a Blue troop.','System');
@@ -621,9 +647,9 @@ function deployAvailable(){
 }
 function endTurn(){if(game.winner)return;
 if(game.side!==game.opener)game.round++;game.side=opponent(game.side);begin()}
-function fx(from,to,attack,killed=false,dmg=1){const a=cells[from],b=cells[to],color=attack?'#ffcf60':'#12776c';const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.innerHTML='<line class="trace" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="5" stroke-dasharray="'+(attack?'none':'8 4')+'"/><circle class="hit" cx="'+b.x+'" cy="'+b.y+'" r="20" fill="none" stroke="'+color+'" stroke-width="4"/>'+(attack?'<text class="trace" x="'+b.x+'" y="'+(b.y-20)+'" text-anchor="middle" fill="#fff" stroke="#18232b" stroke-width="3" paint-order="stroke" font-size="22">'+(killed?'✕':'−'+dmg)+'</text>':'');$('fx').append(group);setTimeout(()=>group.remove(),800)}
+function fx(from,to,attack,killed=false,dmg=1){const a=cells[from],b=cells[to],color=attack?'#ffcf60':'#12776c';const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.innerHTML='<line class="trace" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="5" stroke-dasharray="'+(attack?'none':'8 4')+'"/><circle class="hit" cx="'+b.x+'" cy="'+b.y+'" r="20" fill="none" stroke="'+color+'" stroke-width="4"/>'+(attack?'<text class="trace" x="'+b.x+'" y="'+(b.y-20)+'" text-anchor="middle" fill="#fff" stroke="#18232b" stroke-width="3" paint-order="stroke" font-size="22">'+(killed?'✕':dmg?'−'+dmg:'Blocked')+'</text>':'');$('fx').append(group);setTimeout(()=>group.remove(),800)}
 function move(u,i,visible=true){const from=u.i,{parent}=movement(u),path=[];for(let k=i;k!==undefined;k=parent.get(k))path.unshift(k);if(path[0]!==from)path.unshift(from);u.i=i;u.moved=true;if(game.forts.includes(from))delete game.reserves[from];if(visible){focus=i;fx(from,i,false);startMotion(u,path);sfx.march(u.type,panOf(i),path.length-1);event(u.side+' '+types[u.type].name+' moves '+label(from)+' → '+label(i)+'.')}}
-function strike(u,v){const dmg=Math.min(v.hp,dmgOf(u,v));v.hp-=dmg;u.fired=true;if(!v.hp&&game.forts.includes(v.i))delete game.reserves[v.i];game.damage[u.side]+=dmg;focus=u.i;fx(u.i,v.i,true,!v.hp,dmg);sfx.attack(u.type,panOf(u.i),panOf(v.i),distance(u.i,v.i),!v.hp,dmg,!demo&&v.side==='Blue');event(u.side+' '+types[u.type].name+' hits '+v.side+' '+types[v.type].name+' at '+label(v.i)+' for '+dmg+' · '+(v.hp?v.hp+' HP left.':'eliminated!'));game.units=game.units.filter(t=>t.hp)}
+function strike(u,v){const covered=coverLeft(u,v)>0,why=coverReasons(u,v),dmg=Math.min(v.hp,dmgOf(u,v));if(covered)v.absorbed=(v.absorbed||0)+1;v.hp-=dmg;u.fired=true;if(!v.hp&&game.forts.includes(v.i))delete game.reserves[v.i];game.damage[u.side]+=dmg;focus=u.i;fx(u.i,v.i,true,!v.hp,dmg);sfx.attack(u.type,panOf(u.i),panOf(v.i),distance(u.i,v.i),!v.hp,dmg,!demo&&v.side==='Blue');event(u.side+' '+types[u.type].name+' hits '+v.side+' '+types[v.type].name+' at '+label(v.i)+' for '+dmg+(covered?' ('+why.join(' and ')+' cover absorbed 1)':'')+' · '+(v.hp?v.hp+' HP left.':'eliminated!'));game.units=game.units.filter(t=>t.hp)}
 function finish(winner,reason='eliminated the opposing army'){game.winReason=reason;game.winner=winner;resumeStep=null;clearTimeout(timer);event(winner+' '+reason+' and wins in round '+game.round+'.','System');draw();sfx.fanfare(demo||winner==='Blue');later(summary,650)}
 function summary(){$('title').textContent=game.winner+' wins the battle';$('totals').textContent=game.winner+' '+game.winReason+'. Round '+game.round+' · Survivors: Blue '+army('Blue').length+', Red '+army('Red').length+'. Damage dealt: Blue '+game.damage.Blue+', Red '+game.damage.Red+'.';$('replay').textContent=demo?'Watch Again':'Play Again';if(!$('ending').open)$('ending').showModal()}
 function plan(u){const vis=sight(u.side),enemies=army(opponent(u.side)).filter(e=>vis.has(e.i));const options=[u.i,...movement(u).cost.keys()],t=types[u.type],tactical=$('difficulty').value==='Tactician';
@@ -631,9 +657,9 @@ const objectives=game.forts.filter(f=>at(f)?.side!==u.side||f===u.i);
 const fort=(objectives.length?objectives:army(opponent(u.side)).map(e=>e.i)).reduce((a,b)=>distance(u.i,a)<=distance(u.i,b)?a:b);
 if(!enemies.length){return {pos:options.sort((a,b)=>distance(a,fort)-distance(b,fort))[0]}}
 const value=e=>(game.forts.includes(e.i)?180:0)+(e.hp<=dmgOf(u,e)?110:0)+({art:30,cav:18,inf:4})[e.type]-e.hp*5;let best;
-for(const pos of options){const near=Math.min(...enemies.map(e=>distance(pos,e.i))),target=(u.type==='art'&&pos!==u.i?[]:enemies).filter(e=>distance(pos,e.i)<=rangeAt(u,pos)&&dmgOf(u,e)>0).sort((a,b)=>value(b)-value(a))[0];
+for(const pos of options){const near=Math.min(...enemies.map(e=>distance(pos,e.i))),target=(u.type==='art'&&pos!==u.i?[]:enemies).filter(e=>distance(pos,e.i)<=rangeAt(u,pos)).sort((a,b)=>value(b)-value(a))[0];
 const danger=enemies.filter(e=>distance(e.i,pos)<=types[e.type].range+(e.type==='art'?0:types[e.type].move)).length;
-let score=(target?65+value(target):-3.2*near)-danger*(u.type==='art'?(tactical?16:10):u.hp===1?6:1.5);
+let score=(target?65+value(target)-(dmgOf(u,target)?0:45):-3.2*near)-danger*(u.type==='art'?(tactical?16:10):u.hp===1?6:1.5);
 score-=distance(pos,fort)*5;
 if(pos===fort)score+=u.i===fort?500:100;
 if(tactical&&u.type==='art')score+=near<=1?-22:target?12:0;
@@ -734,7 +760,7 @@ function showHover(){const c=cells[hover],u=at(game.sel);$('hover').replaceChild
 let text=label(c.i)+(game.forts.includes(c.i)?' · Stronghold':'')+(roadTiles.has(c.i)?' · Road':'')+' · '+(visible.has(c.i)?ground[c.i]:'Out of sight'),overlay='<polygon points="'+hex[c.i]+'" fill="none" stroke="white" stroke-width="2"/>';
 if(u&&moveInfo.cost.has(c.i)){const path=[];for(let i=c.i;i!==undefined;i=moveInfo.parent.get(i))path.unshift(cells[i].x+','+cells[i].y);overlay+='<polyline points="'+path.join(' ')+'" fill="none" stroke="#70deca" stroke-width="4" stroke-dasharray="6 4"/>';text+=' · '+moveInfo.cost.get(c.i)+' MP'}
 const g=!visible.has(c.i)&&ghostAt(c.i);if(g)text+=' · Last seen: Red '+types[g.type].name+' ('+g.hp+' HP) in round '+g.round;
-const v=visible.has(c.i)&&at(c.i);if(v){text+=' · '+v.side+' '+types[v.type].name+' · '+v.hp+' HP'+(game.forts.includes(v.i)?' · Garrisoned: −1 damage from infantry and cavalry':'');if(u&&targets(u,visible).includes(v))text+=' → '+Math.max(0,v.hp-dmgOf(u,v))+' HP'}$('hover').innerHTML=overlay;$('readout').textContent=text}
+const v=visible.has(c.i)&&at(c.i);if(v){text+=' · '+v.side+' '+types[v.type].name+' · '+v.hp+' HP'+(u&&coverLeft(u,v)?' · Cover: '+coverReasons(u,v).join(' + ')+(v.absorbed?' ('+v.absorbed+' used)':''):'');if(u&&targets(u,visible).includes(v))text+=' → '+Math.max(0,v.hp-dmgOf(u,v))+' HP'}$('hover').innerHTML=overlay;$('readout').textContent=text}
 function tap(i){if(demo||game.side!=='Blue'||game.winner)return;const pending=pendingFort();
 if(pending!==undefined&&openings(pending).includes(i)){
   history.push(JSON.stringify(game));placeRecruit(pending,i);deployAvailable();draw();return;
