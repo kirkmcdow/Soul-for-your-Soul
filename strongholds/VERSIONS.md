@@ -20,6 +20,11 @@
 - **Sideways screens:** Claude's full-screen layout replaced 7c's "Controls" button layout.
 - **Not carried over:** 7c's Charge order. Its code was present but nothing in the interface started it.
 
+### Sideways full screen (build 8, later the same day)
+- The page declares `viewport-fit=cover` and the `claude:viewport-fit-sides` setting, so on phones with a notch the field runs edge to edge under the side system bars. Bands, controls and the on-map HUD keep a gutter of at least 16px or the safe-area inset, whichever is larger.
+- The sideways field is sized inside the page's top and bottom padding; the strip under the home indicator is the table colour.
+- On touch devices that allow it, the first tap while sideways switches the browser to full screen; turning upright leaves it and re-arms it. Phones that refuse (iPhone Safari) are unaffected.
+
 ## Archive
 - `archive/Strongholds-Practice-Field_7c.html`: the ChatGPT build as received.
 - `archive/Strongholds-Practice-Field_claude-pre-merge.html`: Claude build 12 just before the merge.
