@@ -1,0 +1,864 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Strongholds · Practice Field</title><style>
+:root{--bg:#0e171d;--panel:#15222b;--panel2:#1c2d38;--border:#364f60;--text:#f2efe6;--muted:#9eb3be;--gold:#eab949;--teal:#58d5be}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif}button,select,input{font:inherit}button,select{background:var(--panel2);color:inherit;border:1px solid var(--border);border-radius:8px;padding:7px 10px;cursor:pointer}button:disabled{opacity:.4;cursor:default}button:hover:enabled{border-color:#78a0ae}.primary{background:#275a4e;border-color:#3e8776}.gold{background:#eab949;color:#172029;font-weight:700}header,.bar,.actions,.foot,.labels,.tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header,.bar,.foot{justify-content:space-between;background:var(--panel);padding:9px 14px;border-bottom:1px solid var(--border)}header{gap:15px}.brand{display:flex;align-items:center;gap:10px}.crest{color:var(--gold);border:1px solid var(--gold);border-radius:8px;padding:6px 9px;font-size:20px}.brand small,h3{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--gold)}h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:21px}.balance{flex:1;min-width:190px;max-width:420px}.labels{justify-content:space-between;font-size:12px}.track{margin-top:4px;height:8px;background:#943230;border-radius:8px;position:relative;overflow:hidden}.track:after{content:"";position:absolute;left:50%;top:0;height:100%;border-left:2px solid #fff9}#share{height:100%;background:#4b93eb;transition:width .3s}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;height:calc(100dvh - 64px)}.stage{display:flex;flex-direction:column;min-height:0}.bar,.foot{font-size:12px}.tools button{font-size:12px;padding:4px 8px}.tools input{width:72px}.turn{border-radius:20px;padding:3px 9px;background:#244770}.turn.Red{background:#693532}#map{background:#0b141a;position:relative;overflow:hidden;touch-action:none;flex:1;min-height:170px;cursor:grab}#surface{position:absolute;transform-origin:0 0;width:1096px;height:1105px;background:#dfd5b4}canvas,#board{position:absolute;inset:0;width:100%;height:100%}.sidebar{overflow:auto;padding:12px;background:var(--panel);border-left:1px solid var(--border)}.card,dialog{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text)}.card{margin-bottom:9px}h3{margin:0 0 8px;color:var(--muted)}p{margin:7px 0}.orders{display:grid;grid-template-columns:1fr 1fr;gap:6px}.full{grid-column:1/-1}.log{font-size:12px;max-height:170px;overflow:auto;padding:0;list-style:none}.log li{padding:4px 7px;margin:3px 0;background:#15222b;border-left:3px solid var(--gold)}.log .Blue{border-color:#4b93eb}.log .Red{border-color:#df645c}.foot{color:var(--muted)}#ticker,#result{padding:7px 14px;background:#213740;border-bottom:1px solid var(--border)}#result{color:var(--gold)}dialog{background:var(--panel);width:min(94vw,500px);max-height:90dvh}dialog::backdrop{background:#070d12c9}.troop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.troop strong{flex:1}table{border-collapse:collapse;width:100%}th,td{padding:5px;border-bottom:1px solid var(--border);text-align:left}body.expanded .sidebar{display:none}body.expanded .workspace{grid-template-columns:1fr}#quick{display:none}body.expanded #quick{display:flex}.hit{transform-box:fill-box;transform-origin:center;animation:burst .55s forwards}@keyframes burst{to{transform:scale(1.7);opacity:0}}.trace{animation:fade .8s forwards}@keyframes fade{70%{opacity:1}to{opacity:0}}@media(max-width:959px){.workspace{display:block;height:auto}.stage{height:68dvh;min-height:360px}.sidebar{overflow:visible}.expanded .stage{height:80dvh}header{gap:8px}.tools input{display:none}}@media(max-height:550px) and (orientation:landscape){.workspace{display:grid;grid-template-columns:minmax(0,1fr) 210px;height:calc(100dvh - 84px)}.stage,.expanded .stage{height:auto;min-height:0}.sidebar{overflow:auto}.foot{padding:2px 8px}}
+.objectiveOrders{display:flex;align-items:center;gap:9px;margin-left:auto}.objectiveOrders strong{color:var(--gold)}
+.report{margin:0;padding-left:18px;font-size:13px;line-height:1.45}.report li{margin:4px 0}.mapline input{width:5.5em}
+.soundctl{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.playback{display:inline-flex;gap:5px;align-items:center;font-size:.85rem}.playback input{width:clamp(78px,9vw,120px);accent-color:#dcc18a}.playback output{min-width:3em;font-variant-numeric:tabular-nums}
+/* Landscape phones: the battlefield takes the whole screen; a small floating HUD replaces the chrome. */
+#hud,#hudBack{display:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud .hud-l,#hud .hud-r{position:absolute;top:max(6px,env(safe-area-inset-top,0px));display:flex;gap:5px;align-items:center;pointer-events:auto}
+#hud .hud-l{left:max(8px,env(safe-area-inset-left,0px));background:#15222bd9;border:1px solid var(--border);border-radius:20px;padding:3px 9px 3px 3px;font-size:12px;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .hud-r{right:max(8px,env(safe-area-inset-right,0px))}
+#hud button,#hudBack{padding:7px 10px;font-size:13px;background:#1c2d38e8;min-height:34px}
+#hud button.primary{background:#275a4ef0}
+#hudMsg{position:absolute;left:max(8px,env(safe-area-inset-left,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));max-width:min(60vw,520px);font-size:12px;background:#15222bcc;border-radius:8px;padding:4px 9px}
+#hudMsg:empty{display:none}
+#hudBack{position:fixed;z-index:6;right:max(8px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px))}
+@media (orientation:landscape) and (max-height:550px){
+  body:not(.chrome){overflow:hidden}
+  body:not(.chrome) header,body:not(.chrome) .sidebar,body:not(.chrome) .bar,body:not(.chrome) .foot,body:not(.chrome) #ticker{display:none}
+  body:not(.chrome) .workspace,body:not(.chrome) .stage{display:block;height:100dvh;min-height:0}
+  body:not(.chrome) #map{height:100%}
+  body:not(.chrome) #result{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:10px;border:1px solid var(--border)}
+  body:not(.chrome) #hud{display:block}
+  body.chrome #hudBack{display:block}
+}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="inf" viewBox="0 0 32 32"><path fill="currentColor" d="M5 19c0-8 3-13 10-13h2c6 0 10 6 10 13l3 1v3H2v-3zM9 25h14l-3 3h-8z"/></symbol>
+<symbol id="art" viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="6" d="m9 19 18-12"/><path stroke="currentColor" stroke-width="3" d="m11 21 16 6"/><circle cx="10" cy="22" r="6" fill="currentColor"/><circle cx="10" cy="22" r="2" fill="#28333b"/></symbol>
+<symbol id="cav" viewBox="0 0 32 32"><path fill="currentColor" d="m9 3 6 4 6-3-1 5c6 4 8 11 7 18H9c0-4 2-7 6-11l-8 3-4-4 7-7z"/><circle cx="12" cy="11" r="1.3" fill="#253340"/></symbol>
+</defs></svg><header><div class="brand"><span class="crest">♜</span><div><small>Strongholds</small><h1>Practice Field</h1></div></div><div class="balance"><div class="labels"><b id="blue"></b><b id="balance"></b><b id="red"></b></div><div class="track"><div id="share"></div></div></div><div class="actions"><button id="demo" class="gold">▶ Watch Demo</button><button id="army">Army</button><button id="rules">Rules</button><label class="playback">Playback speed <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1"><output id="rate" for="speed">1×</output></label><span class="soundctl"><button id="sound" aria-pressed="false">Enable Sound</button><label class="playback">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></label><button id="amb" aria-pressed="true">Ambience On</button></span><button id="reset" class="primary">New Game</button></div></header>
+<main class="workspace"><section class="stage"><div id="result" hidden role="alert"><strong id="winner"></strong> <button id="summary">Battle Summary</button></div><div class="bar"><div><b id="round"></b> <b id="turn" class="turn"></b> <span id="ready"></span></div><div class="tools"><button id="coords">Coords</button><button id="out">−</button><input id="slider" aria-label="Zoom" type="range" min="20" max="260"><span id="pct"></span><button id="zoom">+</button><button id="fit">Fit</button><button id="expand">Expand</button></div><div class="objectiveOrders"><strong id="hold" role="status"></strong><button class="primary" id="end">End Turn · E</button></div></div><div id="ticker" hidden></div><div id="map"><div id="surface"><canvas id="terrain" width="2192" height="2210"></canvas><svg id="board" viewBox="0 -7 1096 1105" aria-label="Practice field"><g id="fallback"></g><g id="grid"></g><g id="stronghold" pointer-events="none"></g><g id="coordinates"></g><g id="pieces"></g><g id="hover"></g><g id="fx"></g></svg></div></div><div class="foot"><span>Roads · ½ MP　🟩 Move　⬡ Attack range　◎ Target　◌ Last seen</span><span id="readout">Hover or tap a hex to inspect terrain</span><div id="quick"></div></div></section>
+<aside class="sidebar"><div class="card"><h3>Orders</h3><div class="orders"><button id="next">Next Ready · N</button><button id="undo">Undo · Z</button><button id="clear" class="full">Clear Selection · Esc</button></div></div><div class="card"><h3>Field Inspector</h3><div id="inspect"></div></div><div class="card"><h3>Status</h3><p id="status" role="status"></p></div><div class="card"><h3>Match Setup</h3><label>First turn <select id="starter"><option value="Blue">Human starts</option><option value="Red">AI starts</option></select></label><p><label>AI strategy <select id="difficulty"><option>Tactician</option><option>Standard</option></select></label></p><p><label>Battlefield <select id="fieldType"><option value="random">Random field, balanced</option><option value="mirror">Random field, mirrored</option><option value="classic">Classic field</option></select></label></p><p class="mapline"><label>Map number <input id="mapNo" inputmode="numeric" maxlength="5" aria-label="Map number"></label> <button id="playMap">Play this map</button></p></div><div class="card"><h3>Field Report · <span id="reportTitle"></span></h3><ul class="report" id="report"></ul></div><div class="card"><h3>Battle Log</h3><ul class="log" id="log"></ul></div></aside></main>
+<div id="hud" aria-label="Battle controls"><div class="hud-l"><b id="hudTurn" class="turn"></b> <span id="hudInfo"></span></div><div class="hud-r"><button id="hudUndo" aria-label="Undo">↶ Undo</button><button id="hudNext">Next</button><button id="hudEnd" class="primary">End Turn</button><button id="hudFs" hidden aria-label="Full screen">⛶</button><button id="hudMenu" aria-label="Show menus and sidebar">☰</button></div><div id="hudMsg" role="status"></div></div><button id="hudBack">⤢ Full battlefield</button>
+<dialog id="armyDialog"><h2>Customize Blue Army</h2><p>Assemble exactly 20 units.</p><div class="actions" id="presets"></div><div id="slots"></div><p id="counts"></p><button data-close>Cancel</button> <button id="deploy" class="primary">Deploy &amp; Start Game</button></dialog>
+<dialog id="rulesDialog"><h2>Strongholds · Field Manual</h2><table><tr><th>Unit</th><th>Move</th><th>Range</th><th>HP</th><th>Damage</th><th>Sight</th></tr><tbody id="stats"></tbody></table><p>Each troop may move once and attack once per turn. Other units block movement. Entering any stronghold takes a full move from an adjacent hex. Each occupied stronghold earns one infantry at the start of its owner’s turn. A single open neighboring hex receives the recruit automatically. With several openings, tap a gold ring to deploy. With none, recruits wait while the garrison holds. Leaving or losing the stronghold disbands its reserves. Eliminate the opposing army to win. Artillery may move or fire once per turn.</p><p>Follow a tan road for double movement. Each connected road step costs ½ movement point, including road bridges. Leaving the road costs the usual terrain rate. Plains cost 1 movement point. Woods, hills and creek crossings cost 2. Crossing a wide river away from a ford or bridge must be a unit's first step that turn and uses its entire move, so troops, artillery included, halt at the bank and cross on their next turn.</p><p>Tap a Blue troop, then a highlighted hex to move or a target to attack. Drag to pan. Pinch or scroll to zoom. N selects the next troop, Z undoes an order, and E ends your turn.</p><p>Red troops that slip out of sight leave a dashed <b>last seen</b> marker with the round you saw them. The marker clears once your scouts can see that hex again.</p><p><b>Terrain.</b> Woods hide troops: a wooded hex can only be seen from the hex next to it, so artillery cannot shell what it cannot see, and cavalry charging into woods deal 1 less damage. Hills let a unit see 1 hex farther and artillery on a hill fires 4 hexes.</p><p><b>Cover.</b> A defender in a strong position shrugs off the first hit it takes each enemy turn: that attack deals 1 less damage. A stronghold gives cover against infantry and cavalry (artillery batters it in full), a hill gives cover against attackers below it, and a river between the two sides gives cover except at a ford. Two sources stack, so a stronghold on a hill or behind a river absorbs two hits. Cover refreshes at the start of each enemy turn, so concentrate your attacks. Roads halve movement costs, creeks slow, and rivers can only be crossed at fords and road bridges.</p><p><b>Random fields.</b> Each new battle on a random field gets a fresh map. Choose <b>mirrored</b> for maps where both sides face the same ground, turned end to end, or <b>balanced</b> for maps that are fair without being mirror images: one side may have a river moat or wooded strongholds, the other a faster road or the nearby high ground. The Field Report sums up each side's edge. Every map has a number; enter it under Match Setup to play it again or share it. Play Again replays the same map.</p><p>The field takes the shape of your screen when a battle starts: wide when your phone is sideways or on a computer, tall when it is upright. Turn your phone at any time and the field reshapes to fit, with your troops and the strongholds keeping their places relative to the rivers, roads and woods. During Red's turn the change waits until your turn begins.</p><p>Your battle saves itself after every order, so closing the page or locking your phone loses nothing. New Game starts fresh. If some of your troops can still act, End Turn asks you to tap it a second time.</p><p>Watch Demo opens a separate battle. Both armies use their own scouts. Spectators see the whole field. Adjust Playback speed during the demo or a Red turn.</p><p>Sound: tap Enable Sound to hear Blue's horn call. Each arm has its own voice: musket volleys and marching drums for infantry, hoofbeats and sabres for cavalry, a cannon boom and the rush of the shot across the field for artillery. Sounds pan with their position on screen. Your turns open with a distant horn and Red's with a muffled drum roll. Ambience adds wind and distant birds; set the volume or switch ambience off in the header.</p><button data-close>Got it</button></dialog>
+<dialog id="ending"><h2 id="title"></h2><p id="totals"></p><button data-close>View battlefield</button> <button id="replay" class="primary">Play Again</button> <button id="changeArmy">Customize Army</button></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const types={inf:{name:'Infantry',move:3,range:1,hp:3,dmg:1,sight:3},art:{name:'Artillery',move:2,range:3,hp:1,dmg:1,sight:3},cav:{name:'Cavalry',move:4,range:1,hp:2,dmg:2,sight:4}};
+// ---------- Battlefield geometry ----------
+// Two field shapes share one terrain design: tall (22×26) for upright screens and wide (32×18) for
+// sideways phones and desktop windows. Terrain is described once, in a 1967×604 design space, and
+// stretched to whichever shape is in use. A map is either the hand-drawn classic field or a generated one.
+const LAYOUTS={tall:{columns:22,rows:26},wide:{columns:32,rows:18}};
+const DW=1967,DH=604;
+let layout=null,builtKey='',columns,rows,W,H,cells,neighbors,ground,hex,roadTiles,mapForts=null;
+let currentMap={classic:true},mapKey='',mapDef=null;
+function hexDist(x,y){const dr=x.r-y.r,dq=x.c-Math.floor(x.r/2)-y.c+Math.floor(y.r/2);return Math.max(Math.abs(dr),Math.abs(dq),Math.abs(dr+dq))}
+function distance(a,b){return hexDist(cells[a],cells[b])}
+const colName=c=>c<26?String.fromCharCode(65+c):'A'+String.fromCharCode(39+c);
+const label=i=>colName(cells[i].c)+(cells[i].r+1);
+function polygon(x,y,r){return Array.from({length:6},(_,i)=>{let a=(60*i-90)*Math.PI/180;return [x+r*Math.cos(a),y+r*Math.sin(a)].join(',')}).join(' ')}
+function watercourse(path,width){
+  return [[width+7,'#b8bd9c'],[width+2,'#73989a'],[width,'#9cbfc0']].map(([w,color])=>
+    `<path d="${path}" fill="none" stroke="${color}" stroke-width="${w}"/>`).join('');
+}
+function woodedArea(cx,cy,rx,ry,seed){
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  let trees=[];
+  for(let n=0;n<Math.round(rx*ry/135);n++){
+    const angle=random()*2*Math.PI,r=Math.sqrt(random());
+    trees.push([cx+rx*r*Math.cos(angle),cy+ry*r*Math.sin(angle),0.65+random()*0.65]);
+  }
+  return trees.sort((a,b)=>a[1]-b[1]).map(([x,y,k])=>
+    `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0v3" stroke="#838665"/><path d="M-5 0l3-5h-2l4-7 4 7H2l3 5z" fill="#a4af87" stroke="#849471" stroke-width=".8"/></g>`).join('');
+}
+function hill(cx,cy,angle,size=1){
+  const contour='M-88 3 Q-72 -15 -42 -16 T6 -29 Q36 -37 69 -21 T92 3 Q78 22 39 20 T-11 29 Q-54 32 -88 3Z';
+  return `<g transform="translate(${cx} ${cy}) rotate(${angle}) scale(${size})">`+
+    [1,.77,.54,.31].map(k=>`<path d="${contour}" transform="scale(${k})" fill="#bcae88" fill-opacity=".12" stroke="#b3a47f" stroke-width="${1.3/size}"/>`).join('')+'</g>';
+}
+function crosses(a,b,c,d){
+  const turn=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+  return turn(a,b,c)*turn(a,b,d)<0 && turn(c,d,a)*turn(c,d,b)<=0;
+}
+// The hand-drawn classic field. Roads were authored as (column,row) on the tall grid.
+const CLASSIC={classic:true,
+  rivers:['M405 -24 C405 40 506 50 495 100 S393 150 409 191 S561 224 540 281 S457 326 492 363 S630 396 615 446 S519 513 549 557 Q570 585 574 620',
+          'M1410 -25 C1370 71 1520 93 1500 176 S1360 249 1400 325 S1520 401 1470 482 S1408 543 1422 625'],
+  creeks:['M-20 278 C80 253 114 318 201 292 S293 235 361 251 S474 269 541 268','M1975 284 C1840 309 1810 237 1710 259 S1530 322 1398 320'],
+  fordAt:[[.25,.72],[.25,.72]],
+  groves:[[205,408,125,65,31],[284,359,70,40,32],[735,115,131,56,44],[835,160,70,49,45],[1080,490,155,74,52],[1330,351,82,54,78],[1690,90,144,62,62],[1780,136,92,49,69]],
+  hills:[[197,101,-21,1],[292,66,-27,1],[774,415,27,1],[858,474,30,1],[1060,200,-35,1],[1160,146,-22,1],[1620,422,22,1],[1730,469,35,1]],
+  roads:[
+    [[1,5],[2,5],[3,6],[3,7],[4,8],[4,9],[5,10],[6,10],[7,10],[7,11]],
+    [[7,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[11,7],[12,8]],
+    [[10,14],[11,15],[11,16],[11,17],[12,18],[13,18],[14,18],[14,19],[14,20],[15,21]],
+    [[1,20],[2,20],[2,19],[3,18],[3,17],[4,16],[5,16]],
+    [[15,11],[16,11],[17,12],[17,13],[18,14],[19,14],[20,14],[20,15]]
+  ].map(points=>points.map(([c,r])=>[(28+48.5*(c+(r%2)/2))*DW/1096,(22+r*41.9)*DH/1105])),
+  forts:null,
+  title:'Classic field',
+  report:['The hand-drawn Practice Field: two rivers with two fords each, creeks on both flanks and wooded hills in every quarter.','Strongholds are placed at random in matching spots for each side.']};
+// Sample a design-space path for crossing tests, and place its fords.
+function prepare(def){
+  const svgNS='http://www.w3.org/2000/svg',all=[...def.rivers,...def.creeks];
+  def.lines=[];def.fords=[];
+  all.forEach((d,index)=>{
+    const path=document.createElementNS(svgNS,'path');path.setAttribute('d',d);
+    const length=path.getTotalLength(),points=[];
+    if(index<def.rivers.length)for(const fraction of def.fordAt[index]||[])def.fords.push(path.getPointAtLength(length*fraction));
+    for(let n=0;n<length;n+=5)points.push(path.getPointAtLength(n));
+    points.push(path.getPointAtLength(length));
+    def.lines.push(points);
+  });
+  // Bucket every stream segment so edge-crossing tests only look nearby.
+  def.buckets=new Map();
+  def.lines.forEach((points,li)=>{for(let j=1;j<points.length;j++){const a=points[j-1],b=points[j];
+    for(let bx=Math.floor(Math.min(a.x,b.x)/64);bx<=Math.floor(Math.max(a.x,b.x)/64);bx++)for(let by=Math.floor(Math.min(a.y,b.y)/64);by<=Math.floor(Math.max(a.y,b.y)/64);by++){
+      const k=bx+','+by;if(!def.buckets.has(k))def.buckets.set(k,[]);def.buckets.get(k).push([li,j])}}});
+  return def;
+}
+// Build the hex grid for a map definition and field shape, without touching the page.
+function computeField(def,name){
+  const {columns:C,rows:R}=LAYOUTS[name],w=Math.round(48.5*(C-.5)+54),h=Math.round(41.9*(R-1)+58),sx=w/DW,sy=h/DH;
+  const cs=Array.from({length:C*R},(_,i)=>{const c=i%C,r=Math.floor(i/C);return {i,c,r,x:28+48.5*(c+(r%2)/2),y:22+r*41.9}});
+  const centers=cs.map(c=>({x:c.x/sx,y:c.y/sy}));
+  const gr=centers.map(({x,y})=>{
+    if(def.groves.some(([a,b,rx,ry])=>((x-a)/rx)**2+((y-b)/ry)**2<=1))return 'Woods';
+    if(def.hills.some(([a,b,angle,size=1])=>{
+      const t=angle*Math.PI/180,dx=x-a,dy=y-b;
+      return ((dx*Math.cos(t)+dy*Math.sin(t))/(91*size))**2+((dy*Math.cos(t)-dx*Math.sin(t))/(30*size))**2<=1;
+    }))return 'Hills';
+    return 'Plain';
+  });
+  const rivers=def.rivers.length;
+  const nb=cs.map(a=>{
+    const out=[];
+    for(const [dc,dr] of (a.r%2?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[-1,-1],[0,-1],[-1,1],[0,1]])){
+      const c=a.c+dc,r=a.r+dr;if(c<0||r<0||c>=C||r>=R)continue;
+      const to=r*C+c,p=centers[a.i],q=centers[to];let bank=false,creek=false;const seen=new Set();
+      for(let bx=Math.floor(Math.min(p.x,q.x)/64);bx<=Math.floor(Math.max(p.x,q.x)/64);bx++)for(let by=Math.floor(Math.min(p.y,q.y)/64);by<=Math.floor(Math.max(p.y,q.y)/64);by++){
+        for(const [li,j] of def.buckets.get(bx+','+by)||[]){
+          const key=li*100000+j;if(seen.has(key))continue;seen.add(key);
+          const pts=def.lines[li];if(!crosses(p,q,pts[j-1],pts[j]))continue;
+          if(li>=rivers)creek=true;else if(!def.fords.some(f=>Math.hypot(f.x-pts[j].x,f.y-pts[j].y)<30))bank=true;
+        }
+      }
+      out.push({to,bank,creek});
+    }
+    return out.sort((x,y)=>x.to-y.to);
+  });
+  const nearest=(x,y,skip)=>{let best=0,bd=Infinity;for(const c of cs){if(skip&&skip(c.i))continue;const d=(c.x-x*sx)**2+(c.y-y*sy)**2;if(d<bd){bd=d;best=c.i}}return best};
+  const rd=new Set(),routes=def.roads.map(points=>{
+    const route=[];for(const [x,y] of points){const i=nearest(x,y);if(route.at(-1)!==i)route.push(i)}
+    for(let k=1;k<route.length;k++){
+      const prev=route[k-1],dest=route[k];
+      if(hexDist(cs[prev],cs[dest])>1){
+        const step=nb[prev].filter(e=>hexDist(cs[e.to],cs[dest])<hexDist(cs[prev],cs[dest])).sort((x,y)=>Number(x.bank)-Number(y.bank))[0];
+        route.splice(k,0,step.to);
+      }
+    }
+    for(let k=1;k<route.length;k++){const a=route[k-1],b=route[k];nb[a].find(e=>e.to===b).road=true;nb[b].find(e=>e.to===a).road=true;rd.add(a);rd.add(b)}
+    return route;
+  });
+  let forts=null;
+  if(def.forts){const taken=new Set();forts=def.forts.map(([x,y])=>{const i=nearest(x,y,j=>taken.has(j));taken.add(i);return i})}
+  return {C,R,w,h,sx,sy,cells:cs,neighbors:nb,ground:gr,routes,roadTiles:rd,forts};
+}
+
+// ---------- Battlefield generator ----------
+// Fair is not the same as symmetric. Each generated map gives both sides different strengths and
+// weaknesses (a river moat, a fast road, wooded strongholds, nearby high ground) and is kept only
+// when those differences add up to an even contest.
+function seeded(seed){let a=seed>>>0||1;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function smoothPath(pts){
+  let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function candidate(r){
+  const R=(a,b)=>a+r()*(b-a),N=(a,b)=>Math.floor(R(a,b+1));
+  const def={rivers:[],creeks:[],fordAt:[],groves:[],hills:[],roads:[],forts:[]};
+  // Rivers run north to south between the armies, clear of both deployment zones; one may sit close to either side as a moat.
+  const count=r()<.12?0:r()<.55?1:2;
+  const lanes=count===1?[R(.4,.6)]:count===2?[R(.4,.46),R(.54,.6)]:[];
+  for(const lane of lanes){
+    const pts=[];let x=lane*DW;
+    const lo=Math.max(.385,lane-.08)*DW,hi=Math.min(.615,lane+.08)*DW;
+    for(let y=-30;y<DH+30;y+=R(55,90)){x=Math.max(lo,Math.min(hi,x+R(-60,60)));pts.push([x,y])}
+    pts.push([Math.max(lo,Math.min(hi,x+R(-40,40))),DH+40]);def.rivers.push(smoothPath(pts));
+    const fords=[R(.1,.3)];if(r()<.75)fords.push(R(.4,.6));if(r()<.6)fords.push(R(.7,.9));
+    if(fords.length===1)fords.push(R(.7,.9));def.fordAt.push(fords);
+  }
+  // Creeks wander in from a flank.
+  for(let k=N(0,2);k>0;k--){
+    const fromWest=r()<.5,pts=[];let y=R(.2,.8)*DH,x=fromWest?-20:DW+20;const stop=(fromWest?R(.25,.6):R(.4,.75))*DW;
+    while(fromWest?x<stop:x>stop){pts.push([x,y]);x+=(fromWest?1:-1)*R(80,130);y=Math.max(.08*DH,Math.min(.92*DH,y+R(-45,45)))}
+    pts.push([x,y]);if(pts.length>2)def.creeks.push(smoothPath(pts));
+  }
+  for(let k=N(4,9);k>0;k--)def.hills.push([R(.05,.95)*DW,R(.08,.92)*DH,R(-40,40),R(.7,1.35)]);
+  for(let k=N(4,9);k>0;k--)def.groves.push([R(.05,.95)*DW,R(.06,.94)*DH,R(60,155),R(35,78),N(1,999)]);
+  // Roads cross the field west to east; sometimes one runs north to south.
+  for(let k=N(1,3);k>0;k--){
+    const y0=R(.08,.92)*DH,y1=R(.08,.92)*DH,pts=[];
+    for(let x=-10;x<DW+60;x+=R(140,230)){const t=x/DW;pts.push([Math.min(x,DW+10),Math.max(.04*DH,Math.min(.96*DH,y0+(y1-y0)*t+R(-55,55)))])}
+    def.roads.push(pts);
+  }
+  if(r()<.4){const x0=R(.3,.7)*DW,pts=[];for(let y=-10;y<DH+60;y+=R(90,140))pts.push([Math.max(.1*DW,Math.min(.9*DW,x0+R(-70,70))),Math.min(y,DH+10)]);def.roads.push(pts)}
+  // Strongholds: matched pairs, so each side has one in the north and one in the south.
+  const a=[R(.18,.36)*DW,R(.1,.3)*DH],b=[R(.64,.82)*DW,R(.1,.3)*DH];
+  def.forts=[a,[DW-a[0],DH-a[1]],b,[DW-b[0],DH-b[1]]]; // Red north, Blue south, Blue north, Red south
+  return def;
+}
+// A mirrored field: everything on Red's half is repeated on Blue's half, turned end to end.
+function mirrorCandidate(r){
+  const R=(a,b)=>a+r()*(b-a),N=(a,b)=>Math.floor(R(a,b+1)),flip=([x,y])=>[DW-x,DH-y];
+  const def={rivers:[],creeks:[],fordAt:[],groves:[],hills:[],roads:[],forts:[]};
+  const count=r()<.15?0:r()<.5?1:2;
+  if(count===1){ // one river through the centre, symmetric about the middle of the field
+    const pts=[];let x=R(.46,.54)*DW;
+    for(let y=-30;y<DH/2-45;y+=R(55,90)){x=Math.max(.42*DW,Math.min(.58*DW,x+R(-50,50)));pts.push([x,y])}
+    pts.push([DW/2,DH/2]);def.rivers.push(smoothPath([...pts,...pts.slice(0,-1).reverse().map(flip)]));
+    const f=R(.12,.32);def.fordAt.push(r()<.5?[f,1-f]:[f,.5,1-f]);
+  }else if(count===2){ // one river in front of each army
+    const lane=R(.4,.46),lo=.385*DW,hi=(lane+.06)*DW,pts=[];let x=lane*DW;
+    for(let y=-30;y<DH+30;y+=R(55,90)){x=Math.max(lo,Math.min(hi,x+R(-55,55)));pts.push([x,y])}
+    pts.push([x,DH+40]);def.rivers.push(smoothPath(pts),smoothPath(pts.map(flip)));
+    const fords=[R(.1,.3),R(.4,.6)];if(r()<.5)fords.push(R(.7,.9));def.fordAt.push(fords,fords.slice());
+  }
+  for(let k=N(0,1);k>0;k--){
+    const pts=[];let y=R(.2,.8)*DH,x=-20;const stop=R(.25,.45)*DW;
+    while(x<stop){pts.push([x,y]);x+=R(80,130);y=Math.max(.08*DH,Math.min(.92*DH,y+R(-45,45)))}
+    pts.push([x,y]);if(pts.length>2)def.creeks.push(smoothPath(pts),smoothPath(pts.map(flip)));
+  }
+  for(let k=N(2,4);k>0;k--){const h=[R(.05,.48)*DW,R(.08,.92)*DH,R(-40,40),R(.7,1.35)];def.hills.push(h,[DW-h[0],DH-h[1],h[2],h[3]])}
+  for(let k=N(2,4);k>0;k--){const g=[R(.05,.48)*DW,R(.06,.94)*DH,R(60,150),R(35,75),N(1,999)];def.groves.push(g,[DW-g[0],DH-g[1],g[2],g[3],g[4]+7])}
+  for(let k=N(1,2);k>0;k--){
+    const y0=R(.08,.92)*DH,y1=R(.08,.92)*DH,pts=[];
+    for(let x=-10;x<DW+60;x+=R(140,230))pts.push([Math.min(x,DW+10),Math.max(.04*DH,Math.min(.96*DH,y0+(y1-y0)*x/DW+R(-45,45)))]);
+    def.roads.push(pts,pts.map(flip));
+  }
+  const a=[R(.18,.36)*DW,R(.1,.3)*DH],b=[R(.64,.82)*DW,R(.1,.3)*DH];
+  def.forts=[a,[DW-a[0],DH-a[1]],b,[DW-b[0],DH-b[1]]];
+  return def;
+}
+// Score a candidate on the wide grid. Positive "net" favours Red.
+function assess(def){
+  const f=computeField(def,'wide'),{C,R,cells:cs,neighbors:nb,ground:gr,roadTiles:rd}=f;
+  if(!f.forts||new Set(f.forts).size<4)return null;
+  const redForts=[f.forts[0],f.forts[3]],blueForts=[f.forts[1],f.forts[2]];
+  const off=Math.floor((R-10)/2),f0=Math.round((C-10)/2),redDeploy=[],blueDeploy=[];
+  for(let k=0;k<20;k++){const row=off+k%10,file=f0-2*Math.floor(k/10);redDeploy.push(row*C+file);blueDeploy.push(row*C+C-1-file)}
+  const march=(sources,art)=>{
+    const cost=new Array(cs.length).fill(Infinity),done=new Array(cs.length).fill(false);for(const s of sources)cost[s]=0;
+    for(;;){let u=-1,b=Infinity;for(let i=0;i<cs.length;i++)if(!done[i]&&cost[i]<b){b=cost[i];u=i}if(u<0)break;done[u]=true;
+      for(const e of nb[u]){let c;if(e.road)c=.5;else if(e.bank)c=3;else if(art)c=1;else c=e.creek||gr[e.to]!=='Plain'?2:1;
+        if(cost[u]+c<cost[e.to])cost[e.to]=cost[u]+c}}
+    return cost;
+  };
+  const infFromRed=march(redDeploy,false),infFromBlue=march(blueDeploy,false),artFromRed=march(redDeploy,true),artFromBlue=march(blueDeploy,true);
+  const avg=(cost,list)=>list.reduce((s,i)=>s+cost[i],0)/list.length;
+  const infR=avg(infFromRed,blueForts),infB=avg(infFromBlue,redForts),artR=avg(artFromRed,blueForts),artB=avg(artFromBlue,redForts);
+  if(!isFinite(artR)||!isFinite(artB))return null; // artillery must be able to reach the enemy
+  const near=(list,d,test)=>cs.filter(c=>test(c.i)&&list.some(i=>hexDist(cs[i],c)<=d)).length;
+  const coverR=near(redForts,3,i=>gr[i]!=='Plain'),coverB=near(blueForts,3,i=>gr[i]!=='Plain');
+  const midHill=side=>cs.filter(c=>gr[c.i]==='Hills'&&c.c>C*.3&&c.c<C*.7&&(side==='Red'?c.c<C/2:c.c>=C/2)).length;
+  const hillR=midHill('Red'),hillB=midHill('Blue');
+  const roadR=[...rd].filter(i=>cs[i].c<C/2).length,roadB=[...rd].filter(i=>cs[i].c>=C/2).length;
+  let bankR=0,bankB=0,bridges=0;
+  nb.forEach((list,i)=>list.forEach(e=>{if(e.to<i||!e.bank)return;if(e.road){bridges++;return}const x=(cs[i].c+cs[e.to].c)/2;if(x>C*.25&&x<C*.5)bankR++;else if(x>=C*.5&&x<C*.75)bankB++}));
+  const net=(infB-infR)+.3*(artB-artR)+.35*(coverR-coverB)+.2*(hillR-hillB);
+  const asym=Math.abs(infR-infB)+.35*Math.abs(coverR-coverB)+.2*Math.abs(hillR-hillB)+.08*Math.abs(roadR-roadB)+.05*Math.abs(bankR-bankB);
+  return {net,asym,infR,infB,artR,artB,coverR,coverB,hillR,hillB,roadR,roadB,bankR,bankB,bridges,fords:def.fords.length,rivers:def.rivers.length};
+}
+function describe(ev){
+  const out=[],other=s=>s==='Red'?'Blue':'Red';
+  if(Math.abs(ev.infR-ev.infB)>=1.5){const fast=ev.infR<ev.infB?'Red':'Blue';out.push(`${fast} has the quicker march to the enemy strongholds, about ${Math.round(Math.abs(ev.infR-ev.infB))} movement points shorter.`)}
+  if(Math.abs(ev.coverR-ev.coverB)>=3){const s=ev.coverR>ev.coverB?'Red':'Blue';out.push(`${s}'s strongholds sit among woods and hills: easier to hold and hard to scout. ${other(s)}'s stand in more open ground.`)}
+  for(const [s,mine,theirs] of [['Red',ev.bankR,ev.bankB],['Blue',ev.bankB,ev.bankR]])
+    if(mine>=5&&mine>theirs*1.5)out.push(`A river shields ${s}'s front: strong in defence, but ${s} must find a ford or bridge to attack.`);
+  if(Math.abs(ev.hillR-ev.hillB)>=3){const s=ev.hillR>ev.hillB?'Red':'Blue';out.push(`${s} is closer to the high ground mid-field, where artillery reaches 4 hexes and defenders gain cover.`)}
+  if(Math.abs(ev.roadR-ev.roadB)>=4){const s=ev.roadR>ev.roadB?'Red':'Blue';out.push(`${s} has more roads on its side of the field for fast moves.`)}
+  if(!ev.rivers)out.push('No river divides this field: open ground favours a quick, hard fight.');
+  else out.push(`${ev.fords} ford${ev.fords===1?'':'s'}${ev.bridges?` and ${ev.bridges} road bridge${ev.bridges===1?'':'s'}`:''} cross the river${ev.rivers>1?'s':''}.`);
+  out.push(Math.abs(ev.net)<.6?'Overall the field is evenly balanced; each side has its own edge.':`Overall the field is close to even, with a slight edge to ${ev.net>0?'Red':'Blue'}.`);
+  return out;
+}
+const mapCache=new Map();
+function generateMap(seed,mirror){
+  const ck=(mirror?'m':'s')+seed;if(mapCache.has(ck))return mapCache.get(ck);
+  const r=seeded(seed);let best=null;
+  if(mirror){
+    // Grid snapping can tilt even a mirrored map slightly; keep the most even of a few tries.
+    for(let k=0;k<12&&!(best&&Math.abs(best.ev.net)<=.8);k++){const def=prepare(mirrorCandidate(r)),ev=assess(def);if(ev&&(!best||Math.abs(ev.net)<Math.abs(best.ev.net)))best={def,ev}}
+    const def=best?best.def:prepare({...CLASSIC});
+    def.seed=seed;def.mirror=true;def.title='Mirrored map '+seed;
+    const crossing=best&&describe(best.ev).find(t=>t.includes('cross the river')||t.startsWith('No river'));
+    def.report=best?['A mirrored field: both sides face the same ground, turned end to end. Victory comes down to how each side uses it.',...(crossing?[crossing]:[])]:CLASSIC.report;
+    mapCache.set(ck,def);return def;
+  }
+  for(let k=0;k<24&&!(best&&(k>=10||(k>=4&&best.score<-.2)));k++){
+    const def=prepare(candidate(r)),ev=assess(def);
+    if(!ev||Math.abs(ev.net)>1.5)continue;
+    const score=Math.abs(ev.net)*3-Math.min(ev.asym,6)*.4;
+    if(!best||score<best.score)best={def,ev,score};
+  }
+  const def=best?best.def:prepare({...CLASSIC});
+  def.seed=seed;def.title='Map '+seed;def.report=best?describe(best.ev):CLASSIC.report;
+  mapCache.set(ck,def);return def;
+}
+function setMap(m){
+  const mirror=!!(m&&m.seed&&m.mirror),key=m&&m.seed?(mirror?'m':'s')+m.seed:'classic';
+  currentMap=m&&m.seed?(mirror?{seed:m.seed,mirror:true}:{seed:m.seed}):{classic:true};
+  if(key===mapKey)return;
+  mapKey=key;mapDef=m&&m.seed?generateMap(m.seed,mirror):prepare(CLASSIC);
+  showReport();
+}
+function showReport(){
+  if(!mapDef||!$('report'))return;
+  $('reportTitle').textContent=mapDef.title;
+  $('report').innerHTML=mapDef.report.map(t=>'<li>'+t+'</li>').join('');
+  if(mapDef.seed)$('mapNo').value=mapDef.seed;
+}
+const preferredLayout=()=>innerWidth>innerHeight*1.15?'wide':'tall';
+let bitmap=null;
+function buildField(name){
+  if(!mapDef)setMap(currentMap);
+  if(layout===name&&builtKey===mapKey)return;
+  layout=name;builtKey=mapKey;
+  const f=computeField(mapDef,name);
+  ({C:columns,R:rows,w:W,h:H,cells,neighbors,ground,roadTiles}=f);mapForts=f.forts;
+  const {sx,sy}=f;
+  hex=cells.map(c=>polygon(c.x,c.y,27.5));
+  const roadArt=f.routes.map(route=>{
+    const points=route.map(i=>cells[i]);if(points.length<2)return '';
+    let d='M '+points[0].x+' '+points[0].y;
+    for(let k=1;k<points.length-1;k++){const a=points[k],b=points[k+1];d+=` Q ${a.x} ${a.y} ${(a.x+b.x)/2} ${(a.y+b.y)/2}`}
+    const last=points.at(-1);d+=' L '+last.x+' '+last.y;
+    return `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="#aa9167" stroke-width="6"/><path d="${d}" stroke="#e5cd9e" stroke-width="3.2"/><path d="${d}" stroke="#c3a77a" stroke-width="1.3" stroke-dasharray="2 5 9 4"/></g>`;
+  }).join('');
+  const terrain=`<g transform="scale(${sx} ${sy})" aria-hidden="true" pointer-events="none"><rect x="0" y="-7" width="${DW}" height="${DH+10}" fill="#dfd5b4"/>`+
+    mapDef.hills.map(args=>hill(...args)).join('')+mapDef.groves.map(args=>woodedArea(...args)).join('')+
+    mapDef.creeks.map(d=>watercourse(d,4)).join('')+mapDef.rivers.map(d=>watercourse(d,14)).join('')+
+    mapDef.fords.map(f=>`<circle cx="${f.x}" cy="${f.y}" r="19" fill="#efe1b2" stroke="#77684d" stroke-dasharray="3 2"/><text x="${f.x}" y="${f.y+4}" text-anchor="middle" fill="#443b2b" font-size="12" font-weight="bold">Ford</text>`).join('')+'</g>';
+  const staticMap=terrain+roadArt+hex.map(points=>'<polygon points="'+points+'" fill="none" stroke="#958b6f" stroke-opacity=".55"/>').join('');
+  $('surface').style.width=W+'px';$('surface').style.height=H+'px';
+  $('board').setAttribute('viewBox','0 -7 '+W+' '+H);
+  const canvas=$('terrain');canvas.width=W*2;canvas.height=H*2;canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  $('fallback').innerHTML=staticMap;$('coordinates').replaceChildren();riverCache=new Map();
+  const img=new Image();bitmap=img;
+  img.onload=()=>{if(bitmap!==img)return;const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);g.drawImage(img,0,0);$('fallback').replaceChildren()};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W*2+'" height="'+H*2+'" viewBox="0 -7 '+W+' '+H+'">'+staticMap+'</svg>');
+}
+// Terrain in battle: hills add sight and artillery range; woods hide troops and blunt cavalry charges.
+const sightOf=u=>types[u.type].sight+(ground[u.i]==='Hills'?1:0);
+const rangeAt=(u,pos)=>types[u.type].range+(u.type==='art'&&ground[pos]==='Hills'?1:0);
+const rangeOf=u=>rangeAt(u,u.i);
+// ---------- Cover ----------
+// A defender in a strong position shrugs off the first hit(s) it takes each enemy turn: each point of
+// cover cuts one attack's damage by 1. Sources: a stronghold (against infantry and cavalry; artillery
+// is the siege arm), a hill (against attackers not on a hill), and a river between attacker and
+// defender (except at a ford). Cover stacks to 2 and refreshes when the enemy's next turn begins.
+let riverCache=new Map();
+function riverBetween(a,b){
+  if(!mapDef||!mapDef.rivers.length)return false;
+  const k=a<b?a*4096+b:b*4096+a;if(riverCache.has(k))return riverCache.get(k);
+  let hit=false;
+  if(distance(a,b)===1)hit=!!neighbors[a].find(e=>e.to===b)?.bank;
+  else{
+    const sx=W/DW,sy=H/DH,p={x:cells[a].x/sx,y:cells[a].y/sy},q={x:cells[b].x/sx,y:cells[b].y/sy};
+    for(let li=0;li<mapDef.rivers.length&&!hit;li++){const pts=mapDef.lines[li];
+      for(let j=1;j<pts.length;j++)if(crosses(p,q,pts[j-1],pts[j])&&!mapDef.fords.some(f=>Math.hypot(f.x-pts[j].x,f.y-pts[j].y)<30)){hit=true;break}}
+  }
+  riverCache.set(k,hit);return hit;
+}
+function coverReasons(u,v){
+  const why=[];
+  if(game&&game.forts.includes(v.i)&&u.type!=='art')why.push('stronghold');
+  if(ground[v.i]==='Hills'&&ground[u.i]!=='Hills')why.push('hill');
+  if(riverBetween(u.i,v.i))why.push('river');
+  return why.slice(0,2);
+}
+const coverLeft=(u,v)=>Math.max(0,coverReasons(u,v).length-(v.absorbed||0));
+// Woods still blunt a cavalry charge.
+const dmgOf=(u,v)=>{let d=types[u.type].dmg;
+  if(u.type==='cav'&&ground[v.i]==='Woods')d=Math.max(1,d-1);
+  if(coverLeft(u,v)>0)d=Math.max(0,d-1);
+  return d};
+// Re-cut the current battle onto the other field shape. Strongholds and troops move to the matching
+// spot in the shared terrain design, so they keep their places relative to rivers, roads and woods.
+function reshape(name){
+  if(!game||layout===name)return;
+  const oW=W,oH=H,oCells=cells,design=i=>({x:oCells[i].x*1967/oW,y:oCells[i].y*604/oH});
+  buildField(name);game.layout=name;
+  const sx=W/1967,sy=H/604;
+  const nearest=(i,skip)=>{const d=design(i),px=d.x*sx,py=d.y*sy;let best=-1,bd=Infinity;for(const c of cells){if(skip&&skip(c.i))continue;const dd=(c.x-px)**2+(c.y-py)**2;if(dd<bd){bd=dd;best=c.i}}return best};
+  const fortMap=new Map(),fortCells=new Set();
+  game.forts=game.forts.map(f=>{const n=nearest(f,i=>fortCells.has(i));fortMap.set(f,n);fortCells.add(n);return n});
+  const reserves={};for(const [k,v] of Object.entries(game.reserves))if(fortMap.has(+k))reserves[fortMap.get(+k)]=v;game.reserves=reserves;
+  const selUnit=game.units.find(u=>u.i===game.sel),taken=new Set();
+  const onFort=new Set();
+  for(const u of game.units)if(fortMap.has(u.i)){u.i=fortMap.get(u.i);taken.add(u.i);onFort.add(u)}
+  for(const u of game.units){if(onFort.has(u))continue;const n=nearest(u.i,i=>taken.has(i)||fortCells.has(i));u.i=n;taken.add(n)}
+  game.sel=selUnit?selUnit.i:null;
+  for(const store of [game.ghosts,game.seen])for(const id in store)store[id].i=nearest(store[id].i);
+  history=[];focus=null;motion=null;hover=null;$('fx').replaceChildren();
+  game.msg='The field reshaped to fit your screen.';
+  draw();requestAnimationFrame(fitBoard);
+}
+let shapeTimer=null;
+// Called on every screen resize: snap the field to the new shape once the turn allows it.
+function followScreen(){
+  clearTimeout(shapeTimer);
+  shapeTimer=setTimeout(()=>{
+    if(!game||preferredLayout()===layout)return;
+    if(game.winner||(!demo&&game.side==='Blue'))reshape(preferredLayout());
+    // During Red's turn or a demo, begin() applies it at the next turn change.
+  },180);
+}
+function rollForts(){
+  if(mapForts)return mapForts.slice(); // generated maps place their own strongholds
+  // Opposite sectors have equal distances to the standard deployment lines.
+  const result=[],band=(a,b)=>[Math.round(a*columns),Math.round(b*columns)];
+  const rlo=Math.round(.12*rows),rhi=Math.round(.27*rows);
+  for(const [lo,hi] of [band(.18,.36),band(.59,.77)]){
+    const col=lo+Math.floor(Math.random()*(hi-lo+1));
+    const row=rlo+Math.floor(Math.random()*(rhi-rlo+1));
+    const i=row*columns+col;
+    result.push(i,cells.length-1-i);
+  }
+  return result;
+}
+function drawForts(){
+  $('stronghold').innerHTML=game.forts.map(i=>{
+    const {x,y}=cells[i],side=at(i)?.side;
+    const color=side==='Blue'?'#82afff':side==='Red'?'#ff9181':'#fcc94e';
+    return `<g><title>Stronghold ${label(i)}</title><polygon points="${polygon(x,y,26)}" fill="${color}" fill-opacity=".5" stroke="#634d26" stroke-width="3"/><text x="${x}" y="${y+10}" text-anchor="middle" font-size="32" fill="#4d3916">♜</text></g>`;
+  }).join('');
+}
+const rank=['cav','inf','art','inf','inf','inf','inf','art','inf','cav'],standard=[...rank,...rank];
+let formation=standard.slice(), game, history=[], saved=null, demo=false, paused=false, timer, resumeStep, focus=null, speed=1, audioOn=true,ambOn=true,volume=.8,audio,hover=null,motion=null;
+const opponent=t=>t==='Blue'?'Red':'Blue', at=i=>game.units.find(u=>u.i===i), army=t=>game.units.filter(u=>u.side===t), health=t=>army(t).reduce((s,u)=>s+u.hp,0);
+// ---------- Sound: everything is synthesized with Web Audio, no audio files ----------
+// Signal path: voice -> stereo panner -> master bus -> compressor -> speakers,
+// plus a send from each voice into a shared outdoor reverb built from a generated impulse response.
+try{const p=JSON.parse(localStorage.getItem('strongholds-sound')||'{}');if(typeof p.on==='boolean')audioOn=p.on;if(typeof p.amb==='boolean')ambOn=p.amb;if(typeof p.vol==='number')volume=p.vol}catch{}
+function saveSound(){try{localStorage.setItem('strongholds-sound',JSON.stringify({on:audioOn,amb:ambOn,vol:volume}))}catch{}}
+const sfx=(()=>{
+  let ctx=null,bus,send,grain,amb=null,birdTimer=null,last=0;
+  const rnd=(a,b)=>a+Math.random()*(b-a),jit=(v,p=.06)=>v*(1+rnd(-p,p)),clamp=v=>Math.max(-1,Math.min(1,v));
+  function impulse(seconds,decay){
+    const rate=ctx.sampleRate,len=Math.floor(rate*seconds),buf=ctx.createBuffer(2,len,rate);
+    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=i<rate*.015?0:(Math.random()*2-1)*Math.pow(1-i/len,decay)}
+    // Early reflections, like a treeline and a hillside.
+    for(const [ms,g] of [[41,.55],[77,.38],[121,.26],[190,.15]]){const i=Math.floor(rate*ms/1000);buf.getChannelData(0)[i]+=g;buf.getChannelData(1)[i+Math.floor(rate*.0009)]+=g*.85}
+    return buf;
+  }
+  function init(c){
+    if(ctx===c)return;ctx=c;amb=null;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-18;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.3;
+    bus=ctx.createGain();bus.gain.value=volume;bus.connect(comp);comp.connect(ctx.destination);
+    const verb=ctx.createConvolver();verb.buffer=impulse(2.8,2.6);
+    send=ctx.createGain();send.connect(verb);
+    const wet=ctx.createGain();wet.gain.value=.42;verb.connect(wet);wet.connect(bus);
+    grain=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+    const d=grain.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  const ready=()=>audioOn&&ctx&&ctx.state==='running';
+  function voice(pan=0,wet=.15){
+    const g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;
+    if(p){p.pan.value=clamp(pan);g.connect(p);p.connect(bus)}else g.connect(bus);
+    if(wet>0){const w=ctx.createGain();w.gain.value=wet;(p||g).connect(w);w.connect(send)}
+    return {node:g,pan:p};
+  }
+  function env(g,t,attack,dur,level){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+  function noise(t,dur,o,dest){
+    const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=grain;src.playbackRate.value=o.rate||1;
+    f.type=o.type||'lowpass';f.Q.value=o.q??.7;f.frequency.setValueAtTime(o.f0,t);if(o.f1)f.frequency.exponentialRampToValueAtTime(o.f1,t+dur);
+    env(g,t,o.attack||.003,dur,o.gain);src.connect(f);f.connect(g);g.connect(dest);
+    src.start(t,Math.random()*1.5);src.stop(t+dur+.05);
+  }
+  function osc(t,dur,o,dest){
+    const src=ctx.createOscillator(),g=ctx.createGain();
+    src.type=o.type||'sine';src.frequency.setValueAtTime(o.f0,t);if(o.f1)src.frequency.exponentialRampToValueAtTime(o.f1,t+dur);
+    env(g,t,o.attack||.004,dur,o.gain);src.connect(g);g.connect(dest);src.start(t);src.stop(t+dur+.05);
+  }
+  // A distant natural horn: three soft sine partials, a slow swell, filtered and set far back in the reverb.
+  function horn(t,freq,dur,level,dest){
+    const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.frequency.value=1100;f.Q.value=.5;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+Math.min(.28,dur*.35));g.gain.setValueAtTime(level,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.5);
+    for(const [k,a] of [[1,1],[2,.32],[3,.1]]){const o=ctx.createOscillator(),og=ctx.createGain();o.frequency.value=freq*k*rnd(.998,1.002);og.gain.value=a;o.connect(og);og.connect(f);o.start(t);o.stop(t+dur+.6)}
+    f.connect(g);g.connect(dest);
+  }
+  const snare=(t,l,d)=>{noise(t,.16,{type:'bandpass',f0:jit(1300,.1),q:.8,gain:l},d);osc(t,.1,{f0:jit(160),f1:100,gain:l*.7},d)};
+  const kick=(t,l,d)=>{osc(t,.34,{f0:92,f1:40,gain:l},d);noise(t,.05,{f0:700,gain:l*.4},d)};
+  const hoof=(t,l,d)=>{osc(t,.07,{f0:jit(115,.12),f1:55,gain:l},d);noise(t,.03,{type:'highpass',f0:jit(2600,.2),gain:l*.45},d)};
+  // Struck steel: inharmonic partials with short, staggered decays.
+  function clang(t,base,l,d){for(const [k,a,dur] of [[1,1,.6],[1.47,.7,.48],[2.09,.55,.4],[2.56,.4,.32],[3.32,.3,.24]])osc(t,dur,{f0:base*k*rnd(.995,1.005),gain:l*a,attack:.001},d);noise(t,.05,{type:'highpass',f0:4200,gain:l*1.8},d)}
+
+  function march(type,pan,steps){
+    if(!ready())return;last=ctx.currentTime;const t0=ctx.currentTime+.01,{node}=voice(pan,.08);steps=Math.max(1,Math.min(4,steps));
+    if(type==='inf'){
+      for(let k=0;k<steps*2;k++){const t=t0+k*.21+rnd(0,.02);noise(t,.09,{f0:jit(900),f1:260,gain:.11},node);if(k%2===0)snare(t,.045,node)}
+      noise(t0,.42*steps,{type:'highpass',f0:5200,gain:.018,attack:.05},node); // kit rattle
+    }else if(type==='cav'){
+      for(let k=0;k<steps;k++){const t=t0+k*.29;for(const o of [0,.074,.152])hoof(t+o+rnd(0,.012),.15,node)}
+      for(let k=0;k<3;k++)noise(t0+.05+k*.09+rnd(0,.03),.025,{type:'highpass',f0:6000,gain:.012},node); // tack clinks
+      noise(t0+steps*.29,.32,{type:'bandpass',f0:430,q:2.2,gain:.05,attack:.04},node); // snort
+    }else{
+      const d=.3*steps+.35;noise(t0,d,{f0:170,gain:.12,attack:.08},node);
+      const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';f.type='bandpass';f.Q.value=7;f.frequency.value=950;
+      for(let k=0;k<=8;k++)o.frequency.setValueAtTime(rnd(240,420),t0+k*d/8); // wheel creak
+      env(g,t0,.06,d,.028);o.connect(f);f.connect(g);g.connect(node);o.start(t0);o.stop(t0+d+.05);kick(t0+d-.1,.06,node);
+    }
+  }
+  function attack(type,fromPan,toPan,hexes,killed,dmg,friendlyLoss){
+    if(!ready())return;last=ctx.currentTime;const t0=ctx.currentTime+.01;let impact;
+    if(type==='inf'){ // ragged musket volley and its smoke
+      const a=voice(fromPan,.34).node,shots=3+Math.floor(rnd(0,3));
+      for(let k=0;k<shots;k++){const t=t0+rnd(0,.16);noise(t,.05,{type:'highpass',f0:jit(1400),gain:.2},a);noise(t,.2,{f0:2000,f1:380,gain:.13},a);osc(t,.1,{f0:jit(150),f1:60,gain:.08},a)}
+      noise(t0+.1,.9,{f0:900,f1:300,gain:.03,attack:.1},a);impact=t0+.13;
+    }else if(type==='cav'){ // a short charge, then steel on steel at the target
+      const a=voice(fromPan,.12).node;for(let k=0;k<5;k++)hoof(t0+k*.06+rnd(0,.01),.16,a);
+      const b=voice(toPan,.26).node,base=rnd(1150,1400);clang(t0+.3,base,.045,b);clang(t0+.46,base*.89,.03,b);impact=t0+.3;
+    }else{ // cannon: crack and boom here, whistle across the field, burst over there
+      const a=voice(fromPan,.75).node;noise(t0,.3,{f0:4500,f1:220,gain:.34},a);osc(t0,.95,{f0:88,f1:30,gain:.5},a);noise(t0,.8,{f0:140,gain:.32},a);
+      const flight=.12+hexes*.07,w=voice(fromPan,.3);noise(t0+.08,flight,{type:'bandpass',f0:1700,f1:500,q:3,gain:.045,attack:flight*.6},w.node);
+      if(w.pan){w.pan.pan.setValueAtTime(clamp(fromPan),t0+.08);w.pan.pan.linearRampToValueAtTime(clamp(toPan),t0+.08+flight)}
+      impact=t0+.1+flight;const b=voice(toPan,.6).node;noise(impact,.75,{f0:1600,f1:80,gain:.32},b);osc(impact,.45,{f0:62,f1:28,gain:.3},b);
+      for(let k=0;k<5;k++)noise(impact+rnd(.05,.4),.02,{type:'highpass',f0:3000,gain:.04},b); // falling debris
+    }
+    const b=voice(toPan,.3).node;
+    if(!killed)for(let k=0;k<Math.min(dmg,2);k++)noise(impact+.03+k*.07,.08,{f0:520,gain:.08},b);
+    else{
+      osc(impact+.12,.35,{f0:70,f1:34,gain:.1},b);noise(impact+.12,.5,{f0:450,f1:110,gain:.1},b);
+      if(friendlyLoss){const m=voice(toPan*.5,.9).node;horn(impact+.5,110,1.4,.022,m)} // one low, distant horn note for your own fallen
+    }
+  }
+  function bugle(){if(!ready())return;const n=voice(-.2,.9).node,t=ctx.currentTime+.05;horn(t,147,.7,.03,n);horn(t+.78,220,1.1,.026,n)}
+  function drums(){if(!ready())return;const n=voice(.25,.6).node;let t=ctx.currentTime+.04;for(let k=0;k<8;k++){snare(t,.014+k*.003,n);t+=.1-k*.004}kick(t+.04,.07,n)}
+  function fanfare(win){
+    if(!ready())return;const n=voice(0,.9).node,t=ctx.currentTime+.05;
+    // A slow horn chord rising out of the distance: major for victory, minor for defeat.
+    const chord=win?[147,220,294,370]:[147,175,220];
+    chord.forEach((f,k)=>horn(t+k*.18,f,win?2.4:2.8,win?.018:.016,n));kick(t,.07,n);if(!win)kick(t+1.6,.08,n);
+  }
+  function select(type,pan){if(!ready())return;const t=ctx.currentTime+.005,n=voice(pan,.05).node;noise(t,.04,{f0:1400,gain:.07},n);osc(t,.05,{f0:{inf:170,cav:190,art:150}[type]||170,f1:110,gain:.05},n)} // a wooden piece set on the board
+  function deny(){if(!ready())return;const t=ctx.currentTime+.005,n=voice(0,.05).node;osc(t,.09,{f0:105,f1:80,gain:.05},n);noise(t,.06,{f0:400,gain:.04},n)}
+  function recruit(pan){if(!ready())return;const t=ctx.currentTime+.01,n=voice(pan,.35).node;snare(t,.035,n);snare(t+.16,.045,n)}
+  function undo(){if(!ready())return;const t=ctx.currentTime+.005,n=voice(0,.1).node;noise(t,.24,{f0:900,f1:300,gain:.04,attack:.06},n)} // a piece slid back across the table
+  function setVolume(v){if(bus)bus.gain.setTargetAtTime(v,ctx.currentTime,.05)}
+  // Ambience: two slowly drifting wind bands, plus distant birds when the field goes quiet.
+  function ambience(on){
+    if(!ctx)return;
+    if(on&&!amb&&ctx.state==='running'){
+      const a={g:ctx.createGain(),nodes:[]};amb=a;a.g.gain.value=.0001;a.g.gain.setTargetAtTime(1,ctx.currentTime,1.5);a.g.connect(bus);
+      for(const [pan,rate] of [[-.6,.05],[.6,.071]]){
+        const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),p=ctx.createStereoPanner();
+        src.buffer=grain;src.loop=true;src.playbackRate.value=pan<0?1:.93;f.type='bandpass';f.frequency.value=420;f.Q.value=.5;g.gain.value=.028;p.pan.value=pan;
+        const lfo=ctx.createOscillator(),ld=ctx.createGain(),glfo=ctx.createOscillator(),gd=ctx.createGain();
+        lfo.frequency.value=rate;ld.gain.value=260;lfo.connect(ld);ld.connect(f.frequency);
+        glfo.frequency.value=rate*1.7;gd.gain.value=.014;glfo.connect(gd);gd.connect(g.gain);
+        src.connect(f);f.connect(g);g.connect(p);p.connect(a.g);src.start();lfo.start();glfo.start();a.nodes.push(src,lfo,glfo);
+      }
+      const bird=()=>{
+        if(amb!==a)return;
+        if(ready()&&ctx.currentTime-last>3){const p=ctx.createStereoPanner();p.pan.value=rnd(-.85,.85);p.connect(a.g);const base=rnd(2600,3600),t=ctx.currentTime+.02;for(let k=0;k<2+Math.floor(rnd(0,3));k++)osc(t+k*.11,.07,{f0:base*rnd(.95,1.05),f1:base*rnd(1.2,1.45),gain:.007},p)}
+        birdTimer=setTimeout(bird,rnd(6000,16000));
+      };
+      birdTimer=setTimeout(bird,rnd(2500,6000));
+    }else if(!on&&amb){
+      const a=amb;amb=null;clearTimeout(birdTimer);a.g.gain.setTargetAtTime(.0001,ctx.currentTime,.4);
+      setTimeout(()=>{a.nodes.forEach(n=>{try{n.stop()}catch{}});a.g.disconnect()},2500);
+    }
+  }
+  return {init,march,attack,bugle,drums,fanfare,select,deny,recruit,undo,setVolume,ambience};
+})();
+// Pan by where the hex sits on screen, so the sound follows the camera.
+function panOf(i){const w=map.clientWidth||1;return Math.max(-.9,Math.min(.9,((cells[i].x*scale+x)/w)*2-1))}
+function updateSoundControl(){
+  const playing=audioOn&&audio?.state==='running';
+  $('sound').textContent=playing?'Sound On':audioOn?'Enable Sound':'Muted';
+  $('sound').setAttribute('aria-pressed',String(Boolean(playing)));
+  $('amb').setAttribute('aria-pressed',String(ambOn));$('amb').textContent=ambOn?'Ambience On':'Ambience Off';$('amb').disabled=!audioOn;
+  $('vol').value=volume;
+}
+async function enableAudio(preview=false){
+  if(!audioOn)return;
+  const AudioEngine=window.AudioContext||window.webkitAudioContext;
+  if(!AudioEngine){$('sound').textContent='Audio unavailable';return}
+  try{
+    if(!audio||audio.state==='closed'){
+      audio=new AudioEngine();
+      audio.onstatechange=()=>{updateSoundControl();if(audio.state==='running')sfx.ambience(audioOn&&ambOn)};
+    }
+    sfx.init(audio);
+    if(audio.state!=='running')await audio.resume();
+    sfx.ambience(audioOn&&ambOn);
+    updateSoundControl();
+    if(preview&&audio.state==='running')sfx.bugle();
+  }catch{updateSoundControl()}
+}
+function unlockFromGesture(e){
+  if(e.target!==$('sound')&&audio?.state!=='running')enableAudio();
+}
+for(const gesture of ['click','pointerup','keydown']){
+  document.addEventListener(gesture,unlockFromGesture,true);
+}
+function event(msg,team=game.side){game.msg=msg;game.log.unshift({team,msg,round:game.round});if(game.log.length>60)game.log.pop()}
+// Woods conceal: a wooded hex is seen only from next door. Hills extend sight by one.
+function sight(team){const scouts=army(team);return new Set(cells.filter(c=>scouts.some(u=>{const d=distance(c.i,u.i);return d<=sightOf(u)&&(d<=1||ground[c.i]!=='Woods')})).map(c=>c.i))}
+function movement(u){const cost=new Map([[u.i,0]]),parent=new Map(),q=[u.i],budget=types[u.type].move;
+for(let k=0;k<q.length;k++){const from=q[k];for(const e of neighbors[from]){if(at(e.to))continue;
+const step=game.forts.includes(e.to)?budget:e.road?0.5:e.bank?budget:e.creek||ground[e.to]!=='Plain'?Math.min(budget,2):1,spent=cost.get(from)+step;
+if(spent<=budget&&spent<(cost.get(e.to)??Infinity)){cost.set(e.to,spent);parent.set(e.to,from);q.push(e.to)}}}cost.delete(u.i);return {cost,parent}}
+const mayFire=u=>!u.fired && !(u.type==='art'&&u.moved);
+const mayMove=u=>!u.moved && !(u.type==='art'&&u.fired);
+const targets=(u,vis)=>!mayFire(u)?[]:army(opponent(u.side)).filter(e=>vis.has(e.i)&&distance(u.i,e.i)<=rangeOf(u));
+function canAct(u,v){return (mayMove(u)&&movement(u).cost.size>0)||targets(u,v).length>0}
+function fresh(m){const opener=$('starter').value,kind=$('fieldType').value;
+setMap(m&&(m.seed||m.classic)?m:kind==='classic'?{classic:true}:{seed:10000+Math.floor(Math.random()*90000),mirror:kind==='mirror'});buildField(preferredLayout());
+game={layout,map:currentMap,side:opener,opener,round:1,units:[],sel:null,msg:'',log:[],damage:{Blue:0,Red:0},start:{},winner:null,forts:rollForts(),reserves:{},winReason:null,nid:0,seen:{},ghosts:{}};
+for(const team of ['Blue','Red']){(team==='Blue'?formation:standard).forEach((type,k)=>{const row=Math.floor((rows-10)/2)+k%10,file=Math.round((columns-10)/2)-2*Math.floor(k/10)-(type==='art'?1:0);game.units.push({id:++game.nid,side:team,type,i:row*columns+(team==='Red'?file:columns-1-file),hp:types[type].hp,moved:false,fired:false})});game.start[team]=health(team)}
+history=[];focus=null;hover=null;motion=null;$('fx').replaceChildren();begin();if(mapDef){event(mapDef.title+' · '+mapDef.report[0],'System');draw()}if(typeof fitBoard==='function'&&typeof map!=='undefined')requestAnimationFrame(fitBoard)}
+function later(fn,ms){clearTimeout(timer);resumeStep=fn;if(!paused)timer=setTimeout(fn,ms/speed)}
+function begin(){for(const u of game.units)if(u.side!==game.side)u.absorbed=0;
+if(!game.winner&&preferredLayout()!==layout&&typeof reshape==='function'){const m=game.msg;reshape(preferredLayout());game.msg=m}
+game.sel=null;focus=null;history=[];for(const u of army(game.side)){u.fired=false;u.moved=false}
+if(!game.winner){if(game.side==='Blue')sfx.bugle();else sfx.drums()}
+event(demo||game.side==='Red'?game.side+' is planning its turn.':'Your turn. Select a Blue troop.','System');
+for(const f of game.forts)if(at(f)?.side===game.side)game.reserves[f]=(game.reserves[f]||0)+1;
+deployAvailable();draw();if(demo||game.side==='Red')later(playAI,420)}
+function openings(fort){return neighbors[fort].map(e=>e.to).filter(i=>!at(i))}
+function placeRecruit(fort,i){
+  game.units.push({id:++game.nid,side:game.side,type:'inf',i,hp:types.inf.hp,moved:false,fired:false});
+  game.reserves[fort]--;
+  if(demo||game.side==='Blue'||sight('Blue').has(i))sfx.recruit(panOf(i));
+  event(game.side+' recruited infantry from '+label(fort)+' at '+label(i)+'.');
+}
+function pendingFort(){return game.forts.find(f=>game.reserves[f]>0&&at(f)?.side===game.side&&openings(f).length)}
+function deployAvailable(){
+  for(const f of game.forts){
+    if(at(f)?.side!==game.side)continue;
+    while(game.reserves[f]>0){
+      const free=openings(f);
+      if(!free.length||(free.length>1&&!demo&&game.side==='Blue'))break;
+      placeRecruit(f,free[Math.floor(Math.random()*free.length)]);
+    }
+  }
+}
+function endTurn(){if(game.winner)return;
+if(game.side!==game.opener)game.round++;game.side=opponent(game.side);begin()}
+function fx(from,to,attack,killed=false,dmg=1){const a=cells[from],b=cells[to],color=attack?'#ffcf60':'#12776c';const group=document.createElementNS('http://www.w3.org/2000/svg','g');group.innerHTML='<line class="trace" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="5" stroke-dasharray="'+(attack?'none':'8 4')+'"/><circle class="hit" cx="'+b.x+'" cy="'+b.y+'" r="20" fill="none" stroke="'+color+'" stroke-width="4"/>'+(attack?'<text class="trace" x="'+b.x+'" y="'+(b.y-20)+'" text-anchor="middle" fill="#fff" stroke="#18232b" stroke-width="3" paint-order="stroke" font-size="22">'+(killed?'✕':dmg?'−'+dmg:'Blocked')+'</text>':'');$('fx').append(group);setTimeout(()=>group.remove(),800)}
+function move(u,i,visible=true){const from=u.i,{parent}=movement(u),path=[];for(let k=i;k!==undefined;k=parent.get(k))path.unshift(k);if(path[0]!==from)path.unshift(from);u.i=i;u.moved=true;if(game.forts.includes(from))delete game.reserves[from];if(visible){focus=i;fx(from,i,false);startMotion(u,path);sfx.march(u.type,panOf(i),path.length-1);event(u.side+' '+types[u.type].name+' moves '+label(from)+' → '+label(i)+'.')}}
+function strike(u,v){const covered=coverLeft(u,v)>0,why=coverReasons(u,v),dmg=Math.min(v.hp,dmgOf(u,v));if(covered)v.absorbed=(v.absorbed||0)+1;v.hp-=dmg;u.fired=true;if(!v.hp&&game.forts.includes(v.i))delete game.reserves[v.i];game.damage[u.side]+=dmg;focus=u.i;fx(u.i,v.i,true,!v.hp,dmg);sfx.attack(u.type,panOf(u.i),panOf(v.i),distance(u.i,v.i),!v.hp,dmg,!demo&&v.side==='Blue');event(u.side+' '+types[u.type].name+' hits '+v.side+' '+types[v.type].name+' at '+label(v.i)+' for '+dmg+(covered?' ('+why.join(' and ')+' cover absorbed 1)':'')+' · '+(v.hp?v.hp+' HP left.':'eliminated!'));game.units=game.units.filter(t=>t.hp)}
+function finish(winner,reason='eliminated the opposing army'){game.winReason=reason;game.winner=winner;resumeStep=null;clearTimeout(timer);event(winner+' '+reason+' and wins in round '+game.round+'.','System');draw();sfx.fanfare(demo||winner==='Blue');later(summary,650)}
+function summary(){$('title').textContent=game.winner+' wins the battle';$('totals').textContent=game.winner+' '+game.winReason+'. Round '+game.round+' · Survivors: Blue '+army('Blue').length+', Red '+army('Red').length+'. Damage dealt: Blue '+game.damage.Blue+', Red '+game.damage.Red+'.';$('replay').textContent=demo?'Watch Again':'Play Again';if(!$('ending').open)$('ending').showModal()}
+function plan(u){const vis=sight(u.side),enemies=army(opponent(u.side)).filter(e=>vis.has(e.i));const options=[u.i,...movement(u).cost.keys()],t=types[u.type],tactical=$('difficulty').value==='Tactician';
+const objectives=game.forts.filter(f=>at(f)?.side!==u.side||f===u.i);
+const fort=(objectives.length?objectives:army(opponent(u.side)).map(e=>e.i)).reduce((a,b)=>distance(u.i,a)<=distance(u.i,b)?a:b);
+if(!enemies.length){return {pos:options.sort((a,b)=>distance(a,fort)-distance(b,fort))[0]}}
+const value=e=>(game.forts.includes(e.i)?180:0)+(e.hp<=dmgOf(u,e)?110:0)+({art:30,cav:18,inf:4})[e.type]-e.hp*5;let best;
+for(const pos of options){const near=Math.min(...enemies.map(e=>distance(pos,e.i))),target=(u.type==='art'&&pos!==u.i?[]:enemies).filter(e=>distance(pos,e.i)<=rangeAt(u,pos)).sort((a,b)=>value(b)-value(a))[0];
+const danger=enemies.filter(e=>distance(e.i,pos)<=types[e.type].range+(e.type==='art'?0:types[e.type].move)).length;
+let score=(target?65+value(target)-(dmgOf(u,target)?0:45):-3.2*near)-danger*(u.type==='art'?(tactical?16:10):u.hp===1?6:1.5);
+score-=distance(pos,fort)*5;
+if(pos===fort)score+=u.i===fort?500:100;
+if(tactical&&u.type==='art')score+=near<=1?-22:target?12:0;
+if(u.type==='art'&&ground[pos]==='Hills')score+=tactical?6:3;if(ground[pos]==='Woods'&&near<=3)score+=tactical?3:1.5;
+if(tactical&&u.type==='inf')score+=army(u.side).filter(a=>a.type==='art'&&distance(a.i,pos)<=2).length*2.5;
+score+=(ground[pos]!=='Plain'?2.2:0)+(pos===u.i?.5:0);if(!best||score>best.score)best={pos,target,score}}return best}
+function playAI(){const team=game.side,order={art:0,inf:1,cav:2},queue=army(team).sort((a,b)=>order[a.type]-order[b.type]);let k=0;
+function step(){deployAvailable();while(k<queue.length){const u=queue[k++],p=plan(u),watch=demo||sight('Blue').has(u.i)||sight('Blue').has(p.pos);
+const attack=()=>{strike(u,p.target);if(!army(opponent(team)).length){finish(team);return}draw();later(step,620)};
+if(p.pos!==u.i){move(u,p.pos,watch);if(watch){draw();later(p.target?attack:step,540);return}}
+if(p.target){attack();return}}
+later(endTurn,250)}step()}
+let visible,moveInfo,ready;
+// ---------- Autosave: keep the battle through reloads, locked screens and app switches ----------
+const SAVE_KEY='strongholds-battle';
+function autosave(){
+  if(demo)return;
+  try{
+    if(game.winner)localStorage.removeItem(SAVE_KEY);
+    else if(game.side==='Blue')localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,game,formation}));
+  }catch{}
+}
+function restore(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(!s||s.v!==1||!s.game||!Array.isArray(s.game.units)||!Array.isArray(s.game.forts)||s.game.winner||s.game.side!=='Blue')return false;
+    if(!LAYOUTS[s.game.layout||'tall'])return false;setMap(s.game.map||{classic:true});buildField(s.game.layout||'tall');game=s.game;if(Array.isArray(s.formation)&&s.formation.length===20)formation=s.formation;
+    game.ghosts=game.ghosts||{};game.seen=game.seen||{};game.nid=game.nid||Math.max(0,...game.units.map(u=>u.id||0));
+    history=[];focus=null;hover=null;motion=null;
+    event('Welcome back. Your battle resumes in round '+game.round+'.','System');draw();
+    return true;
+  }catch{return false}
+}
+let endArmed=0;
+function requestEnd(){
+  if(demo||game.winner||game.side!=='Blue')return;
+  if(ready.length&&Date.now()-endArmed>3000){
+    endArmed=Date.now();
+    game.msg=ready.length+' troop'+(ready.length>1?'s':'')+' can still act. Tap End Turn again to confirm.';
+    sfx.deny();draw();
+    setTimeout(()=>{if(endArmed&&Date.now()-endArmed>=3000){endArmed=0;draw()}},3100);
+    return;
+  }
+  endArmed=0;endTurn();
+}
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function startMotion(u,path){
+  if(calm.matches||path.length<2){motion=null;return}
+  motion={id:u.id,pts:path.map(k=>cells[k]),t0:performance.now(),dur:Math.min(900,150*(path.length-1)+120)/speed};
+  requestAnimationFrame(tickMotion);
+}
+function motionPos(){
+  const k=Math.min(1,(performance.now()-motion.t0)/motion.dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
+  const n=motion.pts.length-1,f=e*n,seg=Math.min(Math.floor(f),n-1),t=f-seg,a=motion.pts[seg],b=motion.pts[seg+1];
+  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,done:k>=1};
+}
+function tickMotion(){
+  if(!motion)return;const p=motionPos(),g=$('pieces').querySelector('[data-id="'+motion.id+'"]');
+  if(g)g.setAttribute('transform','translate('+p.x+' '+p.y+')');
+  if(p.done){motion=null;return}requestAnimationFrame(tickMotion);
+}
+// Scouting memory: remember where Red troops were last seen once they slip out of sight.
+function updateIntel(){
+  if(demo)return;
+  const now={};
+  for(const e of army('Red'))if(visible.has(e.i))now[e.id]={i:e.i,type:e.type,hp:e.hp,round:game.round};
+  for(const id in game.seen)if(!now[id])game.ghosts[id]=game.seen[id];
+  for(const id in now)delete game.ghosts[id];
+  for(const id in game.ghosts)if(visible.has(game.ghosts[id].i))delete game.ghosts[id];
+  game.seen=now;
+}
+const ghostAt=i=>demo?null:Object.values(game.ghosts).find(g=>g.i===i);
+function draw(){visible=demo?new Set(cells.map(c=>c.i)):sight('Blue');updateIntel();const human=!demo&&!game.winner&&game.side==='Blue',u=at(game.sel);
+ready=human?army('Blue').filter(t=>canAct(t,visible)):[];moveInfo=human&&u&&mayMove(u)?movement(u):{cost:new Map(),parent:new Map()};
+const blue=health('Blue')/game.start.Blue,red=health('Red')/game.start.Red;
+$('blue').textContent='● Blue '+army('Blue').length;$('red').textContent=army('Red').length+' Red ●';$('balance').textContent=game.winner?game.winner+' wins':blue===red?'Even battle':blue>red?'Blue leads':'Red leads';$('share').style.width=100*blue/(blue+red)+'%';
+$('result').hidden=!game.winner;$('winner').textContent=game.winner?game.winner+' '+game.winReason+' and wins.':'';
+$('round').textContent='Round '+game.round;$('turn').textContent=game.winner?game.winner+' wins':game.side+' Turn';$('turn').className='turn '+game.side;
+drawForts();
+const pending=human?pendingFort():undefined;
+$('hold').textContent=pending!==undefined?'♜ '+label(pending)+' · Tap a gold ring to deploy':'♜ Blue '+game.forts.filter(f=>at(f)?.side==='Blue').length+' · Red '+game.forts.filter(f=>at(f)?.side==='Red').length;
+$('ready').textContent=game.winner?'Battle over':demo?(paused?'Demo paused':'Demo'):human?ready.length+' ready':'AI thinking…';
+$('ticker').hidden=!demo;$('ticker').textContent=game.msg;$('status').textContent=game.msg;
+$('demo').textContent=demo?'Exit Demo':'▶ Watch Demo';$('pause').hidden=!demo||!!game.winner;$('pause').textContent=paused?'Resume':'Pause';
+$('end').disabled=!human;$('end').textContent=endArmed?'Confirm End Turn':'End Turn · E';$('next').disabled=!ready.length;$('undo').disabled=!human||!history.length;$('clear').disabled=!human||!u;
+for(const id of ['next','undo'])$('quick-'+id).disabled=$(id).disabled;
+$('starter').disabled=demo;$('army').disabled=demo;
+$('inspect').textContent=u?u.side+' '+types[u.type].name+' · '+label(u.i)+' · '+ground[u.i]+' · HP '+u.hp+'/'+types[u.type].hp+' · Move '+types[u.type].move+' · Range '+rangeOf(u)+' · Damage '+types[u.type].dmg+(u.moved?' · Moved':'')+(u.fired?' · Attacked':''):demo&&focus!==null?'Last action at '+label(focus):'Select a Blue troop to inspect its stats, movement and targets.';
+$('log').innerHTML=game.log.map(e=>'<li class="'+e.team+'"><b>R'+e.round+'</b> · '+e.msg+'</li>').join('');
+const overlays=[];for(const c of cells){const reachable=moveInfo.cost.has(c.i);if(!visible.has(c.i)||reachable)overlays.push('<polygon points="'+hex[c.i]+'" fill="'+(reachable?'#006c6699':'#121e269e')+'"/>');
+if(u&&mayFire(u)&&c.i!==u.i&&distance(u.i,c.i)<=rangeOf(u))overlays.push('<polygon points="'+polygon(c.x,c.y,23.2)+'" fill="none" stroke="'+(reachable?'#f8d2ff':'#6c2b6a')+'" stroke-width="3" stroke-dasharray="8 4"/>')}
+if(pending!==undefined)for(const i of openings(pending))overlays.push('<circle cx="'+cells[i].x+'" cy="'+cells[i].y+'" r="19" fill="#ffd75a66" stroke="#8f6415" stroke-width="4"/>');
+if(u)for(const e of targets(u,visible))overlays.push('<circle cx="'+cells[e.i].x+'" cy="'+cells[e.i].y+'" r="24" fill="none" stroke="#ffd34d" stroke-width="4"/>');
+if(focus!==null&&visible.has(focus))overlays.push('<polygon points="'+hex[focus]+'" fill="none" stroke="#fff2ae" stroke-width="4"/>');$('grid').innerHTML=overlays.join('');
+const ghosts=demo?'':Object.values(game.ghosts).map(g=>{const c=cells[g.i];return '<g class="ghost" transform="translate('+c.x+' '+c.y+')" opacity=".6"><title>Last seen: Red '+types[g.type].name+' in round '+g.round+'</title><circle r="18" fill="#9c363433" stroke="#ff9f93" stroke-width="2" stroke-dasharray="4 3"/><svg x="-11" y="-14" width="22" height="22" viewBox="0 0 32 32" color="#ffc2b9"><use href="#'+g.type+'"/></svg><text y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#ffd9d3" stroke="#18232b" stroke-width="2.5" paint-order="stroke">R'+g.round+'</text></g>'}).join('');
+$('pieces').innerHTML=ghosts+game.units.filter(v=>visible.has(v.i)).map(v=>{let {x,y}=cells[v.i];if(motion&&motion.id===v.id){const p=motionPos();x=p.x;y=p.y}const isReady=ready.includes(v);return '<g data-id="'+v.id+'" transform="translate('+x+' '+y+')" opacity="'+(human&&v.side==='Blue'&&!isReady?.55:1)+'">'+(isReady?'<circle r="22" fill="none" stroke="#70deca" stroke-dasharray="4 3" stroke-width="2"/>':'')+'<circle cy="2" r="19" fill="#080e126b"/><circle r="19" fill="'+(v.side==='Blue'?'#22529e':'#9c3634')+'" stroke="'+(u===v?'white':v.side==='Blue'?'#95c5ff':'#ffa799')+'" stroke-width="'+(u===v?4:2)+'"/><svg x="-13" y="-16" width="26" height="26" viewBox="0 0 32 32" color="white"><use href="#'+v.type+'"/></svg>'+Array.from({length:types[v.type].hp},(_,j)=>'<circle cx="'+((j-(types[v.type].hp-1)/2)*6.5)+'" cy="13" r="2.2" fill="'+(j<v.hp?'white':'#17232b')+'"/>').join('')+'</g>'}).join('');showHover();if(typeof updateHud==='function')updateHud();autosave()}
+function showHover(){const c=cells[hover],u=at(game.sel);$('hover').replaceChildren();if(!c){$('readout').textContent='Hover or tap a hex to inspect terrain';return}
+let text=label(c.i)+(game.forts.includes(c.i)?' · Stronghold':'')+(roadTiles.has(c.i)?' · Road':'')+' · '+(visible.has(c.i)?ground[c.i]:'Out of sight'),overlay='<polygon points="'+hex[c.i]+'" fill="none" stroke="white" stroke-width="2"/>';
+if(u&&moveInfo.cost.has(c.i)){const path=[];for(let i=c.i;i!==undefined;i=moveInfo.parent.get(i))path.unshift(cells[i].x+','+cells[i].y);overlay+='<polyline points="'+path.join(' ')+'" fill="none" stroke="#70deca" stroke-width="4" stroke-dasharray="6 4"/>';text+=' · '+moveInfo.cost.get(c.i)+' MP'}
+const g=!visible.has(c.i)&&ghostAt(c.i);if(g)text+=' · Last seen: Red '+types[g.type].name+' ('+g.hp+' HP) in round '+g.round;
+const v=visible.has(c.i)&&at(c.i);if(v){text+=' · '+v.side+' '+types[v.type].name+' · '+v.hp+' HP'+(u&&coverLeft(u,v)?' · Cover: '+coverReasons(u,v).join(' + ')+(v.absorbed?' ('+v.absorbed+' used)':''):'');if(u&&targets(u,visible).includes(v))text+=' → '+Math.max(0,v.hp-dmgOf(u,v))+' HP'}$('hover').innerHTML=overlay;$('readout').textContent=text}
+function tap(i){if(demo||game.side!=='Blue'||game.winner)return;const pending=pendingFort();
+if(pending!==undefined&&openings(pending).includes(i)){
+  history.push(JSON.stringify(game));placeRecruit(pending,i);deployAvailable();draw();return;
+}
+const v=at(i),u=at(game.sel);if(!visible.has(i)&&!moveInfo.cost.has(i)){game.msg='Out of sight. Advance a scout closer.';sfx.deny()}else if(v?.side==='Blue'){game.sel=i;game.msg='Selected '+types[v.type].name+' at '+label(i);sfx.select(v.type,panOf(i))}
+else if(u&&v&&targets(u,visible).includes(v)){history.push(JSON.stringify(game));strike(u,v);if(!army('Red').length){finish('Blue');return}}
+else if(u&&!v&&moveInfo.cost.has(i)){history.push(JSON.stringify(game));move(u,i);game.sel=i}
+else{game.msg=u?'Choose a highlighted destination or a target in range.':'Select a Blue troop to issue orders.';if(u)sfx.deny()}deployAvailable();draw()}
+function clearTimers(){clearTimeout(timer);resumeStep=null;paused=false;if($('ending').open)$('ending').close()}
+function startDemo(){if(game.side==='Red'&&!game.winner){$('status').textContent='Demo will start after the current Red turn.'}
+saved={game,history,focus};clearTimers();demo=true;fresh()}
+function exitDemo(){clearTimers();demo=false;({game,history,focus}=saved);setMap(game.map||{classic:true});buildField(game.layout||'tall');requestAnimationFrame(fitBoard);followScreen();saved=null;hover=null;$('fx').replaceChildren();draw();if(game.side==='Red'&&!game.winner)later(playRemainingRed,300)}
+function playRemainingRed(){/* Continue a suspended normal turn at its exact pending action. */if(suspendedStep)later(suspendedStep,250)}
+let suspendedStep=null;
+$('demo').onclick=()=>{if(demo)exitDemo();else{suspendedStep=resumeStep;startDemo()}};
+const pause=document.createElement('button');pause.id='pause';pause.hidden=true;$('demo').after(pause);
+pause.onclick=()=>{paused=!paused;if(paused)clearTimeout(timer);else if(resumeStep)later(resumeStep,160);draw()};
+$('reset').onclick=()=>{clearTimers();demo=false;saved=null;try{localStorage.removeItem(SAVE_KEY)}catch{}fresh()};
+$('starter').onchange=$('reset').onclick;
+try{const f=localStorage.getItem('strongholds-field');if(['classic','random','mirror'].includes(f))$('fieldType').value=f}catch{}
+$('fieldType').onchange=()=>{try{localStorage.setItem('strongholds-field',$('fieldType').value)}catch{}$('reset').click()};
+$('playMap').onclick=()=>{const n=parseInt($('mapNo').value,10);if(!(n>=1&&n<=99999)){$('status').textContent='Enter a map number from 1 to 99999.';return}
+  if($('fieldType').value==='classic')$('fieldType').value='random';const mirror=$('fieldType').value==='mirror';
+  try{localStorage.setItem('strongholds-field',$('fieldType').value);localStorage.removeItem(SAVE_KEY)}catch{}clearTimers();demo=false;saved=null;fresh({seed:n,mirror})};$('speed').oninput=()=>{
+  speed=Number($('speed').value);
+  $('rate').textContent=speed+'×';
+  $('speed').setAttribute('aria-valuetext',speed+' times normal speed');
+};
+$('sound').onclick=()=>{
+  if(audioOn&&audio?.state==='running'){
+    audioOn=false;sfx.ambience(false);
+    updateSoundControl();
+  }else{
+    audioOn=true;
+    enableAudio(true);
+  }
+  saveSound();
+};
+$('vol').oninput=()=>{volume=Number($('vol').value);sfx.setVolume(volume);saveSound()};
+$('amb').onclick=()=>{ambOn=!ambOn;sfx.ambience(audioOn&&ambOn);updateSoundControl();saveSound()};
+$('end').onclick=requestEnd;$('next').onclick=()=>{const u=ready[(ready.findIndex(x=>x.i===game.sel)+1)%ready.length];if(u){tap(u.i);center(u.i)}};
+$('undo').onclick=()=>{if(history.length){game=JSON.parse(history.pop());buildField(game.layout||'tall');focus=null;motion=null;sfx.undo();draw()}};
+$('clear').onclick=()=>{game.sel=null;draw()};
+for(const id of ['next','undo']){const b=document.createElement('button');b.id='quick-'+id;b.textContent=$(id).textContent;b.onclick=()=>$(id).click();$('quick').append(b)}
+$('summary').onclick=summary;$('replay').onclick=()=>{clearTimers();fresh(game.map)};$('changeArmy').onclick=()=>{if(demo)exitDemo();$('ending').close();$('army').click()};
+$('rules').onclick=()=>$('rulesDialog').showModal();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('stats').innerHTML=Object.values(types).map(t=>'<tr>'+[t.name,t.move,t.range,t.hp,t.dmg,t.sight].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('');
+let counts={inf:12,cav:4,art:4};
+for(const [name,[inf,cav,art]] of Object.entries({'Standard Order':[12,4,4],'Cavalry Blitz':[6,10,4],'Artillery Battery':[10,2,8],'Iron Phalanx':[16,2,2]})){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{counts={inf,cav,art};editArmy()};$('presets').append(b)}
+function editArmy(){const total=Object.values(counts).reduce((s,n)=>s+n,0);$('slots').replaceChildren();for(const [id,t] of Object.entries(types)){const row=document.createElement('div');row.className='troop';row.innerHTML='<strong>'+t.name+'</strong>';for(const delta of [-1,1]){let b=document.createElement('button');b.textContent=delta<0?'−':'+';b.disabled=delta<0?!counts[id]:total>=20;b.onclick=()=>{counts[id]+=delta;editArmy()};row.append(b);if(delta<0)row.append(document.createTextNode(counts[id]))}$('slots').append(row)}$('counts').textContent=total+' of 20 units · Total HP '+(3*counts.inf+2*counts.cav+counts.art)+' · Max damage '+(total+counts.cav);$('deploy').disabled=total!==20}
+$('army').onclick=()=>{editArmy();$('armyDialog').showModal()};$('deploy').onclick=()=>{const left={...counts};formation=standard.map(t=>left[t]?(left[t]--,t):null).map(t=>{if(t)return t;const id=Object.keys(left).find(k=>left[k]);left[id]--;return id});$('armyDialog').close();$('reset').click()};
+let scale=1,x=0,y=0,fit=1;const map=$('map'),pointers=new Map();
+function camera(){$('surface').style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';$('pct').textContent=Math.round(scale/fit*100)+'%';$('slider').value=scale*100}
+const landscapeField=matchMedia('(orientation:landscape) and (max-height:550px)');
+function fitBoard(){
+  const w=map.clientWidth,h=map.clientHeight;
+  fit=Math.max(.2,Math.min((w-16)/W,(h-12)/H));
+  if(landscapeField.matches&&!document.body.classList.contains('chrome')){
+    // Fill the screen edge to edge; centre vertically on the Blue army, and drag to see the rest.
+    scale=Math.max(w/W,h/H);x=(w-W*scale)/2;
+    const blue=game?army('Blue'):[],cy=blue.length?blue.reduce((a,u)=>a+cells[u.i].y,0)/blue.length:H/2;
+    y=Math.min(0,Math.max(h-H*scale,h/2-(cy+7)*scale));
+  }else{scale=fit;x=(w-W*scale)/2;y=(h-H*scale)/2}
+  camera();
+}
+function center(i){x=map.clientWidth/2-cells[i].x*scale;y=map.clientHeight/2-(cells[i].y+7)*scale;camera()}
+function zoom(value,px=map.clientWidth/2,py=map.clientHeight/2){const n=Math.max(.2,Math.min(2.6,value));x=px-(px-x)*n/scale;y=py-(py-y)*n/scale;scale=n;camera()}
+function local(e){const r=map.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function pick(p){const wx=(p.x-x)/scale,wy=(p.y-y)/scale-7;let best=null,d=28.5**2;const row=Math.round((wy-22)/41.9);
+for(let r=Math.max(0,row-1);r<=Math.min(rows-1,row+1);r++){const col=Math.round((wx-28)/48.5-(r%2)/2);for(let c=Math.max(0,col-1);c<=Math.min(columns-1,col+1);c++){const h=cells[r*columns+c],dist=(h.x-wx)**2+(h.y-wy)**2;if(dist<d){best=h.i;d=dist}}}return best}
+let dragged=false,start;
+map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);const p=local(e);pointers.set(e.pointerId,p);if(pointers.size===1){dragged=false;start=p}else dragged=true};
+map.onpointermove=e=>{const p=local(e),prev=pointers.get(e.pointerId);if(!prev){hover=pick(p);showHover();return}const other=[...pointers].find(([id])=>id!==e.pointerId)?.[1];if(other){const old=Math.hypot(prev.x-other.x,prev.y-other.y);if(old>1)zoom(scale*Math.hypot(p.x-other.x,p.y-other.y)/old,(p.x+other.x)/2,(p.y+other.y)/2)}else{if(Math.hypot(p.x-start.x,p.y-start.y)>4)dragged=true;if(dragged){x+=p.x-prev.x;y+=p.y-prev.y;camera()}}pointers.set(e.pointerId,p)};
+map.onpointerup=e=>{pointers.delete(e.pointerId);if(!dragged){const i=pick(local(e));if(i!==null)tap(i)}};map.onpointercancel=e=>{pointers.delete(e.pointerId);dragged=true};map.onpointerleave=()=>{hover=null;showHover()};
+map.addEventListener('wheel',e=>{e.preventDefault();const p=local(e);zoom(scale*(e.deltaY<0?1.16:1/1.16),p.x,p.y)},{passive:false});
+$('slider').oninput=e=>zoom(+e.target.value/100);$('zoom').onclick=()=>zoom(scale*1.24);$('out').onclick=()=>zoom(scale/1.24);$('fit').onclick=fitBoard;
+$('expand').onclick=()=>{$('expand').textContent=document.body.classList.toggle('expanded')?'Collapse':'Expand';requestAnimationFrame(fitBoard)};
+$('coords').onclick=()=>{$('coordinates').innerHTML=$('coordinates').childNodes.length?'':cells.map(c=>'<text x="'+c.x+'" y="'+(c.y+21)+'" text-anchor="middle" font-size="9">'+label(c.i)+'</text>').join('')};
+window.onkeydown=e=>{if(document.querySelector('dialog[open]')||['SELECT','INPUT'].includes(e.target.tagName))return;const id=({n:'next',z:'undo',e:'end',Escape:'clear',f:'expand','+':'zoom','=':'zoom','-':'out','0':'fit'})[e.key];if(id){e.preventDefault();$(id).click()}};
+
+// ---------- Landscape HUD ----------
+function updateHud(){
+  const t=$('hudTurn');t.textContent=$('turn').textContent;t.className=$('turn').className;
+  const hold=$('hold').textContent;$('hudInfo').textContent=$('round').textContent+' · '+(hold.includes('Tap')?hold:$('ready').textContent);
+  $('hudUndo').disabled=$('undo').disabled;$('hudNext').disabled=$('next').disabled;$('hudUndo').hidden=$('hudNext').hidden=demo;
+  if(demo){$('hudEnd').textContent='Exit Demo';$('hudEnd').disabled=false}else{$('hudEnd').textContent=endArmed?'Confirm':'End Turn';$('hudEnd').disabled=$('end').disabled}
+  $('hudMsg').textContent=game.msg||'';
+}
+$('hudUndo').onclick=()=>$('undo').click();$('hudNext').onclick=()=>$('next').click();
+$('hudEnd').onclick=()=>demo?$('demo').click():$('end').click();
+$('hudMenu').onclick=()=>{document.body.classList.add('chrome');requestAnimationFrame(fitBoard)};
+// Turning the phone sideways always returns to the full-screen battlefield, even if the menu was open earlier.
+const onSideways=e=>{if(e.matches)document.body.classList.remove('chrome');requestAnimationFrame(fitBoard)};
+if(landscapeField.addEventListener)landscapeField.addEventListener('change',onSideways);else if(landscapeField.addListener)landscapeField.addListener(onSideways);
+$('hudBack').onclick=()=>{document.body.classList.remove('chrome');requestAnimationFrame(fitBoard)};
+if(document.fullscreenEnabled){$('hudFs').hidden=false;$('hudFs').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}}
+updateSoundControl();new ResizeObserver(()=>{fitBoard();followScreen()}).observe(map);addEventListener('orientationchange',followScreen);if(!restore())fresh();else followScreen();fitBoard();
+// Fit again once layout and fonts have settled, so the field opens at its true size.
+requestAnimationFrame(()=>requestAnimationFrame(fitBoard));addEventListener('load',fitBoard);
+
+</script></body></html>
