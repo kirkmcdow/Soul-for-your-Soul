@@ -22,7 +22,8 @@
   body:not(.chrome) header,body:not(.chrome) .sidebar,body:not(.chrome) .bar,body:not(.chrome) .foot,body:not(.chrome) #ticker{display:none}
   html{background:#4c372a}
   body:not(.chrome) .workspace,body:not(.chrome) .stage{display:block;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0}
-  body:not(.chrome) #map{height:100%}
+  /* Pinned to the whole screen, like a full-bleed game: it covers the page's own padding strips too. */
+  body:not(.chrome) #map{position:fixed;inset:0;z-index:4;height:auto;min-height:0;flex:none}
   body:not(.chrome) #result{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom,0px));border-radius:10px;border:1px solid var(--border)}
   body:not(.chrome) #hud{display:block}
   body.chrome #hudBack{display:block}

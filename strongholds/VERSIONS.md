@@ -22,7 +22,7 @@
 
 ### Sideways full screen (build 8, later the same day)
 - The page declares `viewport-fit=cover` and the `claude:viewport-fit-sides` setting, so on phones with a notch the field runs edge to edge under the side system bars. Bands, controls and the on-map HUD keep a gutter of at least 16px or the safe-area inset, whichever is larger.
-- The sideways field is sized inside the page's top and bottom padding; the strip under the home indicator is the table colour.
+- In the sideways layout the map is pinned to the whole screen (`position:fixed; inset:0`, as in 7c), so it also covers the page's own padding strips at the top and bottom. Controls keep clear of the notch and status bar with the safe-area insets.
 - On touch devices that allow it, the first tap while sideways switches the browser to full screen; turning upright leaves it and re-arms it. Phones that refuse (iPhone Safari) are unaffected.
 
 ## Archive
