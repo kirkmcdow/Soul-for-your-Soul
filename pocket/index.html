@@ -106,6 +106,7 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
    <label>Scale<select data-k="scale"><option value="major">Major</option><option value="dorian">Minor (Dorian)</option><option value="minor">Minor (Natural)</option></select></label>
    <label>Song form<select data-k="form"><option value="follow">Follow me (fills move us on)</option><option value="auto">Auto chart (fixed lengths)</option></select></label>
    <label>Bass energy<select data-k="dyn"><option value="auto">Follow my dynamics</option><option value="0">Always laid back</option><option value="1">Always groove</option><option value="2">Always driving</option></select></label>
+   <p class="hint" id="bassSrc" style="grid-column:1/-1;margin:0">The recorded bass loads when you press Start.</p>
    <label>Bass tone<select data-k="tone"><option value="finger">Fingers (round, warm)</option><option value="pick">Pick (bright, punchy)</option><option value="thump">Thumb, palm-muted (short, vintage)</option></select></label>
    <label>Click volume<input type="range" min="0" max="1" step=".05" data-k="clickVol" data-n></label>
    <label>Bass volume<input type="range" min="0" max="1" step=".05" data-k="bassVol" data-n></label>
@@ -134,6 +135,7 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
    <li><b>Tap a section</b> in the strip to jump there at the next bar.</li>
   </ol>
   <p class="note">Roland TD-27: connect the module's USB port to your computer, open this page in Chrome or Edge, press Connect kit, and turn the module's own click off. Click and bass come from the same clock, so they always line up.</p>
+  <p class="note">Bass samples: “PBF” Precision Bass by chickenpickin, public domain (CC0).</p>
  </div>
 </div></main>
 
@@ -168,7 +170,22 @@ let ac,bassIn,bassLP,bassBus,clickBus,drumBus,noise,voice=null;
 // Bass voice: plucked-string model (Karplus-Strong). Each note is rendered once into a buffer:
 // a shaped noise burst (the finger or pick) excites a tuned delay line that rings and decays like a string.
 // bright = how sharp the attack is, pos = where on the string it's plucked, sus = level left after 1 s, len = seconds
-const TONES={finger:{bright:.32,pos:.2,sus:.4,len:2.4,cut:2600},pick:{bright:.8,pos:.1,sus:.5,len:2.4,cut:5200},thump:{bright:.2,pos:.28,sus:.02,len:1,cut:1300}};
+// scut/shelf: amp tone for the recorded bass (low-pass cutoff, treble shelf in dB)
+const TONES={finger:{bright:.32,pos:.2,sus:.4,len:2.4,cut:2600,scut:4500,shelf:0},pick:{bright:.8,pos:.1,sus:.5,len:2.4,cut:5200,scut:9000,shelf:5},thump:{bright:.2,pos:.28,sus:.02,len:1,cut:1300,scut:1100,shelf:-4}};
+// Recorded bass: a Precision Bass sampled on every note D1-D4 ("PBF" by chickenpickin, CC0 public domain).
+// Loaded from the page's own files; if they can't load (e.g. page opened as a local file), the modelled string is used.
+let samples=null,bassHS;
+async function loadSamples(){
+ const st=$('bassSrc');let done=0;const arr=[];
+ if(location.protocol==='file:'){st.textContent='Bass sound: modelled string. Open the page from the web to get the recorded bass.';return}
+ st.textContent='Loading the recorded bass…';
+ try{
+  await Promise.all(Array.from({length:37},(_,i)=>26+i).map(async n=>{
+   const r=await fetch(`samples/pbass/${n}.mp3`);if(!r.ok)throw new Error(r.status);
+   arr[n]=await ac.decodeAudioData(await r.arrayBuffer());st.textContent=`Loading the recorded bass… ${++done} of 37`}));
+  samples=arr;setVols();st.textContent='Bass sound: recorded Precision Bass.';
+ }catch(e){st.textContent='Bass sound: modelled string (the recorded bass could not load here).'}
+}
 const bufCache=new Map();
 function bassBuf(n,tone,hard){
  const key=tone+n+hard;if(bufCache.has(key))return bufCache.get(key);
@@ -199,18 +216,29 @@ function initAudio(){
  const mid=ac.createBiquadFilter();mid.type='peaking';mid.frequency.value=750;mid.Q.value=1;mid.gain.value=3;
  bassLP=ac.createBiquadFilter();bassLP.type='lowpass';bassLP.Q.value=.7;
  const out=ac.createGain();out.gain.value=.6;
- bassIn.connect(sh);sh.connect(low);low.connect(mid);mid.connect(bassLP);bassLP.connect(out);out.connect(bassBus);
+ bassHS=ac.createBiquadFilter();bassHS.type='highshelf';bassHS.frequency.value=2500;
+ bassIn.connect(sh);sh.connect(low);low.connect(mid);mid.connect(bassHS);bassHS.connect(bassLP);bassLP.connect(out);out.connect(bassBus);
+ loadSamples();
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  setVols();
 }
-function setVols(){if(!ac)return;bassBus.gain.value=S.bassVol*1.1;clickBus.gain.value=S.clickVol*.5;drumBus.gain.value=S.drumVol;bassLP.frequency.value=TONES[S.tone].cut}
+function setVols(){if(!ac)return;bassBus.gain.value=S.bassVol*1.1;clickBus.gain.value=S.clickVol*.5;drumBus.gain.value=S.drumVol;const T=TONES[S.tone];bassLP.frequency.value=samples?T.scut:T.cut;bassHS.gain.value=samples?T.shelf:0;bassIn.gain.value=samples?1:1.4}
 function playBass(n,t,dur,vel,ghost){
  if(voice){voice.gain.cancelScheduledValues(t);voice.gain.setTargetAtTime(0,t,.012)}
- const buf=bassBuf(n,ghost?'thump':S.tone,vel>.9?1:0),src=ac.createBufferSource(),g=ac.createGain();
- src.buffer=buf;src.connect(g);g.connect(bassIn);
- const end=t+(ghost?.05:Math.max(dur,.07));
- g.gain.setValueAtTime((ghost?.35:.9)*vel,t);g.gain.setTargetAtTime(0,end,ghost?.012:.03);
- src.start(t);src.stop(Math.min(end+.3,t+buf.duration));voice=g;
+ const src=ac.createBufferSource(),g=ac.createGain();let end,off=0;
+ if(samples){
+  // nearest recorded note, re-pitched only outside D1-D4; palm-muted and ghost notes are choked early by the hand
+  const m=Math.max(26,Math.min(62,n)),mute=ghost||S.tone==='thump';
+  src.buffer=samples[m];src.playbackRate.value=2**((n-m)/12);off=.004;
+  end=t+(ghost?.045:mute?Math.min(Math.max(dur,.07),.2):Math.max(dur,.07));
+  g.gain.setValueAtTime((ghost?.3:.8)*vel,t);g.gain.setTargetAtTime(0,end,mute?.02:.035);
+ }else{
+  src.buffer=bassBuf(n,ghost?'thump':S.tone,vel>.9?1:0);
+  end=t+(ghost?.05:Math.max(dur,.07));
+  g.gain.setValueAtTime((ghost?.35:.9)*vel,t);g.gain.setTargetAtTime(0,end,ghost?.012:.03);
+ }
+ src.connect(g);g.connect(bassIn);
+ src.start(t,off);src.stop(Math.min(end+.3,t+src.buffer.duration));voice=g;
 }
 function click(t,acc){
  if(S.clickVol<=0)return;

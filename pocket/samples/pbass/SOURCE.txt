@@ -1,0 +1,2 @@
+Precision Bass samples D1–D4 from "PBF" by chickenpickin (https://github.com/chickenpickin/PBF), CC0 1.0 public domain.
+Converted to mono MP3: leading silence trimmed, level-matched, cut to 3 s with a fade.
