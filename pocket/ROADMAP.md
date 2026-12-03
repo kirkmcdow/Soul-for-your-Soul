@@ -25,6 +25,18 @@ No pads, buttons or special gestures. Pocket takes every cue purely by listening
 
 The drummer cues and on-screen controls above are a stepping stone, a reliable way to play together while the listening gets good enough to replace them.
 
+## Beyond bass: the rest of the band
+**Why:** the band is a drummer, a singer and a guitarist who plays a little. Pocket fills the missing chairs.
+
+One shared listening "brain" tracks where the song is, the intensity and what's next. Each AI instrument is a player on top of it, so they all agree with each other.
+
+**Order:**
+1. **Bass:** the most needed.
+2. **Rhythm guitar:** supports the live guitarist, filling out the sound without stepping on his parts.
+3. **Keys.**
+
+The band's own singer and guitarist are part of what Pocket listens to: their phrasing and changes are cues too.
+
 ## Later
 - Real recorded bass sounds (sampled bass) in place of the synthesized voice.
 - More grooves per style, and AI-written variations in a chosen style.
