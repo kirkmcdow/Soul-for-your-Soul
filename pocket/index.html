@@ -23,8 +23,14 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
 button,select,input{font:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#midiBtn{display:flex;gap:10px;align-items:center;border-radius:999px}
-#midiBtn i{width:10px;height:10px;border-radius:50%;background:var(--mut)}#midiBtn.ok i{background:#3ccf7a}
+.inputs{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:flex;gap:10px;align-items:center;border-radius:999px}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--mut)}.pill.ok i{background:#3ccf7a}
+#micBox{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px}
+#micBox[hidden],#calReset[hidden]{display:none}
+.teach{display:flex;gap:8px;flex-wrap:wrap}#teachTxt{min-height:1.2em;margin:8px 0}#teachTxt.on{color:var(--red);font-weight:600;font-size:16px}
+.mlev{position:relative;height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:8px 0 12px}
+.mlev div{height:100%;width:0;background:var(--ink);opacity:.5}.mlev i{position:absolute;top:0;bottom:0;width:2px;background:var(--red)}
 .stage{background:var(--stage);color:var(--paper)}
 .stage .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px 40px}
 .sec{font-size:22px;font-weight:700;letter-spacing:.01em;opacity:.85}
@@ -70,7 +76,10 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
 </style></head><body>
 <header class="band top"><div class="wrap">
  <div><h1>Pocket</h1><p>A bass player that listens to your drums and follows your lead.</p></div>
- <button id="midiBtn" title="Connect a MIDI drum kit"><i></i><span id="midiTxt">Connect kit</span></button>
+ <div class="inputs">
+  <button id="micBtn" class="pill" title="Play on a table or anything, through the microphone"><i></i><span id="micTxt">Use microphone</span></button>
+  <button id="midiBtn" class="pill" title="Connect a MIDI drum kit"><i></i><span id="midiTxt">Connect kit</span></button>
+ </div>
 </div></header>
 
 <section class="band stage"><div class="wrap">
@@ -107,7 +116,15 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
   </div>
  </div>
  <div class="card">
-  <h2>Play here, or on the kit</h2>
+  <h2>Play here, on a table, or on the kit</h2>
+  <div id="micBox" hidden>
+   <b>Microphone</b>
+   <div class="mlev"><div id="mlev"></div><i id="mthr"></i></div>
+   <div class="teach"><button id="teachBtn">Teach it my sounds</button><button id="calReset" hidden>Use default sounds</button></div>
+   <p class="hint" id="teachTxt" aria-live="polite"></p>
+   <label>Mic sensitivity<input type="range" min=".5" max="4" step=".1" data-k="micSens" data-n></label>
+   <p class="hint">Wear headphones, so the mic hears only you, not the bass. Fist thump = kick, palm slap = snare, fingertip tap = hi-hat. For a fill, play a quick run of slaps or thumps on beats 3–4. The pads light up to show what it heard.</p>
+  </div>
   <div class="pads" id="pads"></div>
   <ol class="how">
    <li><b>Start playing</b> and the bass comes in on the next downbeat.</li>
@@ -142,7 +159,7 @@ const STYLES={
 const KIT={35:'kick',36:'kick',37:'snare',38:'snare',40:'snare',42:'hat',44:'hat',46:'hat',22:'hat',26:'hat',51:'ride',53:'ride',59:'ride',41:'tom',43:'tom',45:'tom',47:'tom',48:'tom',50:'tom',58:'tom',49:'crash',52:'crash',55:'crash',57:'crash'};
 const PADS=[['kick','Kick','A'],['snare','Snare','S'],['hat','Hat','D'],['tom','Tom','F'],['crash','Crash','G']];
 
-let S={tone:'finger',style:'soul',key:7,scale:'major',tempo:96,form:'follow',dyn:'auto',wait:true,demo:true,clickVol:.5,bassVol:.8,drumVol:.7,sens:1};
+let S={micSens:1.5,tone:'finger',style:'soul',key:7,scale:'major',tempo:96,form:'follow',dyn:'auto',wait:true,demo:true,clickVol:.5,bassVol:.8,drumVol:.7,sens:1};
 try{Object.assign(S,JSON.parse(localStorage.getItem('pocket')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pocket',JSON.stringify(S))}catch(e){}};
 
@@ -300,9 +317,9 @@ function bassStep(s,T){
 }
 
 /* ---------- listening ---------- */
-function hit(k,v,t){
+function hit(k,v,t,mic){
  if(!running)return;
- hits.push({t,k});while(hits.length&&hits[0].t<t-8)hits.shift();
+ hits.push({t,k,mic});while(hits.length&&hits[0].t<t-8)hits.shift();
  lastHit=t;
  energyAcc+=v/127*(k==='kick'||k==='snare'?1.2:k==='hat'||k==='ride'?.6:1);
  if(!begun&&hits.length===1)say('Heard you. Bass comes in next bar.');
@@ -316,7 +333,9 @@ function detectFill(t){
  const half=hits.filter(h=>h.t>=b+B*.45&&h.t<=t);
  const toms=half.filter(h=>h.k==='tom').length;
  const roll=half.filter(h=>h.t>t-B/4&&(h.k==='snare'||h.k==='tom')).length;
- if(toms>=3||roll>=5){
+ // on a tabletop there are no toms: a fill is a burst of 4+ slaps/thumps (not fingertip taps) inside one beat
+ const burst=half.filter(h=>h.mic&&h.t>t-B/4*1.1&&h.k!=='hat').length;
+ if(toms>=3||roll>=5||burst>=4){
   armed=true;
   say(secIdx+1<CHART.length?'Fill heard → '+LABEL[CHART[secIdx+1]]+' next bar':'Fill heard → ending');
   renderForm(secIdx);
@@ -425,6 +444,81 @@ $('midiBtn').onclick=async()=>{
   bind();m.onstatechange=bind;
  }catch(err){tx.textContent='MIDI blocked here, open the file in Chrome'}
 };
+
+/* ---------- Microphone: hear hits on a table ---------- */
+// Runs on the audio thread: finds sharp rises in level (onsets), then looks at the next ~10 ms
+// to tell a low thump (kick) from a bright tap (hat) or a slap in between (snare).
+const CORE=`class Det{
+ constructor(sr){this.s=1.5;this.fl=.002;this.prev=0;this.hold=0;this.cap=0;this.n=0;this.mx=0;this.sr=sr;
+  this.a1=1-Math.exp(-2*Math.PI*250/sr);this.a2=1-Math.exp(-2*Math.PI*2000/sr)}
+ block(c,now,post){
+  let pk=0;for(let k=0;k<c.length;k++){const a=Math.abs(c[k]);if(a>pk)pk=a}
+  const thr=Math.max(.04,this.fl*6)/this.s;
+  if(!this.cap&&!this.hold&&pk>thr&&pk>this.prev*1.7){this.cap=4;this.t0=now;this.p=0;this.eL=this.eH=this.eT=0;this.l1=this.l2=0;this.hold=Math.round(this.sr*.055/128)}
+  if(this.cap){
+   for(let k=0;k<c.length;k++){const x=c[k];this.l1+=this.a1*(x-this.l1);this.l2+=this.a2*(x-this.l2);this.eL+=this.l1*this.l1;this.eH+=(x-this.l2)**2;this.eT+=x*x;if(Math.abs(x)>this.p)this.p=Math.abs(x)}
+   if(--this.cap===0)post({t:this.t0,p:this.p,lo:this.eL/(this.eT||1),hi:this.eH/(this.eT||1)});
+  }else if(this.hold)this.hold--;
+  if(pk<thr)this.fl=this.fl*.998+pk*.002;
+  this.prev=Math.max(pk,this.prev*.85);this.mx=Math.max(this.mx,pk);
+  if(++this.n%8===0){post({lvl:this.mx,thr});this.mx=0}
+ }}`;
+const WORKLET=CORE+`;class Onset extends AudioWorkletProcessor{constructor(){super();this.d=new Det(sampleRate);this.port.onmessage=e=>this.d.s=e.data}
+ process(i){const c=i[0]&&i[0][0];if(c)this.d.block(c,currentTime,m=>this.port.postMessage(m));return true}}
+registerProcessor('onset',Onset);`;
+let micNode=null,micStream=null,micSrc=null,peakAvg=.15;
+// Prefer an AudioWorklet (audio thread). Pages opened as local files can't load one, so fall back to a ScriptProcessor.
+async function makeDetector(){
+ const z=ac.createGain();z.gain.value=0;z.connect(ac.destination);
+ for(const url of [URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'})),'data:text/javascript,'+encodeURIComponent(WORKLET)]){
+  try{await ac.audioWorklet.addModule(url);const n=new AudioWorkletNode(ac,'onset');n.port.onmessage=onMic;n.connect(z);n.setSens=v=>n.port.postMessage(v);return n}catch(e){}
+ }
+ const d=new (new Function(CORE+';return Det')())(ac.sampleRate),sp=ac.createScriptProcessor(512,1,1),post=m=>onMic({data:m});
+ sp.onaudioprocess=e=>{const c=e.inputBuffer.getChannelData(0),now=ac.currentTime-512/ac.sampleRate;for(let i=0;i<c.length;i+=128)d.block(c.subarray(i,i+128),now+i/ac.sampleRate,post)};
+ sp.connect(z);sp.setSens=v=>d.s=v;return sp;
+}
+function onMic({data:d}){
+ if(d.lvl!=null){$('mlev').style.width=Math.min(100,d.lvl*200)+'%';$('mthr').style.left=Math.min(99,d.thr*200)+'%';return}
+ if(teach){teachHit(d);return}
+ const k=classify(d);
+ peakAvg=peakAvg*.93+d.p*.07;
+ const v=Math.max(20,Math.min(127,Math.round(85*d.p/peakAvg)));
+ flash(k);hit(k,v,d.t,true);
+}
+// Each hit is described by how much of its energy is low (lo, under ~250 Hz) and high (hi, over ~2 kHz).
+function classify(d){
+ if(S.micCal){let best='snare',bd=9;for(const k in S.micCal){const [l,h]=S.micCal[k],e=(d.lo-l)**2+(d.hi-h)**2;if(e<bd){bd=e;best=k}}return best}
+ return d.lo>.4?'kick':d.hi>.6&&d.lo<.05?'hat':'snare';
+}
+const ORDER=[['kick','fist thump (kick)'],['snare','palm slap (snare)'],['hat','fingertip tap (hi-hat)']];
+let teach=null;
+function teachPrompt(){const [,name]=ORDER[teach.i];$('teachTxt').textContent=`Play your ${name} 4 times: ${teach.acc.length} of 4`}
+function teachHit(d){
+ const [k]=ORDER[teach.i];flash(k);teach.acc.push([d.lo,d.hi]);
+ if(teach.acc.length===4){
+  teach.cal[k]=[0,1].map(j=>teach.acc.reduce((a,x)=>a+x[j],0)/4);teach.i++;teach.acc=[];
+  if(teach.i===ORDER.length){S.micCal=teach.cal;save();teach=null;$('teachTxt').className='hint';$('teachTxt').textContent='Got it. It now knows your kick, snare and hi-hat sounds.';$('calReset').hidden=false;return}
+ }
+ teachPrompt();
+}
+$('teachBtn').onclick=()=>{teach={i:0,acc:[],cal:{}};$('teachTxt').className='hint on';teachPrompt()};
+$('calReset').onclick=()=>{S.micCal=null;save();$('calReset').hidden=true;$('teachTxt').textContent='Back to the default sounds.'};
+$('calReset').hidden=!S.micCal;
+async function micToggle(){
+ const tx=$('micTxt'),btn=$('micBtn');
+ if(micStream){micStream.getTracks().forEach(t=>t.stop());micSrc.disconnect();micStream=null;btn.classList.remove('ok');tx.textContent='Use microphone';$('micBox').hidden=true;return}
+ initAudio();await ac.resume();
+ if(!navigator.mediaDevices?.getUserMedia){tx.textContent='No mic support in this browser';return}
+ try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){tx.textContent=e.name==='NotAllowedError'?'Mic blocked here, open the page directly':'No microphone found';return}
+ if(!micNode)micNode=await makeDetector();
+ micNode.setSens(S.micSens);
+ micSrc=ac.createMediaStreamSource(micStream);micSrc.connect(micNode);
+ btn.classList.add('ok');tx.textContent='Mic on';$('micBox').hidden=false;
+ if(S.demo){S.demo=false;sync();save();say('Demo drummer off. You\'re the drummer now.')}
+}
+$('micBtn').onclick=micToggle;
+ctl.forEach(el=>el.dataset.k==='micSens'&&el.addEventListener('input',()=>micNode&&micNode.setSens(S.micSens)));
 }
 </script>
 </body></html>
