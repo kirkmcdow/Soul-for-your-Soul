@@ -20,6 +20,11 @@ Example: the band doubles the chorus to make room for a solo. Pocket stays on th
   3. **Bandleader control** (fallback). Tap a section on screen, or a phone/foot controller, to call the next section.
 - **Confidence.** When the cue is unclear, hold the current section's changes (repeating is safer than clashing), then lock onto the new section within a bar once it's clear.
 
+## Ultimate goal: a listening member of the band
+No pads, buttons or special gestures. Pocket takes every cue purely by listening, the way a human bass player does: the drummer's fills and dynamics, the band's chords, the singer's phrasing, a soloist stretching out. It hears that the band is doubling the chorus and stays with them.
+
+The drummer cues and on-screen controls above are a stepping stone, a reliable way to play together while the listening gets good enough to replace them.
+
 ## Later
 - Real recorded bass sounds (sampled bass) in place of the synthesized voice.
 - More grooves per style, and AI-written variations in a chosen style.
