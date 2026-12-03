@@ -699,12 +699,17 @@ function twoTap(btn,key,fn){
 function renderSongs(){
  const l=[...Store.songs].sort(byTitle);
  $('songList').innerHTML=l.length?l.map(x=>`<li class="${song&&song.id===x.id?'on':''}"><div><b>${esc(x.title)}</b><span class="meta">${esc(x.key)} · ${esc(x.tempo)} bpm · ${(x.sections||[]).length} sections · ${(x.chords||[]).length} bars</span></div>
-  <div class="row"><button data-a="play" data-id="${esc(x.id)}">Play</button><button data-a="edit" data-id="${esc(x.id)}">Edit</button><button data-a="del" data-id="${esc(x.id)}">Delete</button></div></li>`).join('')
+  <div class="row">${x.audio?`<button data-a="listen" data-id="${esc(x.id)}">${listening===x.id&&!au.paused?'Stop':'Listen'}</button>`:''}<button data-a="play" data-id="${esc(x.id)}">Play</button><button data-a="edit" data-id="${esc(x.id)}">Edit</button><button data-a="del" data-id="${esc(x.id)}">Delete</button></div></li>`).join('')
   :'<li class="empty">No songs yet. Press “Learn a song” and pick a file.</li>';
 }
 $('songList').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;const sg=Store.songs.find(x=>x.id===b.dataset.id);if(!sg)return;
- if(b.dataset.a==='play'){playSet=null;loadSong(sg);scrollTo({top:0,behavior:'smooth'})}
+ if(b.dataset.a==='listen'){
+  if(listening===sg.id&&!au.paused){au.pause()}
+  else{if(ed){$('edCancel').click()}setAudio(null);listening=sg.id;au.src=songAudio(sg);au.currentTime=0;au.play().catch(()=>{})}
+  renderSongs();
+ }
+ else if(b.dataset.a==='play'){playSet=null;loadSong(sg);scrollTo({top:0,behavior:'smooth'})}
  else if(b.dataset.a==='edit')openEditor(JSON.parse(JSON.stringify(sg)),null);
  else twoTap(b,'s'+sg.id,()=>{if(song&&song.id===sg.id)loadSong(null);Store.del('songs',sg.id)});
 };
@@ -757,18 +762,21 @@ $('songFile').onchange=async e=>{
 };
 
 /* ---------- Chart editor ---------- */
-let ed=null,selBar=-1,audioUrl=null;
+let ed=null,selBar=-1,audioUrl=null,listening=null;
 const au=new Audio();
+au.onended=au.onpause=()=>{if(listening&&au.paused){listening=null;renderSongs()}};
+// a song's own recording, kept with the page (only plain relative paths inside songs/)
+const songAudio=sg=>/^songs\/[\w.-]+\.mp3$/.test(sg.audio||'')?sg.audio:'';
 function openEditor(sg,file){
  ed=sg;selBar=-1;$('editor').hidden=false;$('edMsg').textContent='';
  $('edHead').textContent=Store.songs.some(x=>x.id===sg.id)?'Edit song':'Check the chart';
  $('edTitle').value=sg.title||'';$('edYt').value=sg.youtube||'';$('edTempo').value=sg.tempo;$('edKey').value=sg.key||'';$('edStyle').value=STYLES[sg.style]?sg.style:'soul';
- setAudio(file);renderEd();$('editor').scrollIntoView({behavior:'smooth',block:'start'});
+ setAudio(file||songAudio(sg)||null);renderEd();$('editor').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function setAudio(file){
- au.pause();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=null;$('lPlay').textContent='Play';
+ au.pause();listening=null;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=null;$('lPlay').textContent='Play';
  const ok=file&&ed&&Array.isArray(ed.barTimes)&&ed.barTimes.length===ed.chords.length;
- if(ok){audioUrl=URL.createObjectURL(file);au.src=audioUrl;ed._marked=false}
+ if(ok){if(typeof file==='string')au.src=file;else{audioUrl=URL.createObjectURL(file);au.src=audioUrl}au.currentTime=0;ed._marked=false}
  $('listen').hidden=!ok;
  if(file&&!ok)$('edMsg').textContent='The bars were changed after learning, so marking by ear is off for this song.';
 }
