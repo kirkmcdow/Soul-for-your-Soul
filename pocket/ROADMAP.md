@@ -3,6 +3,9 @@
 ## Now: v1 (testing)
 Bass that listens and responds: follows the click, the drummer's dynamics, fills (move to the next section) and silence (lay out). Inputs: TD-27 over MIDI, a microphone (tabletop), on-screen pads.
 
+## Built: learn a song from its file
+Drop in an MP4/MP3/WAV: Pocket finds tempo, key, a chord per bar (or half bar) and a first guess at sections. You fix the chart (mark sections by ear while it plays, retype chords), save it to the song list, and build ordered set lists. Songs sync through the claude.ai account.
+
 ## Next: knows the song, still moves with the band
 **Goal:** Pocket knows the song being played (its chart: key, tempo, sections, chord changes), so it knows what normally comes next. When the band changes the plan live, it goes with them instead of playing the chart blindly.
 

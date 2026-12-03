@@ -71,7 +71,35 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
 .pads button.hit{background:var(--red);color:#fff;border-color:var(--red)}
 .how{margin:0;padding-left:20px}.how li{margin:6px 0}
 .note{font-size:14px;color:var(--mut);margin-top:16px}
-@media(max-width:820px){.stage .wrap,.grid{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:17px;margin:0 0 10px;font-family:"Familjen Grotesk",Inter,sans-serif}
+.songname{font-size:15px;opacity:.7;margin-bottom:2px}
+.songs .wrap{display:flex;flex-direction:column;gap:20px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.shead h2{margin:0;font-size:clamp(26px,3vw,34px)}
+.acts,.setbar,.edacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.primary,label.btn{background:var(--red);color:#fff;border:0;font-weight:600}
+label.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer;flex-direction:row;font-size:16px}
+#learnMsg{margin:0}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+.slist{list-style:none;margin:0 0 12px;padding:0}
+.slist li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.slist li.on b{color:var(--red)}
+.slist .meta{color:var(--mut);font-size:14px;display:block}
+.slist .row{display:flex;gap:6px}.slist .row button{min-height:40px;padding:0 12px}
+.empty{color:var(--mut);padding:10px 0}
+.setbar input,.f input:not([type=range]):not([type=checkbox]){min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.setbar{margin-bottom:10px}.setbar select,.setbar input{flex:1;min-width:120px}
+#editor[hidden],#listen[hidden]{display:none}
+#listen{border:1px dashed var(--red);border-radius:12px;padding:14px;margin:16px 0}
+.lbar{display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}#lPos{font-weight:600}
+.lmarks{display:flex;gap:6px;flex-wrap:wrap}
+.esec{border-top:1px solid var(--line);padding:12px 0}
+.esh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.esh select{min-width:140px}.esh span{color:var(--mut);font-size:14px;flex:1}
+.esh button{min-height:38px;padding:0 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips input{width:78px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:15px Inter,sans-serif;text-align:center;padding:0 4px}
+.chips input.sel{outline:2px solid var(--red)}
+.edacts{margin-top:16px}
+@media(max-width:820px){.stage .wrap,.grid,.sgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:460px){.f{grid-template-columns:minmax(0,1fr)}.pads button{height:70px;padding:0 4px}}
 </style></head><body>
 <header class="band top"><div class="wrap">
@@ -84,6 +112,7 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
 
 <section class="band stage"><div class="wrap">
  <div>
+  <div class="songname" id="songName">Jam session</div>
   <div class="sec" id="secName">Ready</div>
   <div class="chord" id="chord">—</div>
   <div class="sub" id="sub">Press Start, then play. The bass joins on the next bar.</div>
@@ -101,7 +130,7 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
   <button id="go">Start</button>
   <div class="f">
    <label>Style<select data-k="style"><option value="soul">Soul</option><option value="funk">Funk</option><option value="rock">Rock</option><option value="reggae">Reggae</option></select></label>
-   <label>Tempo <span class="hint" id="tempoOut"></span><input type="range" min="60" max="160" data-k="tempo" data-n></label>
+   <label>Tempo <span class="hint" id="tempoOut"></span><input type="range" min="50" max="200" data-k="tempo" data-n></label>
    <label>Key<select data-k="key" data-n id="keySel"></select></label>
    <label>Scale<select data-k="scale"><option value="major">Major</option><option value="dorian">Minor (Dorian)</option><option value="minor">Minor (Natural)</option></select></label>
    <label>Song form<select data-k="form"><option value="follow">Follow me (fills move us on)</option><option value="auto">Auto chart (fixed lengths)</option></select></label>
@@ -139,9 +168,48 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
  </div>
 </div></main>
 
+<section class="band songs"><div class="wrap">
+ <div class="shead"><h2>Songs</h2>
+  <div class="acts"><label class="btn" for="songFile">Learn a song</label><input type="file" id="songFile" accept="audio/*,video/mp4,.mp4,.m4a,.mp3,.wav,.aac" hidden><button id="jamBtn">Jam, no song</button></div></div>
+ <p class="hint" id="learnMsg">Pick a song file from your computer (MP4, MP3 or WAV). Pocket learns its tempo, key, chords and sections, then you check the chart and save it.</p>
+ <div id="editor" class="card" hidden>
+  <h2 id="edHead">Check the chart</h2>
+  <div class="f">
+   <label>Title<input id="edTitle"></label>
+   <label>YouTube link (optional)<input id="edYt" inputmode="url" placeholder="https://youtu.be/…"></label>
+   <label>Tempo (bpm)<input id="edTempo" type="number" min="40" max="220"></label>
+   <label>Key<input id="edKey"></label>
+   <label>Groove style<select id="edStyle"><option value="soul">Soul</option><option value="funk">Funk</option><option value="rock">Rock</option><option value="reggae">Reggae</option></select></label>
+   <label>Song file, to mark sections while listening<input type="file" id="edFile" accept="audio/*,video/mp4,.mp4,.m4a,.mp3,.wav,.aac"></label>
+  </div>
+  <div id="listen" hidden>
+   <h3>Mark the sections while you listen</h3>
+   <p class="hint">Press Play. Each time a new section starts, tap its name. Your marks replace the automatic sections.</p>
+   <div class="lbar"><button id="lPlay" class="primary">Play</button><span id="lPos">Bar 1</span><button id="lBack">Back 10 s</button></div>
+   <div class="lmarks" id="lMarks"></div>
+  </div>
+  <p class="hint">Each box is one bar. Type a chord to fix it (Am, F#, Bb, C/E). Two chords in a box split the bar, like “F Gm”. Tap a box, then “New section here” to split a section.</p>
+  <div class="acts"><button id="edSplit">New section here</button></div>
+  <div id="edSecs"></div>
+  <div class="edacts"><button id="edSave" class="primary">Save song</button><button id="edCancel">Cancel</button><span class="hint" id="edMsg"></span></div>
+ </div>
+ <div class="sgrid">
+  <div><h3>Song list</h3><ul id="songList" class="slist"></ul><p class="hint" id="storeMsg"></p></div>
+  <div><h3>Set lists</h3>
+   <div class="setbar"><select id="setSel" aria-label="Set list"></select></div>
+   <div class="setbar"><input id="setName" placeholder="Set list name"><button id="setNew">New</button><button id="setRen">Rename</button><button id="setDel">Delete</button></div>
+   <ol id="setSongs" class="slist"></ol>
+   <div class="setbar"><select id="setAddSel" aria-label="Song to add"></select><button id="setAdd">Add to set</button></div>
+   <button id="setPlay" class="primary">Play this set</button>
+  </div>
+ </div>
+</div></section>
+
+<script src="analyze.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NN=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const SCALES={major:[0,2,4,5,7,9,11],dorian:[0,2,3,5,7,9,10],minor:[0,2,3,5,7,8,10]};
 const CHART=['intro','verse','chorus','verse','chorus','bridge','chorus','outro'];
@@ -264,24 +332,43 @@ let lastHit=-1,energy=8,energyAcc=0,level=1,endAt=0,cool=0,barStarts=[],barPat=[
 const hits=[];
 const sd=()=>60/S.tempo/4, bd=()=>sd()*16;
 const st=()=>STYLES[S.style];
-const prog=i=>st().prog[CHART[i]];
+// SECS: the song's sections, each {name, kind, bars:[chord per bar]}. A bar can hold two chords ("F Gm" = half bar each).
+let song=null,SECS=[];
+const prog=i=>SECS[i].bars;
 const semis=i=>{const s=SCALES[S.scale];return s[((i%7)+7)%7]+12*Math.floor(i/7)};
-function rootN(d){let r=28+((S.key-4+12)%12)+semis(d);while(r>45)r-=12;return r}
-function noteFor(tok,d,nd){
- const r=rootN(d);
- if(tok==='A'){let n=rootN(nd)-1;while(n>r+7)n-=12;while(n<r-7)n+=12;if(n<26)n+=12;return n}
- const off={R:0,x:0,'3':2,'5':4,'7':6,'8':7}[tok];
- return r+semis(d+off)-semis(d);
-}
 function chordName(d){
  const pc=(S.key+semis(d))%12,third=semis(d+2)-semis(d),fifth=semis(d+4)-semis(d);
  return NN[pc]+(fifth===6?'dim':third===3?'m':'');
 }
-const willAdvance=()=>S.form==='auto'||CHART[secIdx]==='outro';
-function nextDeg(){
+const KIND=n=>{const l=String(n).toLowerCase();return l.includes('pre')?'verse':l.includes('chorus')?'chorus':l.includes('intro')?'intro':/outro|end|tag/.test(l)?'outro':/bridge|solo|break/.test(l)?'bridge':'verse'};
+function buildSecs(){
+ if(song){const ss=song.sections;SECS=ss.map((x,i)=>({name:x.name,kind:KIND(x.name),bars:song.chords.slice(x.start,ss[i+1]?ss[i+1].start:song.chords.length)})).filter(x=>x.bars.length)}
+ else SECS=CHART.map(k=>({name:LABEL[k],kind:k,bars:st().prog[k].map(chordName)}));
+ if(!SECS.length)SECS=[{name:'Vamp',kind:'verse',bars:['C']}];
+ secIdx=Math.min(secIdx,SECS.length-1);barInSec=Math.min(barInSec,SECS[secIdx].bars.length-1);
+}
+// "Am", "F#", "Bb", "Bdim", "C/E" (bass plays E) -> {r: root, q: M|m|d, b: bass note}; "N" or "-" = no chord
+function parseChord(x){
+ const m=/^([A-G])([#♯b♭]?)([^/]*)(?:\/([A-G])([#♯b♭]?))?/.exec(String(x||'').trim());if(!m)return null;
+ const pc=(l,a)=>({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[l]+(a==='#'||a==='♯'?1:a?-1:0)+12)%12;
+ const r=pc(m[1],m[2]),q=/^(dim|°)/.test(m[3])?'d':/^m(?!aj)/.test(m[3])?'m':'M';
+ return {r,q,b:m[4]?pc(m[4],m[5]):r};
+}
+const barChords=str=>{const p=String(str||'').trim().split(/\s+/);return [parseChord(p[0]),parseChord(p[1]||p[0])]};
+const rootN=pc=>28+((pc-4+12)%12);
+function noteFor(tok,c,nc){
+ if(!c)return null;
+ const r=rootN(c.r),bass=rootN(c.b);
+ if(tok==='A'){if(!nc)return bass;let n=rootN(nc.b)-1;while(n>bass+7)n-=12;while(n<bass-7)n+=12;if(n<26)n+=12;return n}
+ if(tok==='R'||tok==='x')return bass;
+ const iv={'3':c.q==='M'?4:3,'5':c.q==='d'?6:7,'7':c.q==='m'?10:9,'8':12}[tok];
+ let n=r+iv;if(n<bass-5)n+=12;return n;
+}
+const willAdvance=()=>S.form==='auto'||SECS[secIdx].kind==='outro';
+function nextBar(){
  const p=prog(secIdx);
  if(barInSec+1<p.length)return p[barInSec+1];
- if(willAdvance())return secIdx+1<CHART.length?prog(secIdx+1)[0]:0;
+ if(willAdvance())return secIdx+1<SECS.length?prog(secIdx+1)[0]:null;
  return p[0];
 }
 function parse(tk){
@@ -309,7 +396,7 @@ function scheduleStep(s,T){
  uiQ.push({T,s});
 }
 function barStart(T){
- if(endAt){stop();say("That's the song. Nice playing.");return}
+ if(endAt){stop();say("That's the song. Nice playing.");setTimeout(songEnded,0);return}
  barStarts.push(T);if(barStarts.length>8)barStarts.shift();
  const quiet=lastHit<0||T-lastHit>2*bd();
  let entering=false;
@@ -324,24 +411,28 @@ function barStart(T){
   else if(armed){armed=false;advance(T)}
   else{barInSec++;if(barInSec>=prog(secIdx).length){barInSec=0;if(willAdvance())advance(T)}}
  }
- const sec=CHART[secIdx];
+ if(barInSec>=prog(secIdx).length)barInSec=0;
+ const sec=SECS[secIdx].kind;
  if(S.dyn==='auto'){if(sec==='chorus')lv=Math.max(lv,1);if(sec==='intro'||sec==='outro')lv=Math.min(lv,1)}
  level=lv;
  if(bassOn&&!endAt)barPat=buildBar();
- uiQ.push({T,bar:1,secIdx,barInSec,len:prog(secIdx).length,chord:chordName(prog(secIdx)[barInSec]),level,energy,bassOn,begun,ending:!!endAt});
+ uiQ.push({T,bar:1,secIdx,barInSec,len:prog(secIdx).length,chord:String(prog(secIdx)[barInSec]).trim().replace(/\s+/,' · '),level,energy,bassOn,begun,ending:!!endAt});
 }
-function changed(T){cool=T+bd()*.5;say('→ '+LABEL[CHART[secIdx]])}
+function changed(T){cool=T+bd()*.5;say('→ '+SECS[secIdx].name)}
 function advance(T){
  secIdx++;barInSec=0;
- if(secIdx>=CHART.length){secIdx=CHART.length-1;endAt=T+bd();playBass(rootN(0),T,bd()*.75,1,false)}
+ if(secIdx>=SECS.length){secIdx=SECS.length-1;endAt=T+bd();const k=song?parseChord(song.key):{r:S.key};playBass(rootN(k?k.r:0),T,bd()*.75,1,false)}
  else changed(T);
 }
 function bassStep(s,T){
- const d=prog(secIdx)[barInSec];let ev=barPat[s],nd=nextDeg();
+ const [c1,c2]=barChords(prog(secIdx)[barInSec]),c=s<8?c1:c2;let ev=barPat[s],nb=nextBar();
  const tgt=jump!=null?jump:armed?secIdx+1:null;
- if(tgt!=null&&s>=12){nd=tgt<CHART.length?prog(tgt)[0]:0;ev=s===12?{tok:'5',len:2}:s===14?{tok:'A',len:2}:null}
+ if(tgt!=null&&s>=12){nb=tgt<SECS.length?prog(tgt)[0]:null;ev=s===12?{tok:'5',len:2}:s===14?{tok:'A',len:2}:null}
  if(!ev)return;
- playBass(noteFor(ev.tok,d,nd),T,ev.len*sd()*.9,[.7,.85,1][level],ev.tok==='x');
+ // a half-bar chord change: the note on beat 3 belongs to the second chord, and a pickup before it aims there
+ const nc=s<8&&c2!==c1&&!(c1&&c2&&c1.r===c2.r&&c1.q===c2.q)?c2:nb?barChords(nb)[0]:null;
+ const n=noteFor(ev.tok,c,nc);if(n==null)return;
+ playBass(n,T,ev.len*sd()*.9,[.7,.85,1][level],ev.tok==='x');
 }
 
 /* ---------- listening ---------- */
@@ -365,7 +456,7 @@ function detectFill(t){
  const burst=half.filter(h=>h.mic&&h.t>t-B/4*1.1&&h.k!=='hat').length;
  if(toms>=3||roll>=5||burst>=4){
   armed=true;
-  say(secIdx+1<CHART.length?'Fill heard → '+LABEL[CHART[secIdx+1]]+' next bar':'Fill heard → ending');
+  say(secIdx+1<SECS.length?'Fill heard → '+SECS[secIdx+1].name+' next bar':'Fill heard → ending');
   renderForm(secIdx);
  }
 }
@@ -374,7 +465,7 @@ function detectFill(t){
 function dh(k,T,v,p){drum(k,T,v,p);setTimeout(()=>hit(k,Math.round(v*127),T),Math.max(0,(T-ac.currentTime)*1000))}
 function demoStep(s,T){
  if(endAt){if(s===0){dh('crash',T,1);dh('kick',T,1)}return}
- const sec=CHART[secIdx],lv=!begun?1:sec==='chorus'?2:sec==='intro'||sec==='outro'?0:1;
+ const sec=SECS[secIdx].kind,lv=!begun?1:sec==='chorus'?2:sec==='intro'||sec==='outro'?0:1;
  if(bassOn&&barInSec===prog(secIdx).length-1&&s>=8&&jump==null){
   if(s<12)dh('snare',T,.5+(s-8)*.12);else dh('tom',T,.9,[230,190,150,115][s-12]);
   return;
@@ -412,21 +503,21 @@ $('go').onclick=()=>running?stop():start();
 /* ---------- UI ---------- */
 function say(t){const li=document.createElement('li');li.textContent=t;const l=$('log');l.prepend(li);while(l.children.length>5)l.lastChild.remove()}
 function renderForm(cur){
- $('form').innerHTML=CHART.map((c,i)=>{
+ $('form').innerHTML=SECS.map((c,i)=>{
   const cls=i<cur?'done':i===cur?'now':'';
   const cue=(armed&&i===cur+1)||jump===i?' cue':'';
-  return `<li><button class="${cls}${cue}" data-i="${i}">${LABEL[c]}</button></li>`}).join('');
+  return `<li><button class="${cls}${cue}" data-i="${i}">${esc(c.name)}</button></li>`}).join('');
 }
 $('form').onclick=e=>{
  const b=e.target.closest('button');if(!b||!running||!bassOn)return;
- jump=+b.dataset.i;armed=false;say('Jumping to '+LABEL[CHART[jump]]+' next bar');renderForm(secIdx);
+ jump=+b.dataset.i;armed=false;say('Jumping to '+SECS[jump].name+' next bar');renderForm(secIdx);
 };
 function apply(o){
  if(o.bar){
   if(!o.bassOn){$('secName').textContent=o.begun?'Laying out':'Waiting for you';$('chord').textContent='—';
    $('sub').textContent=o.begun?'Come back in and the bass follows.':'Start playing. The bass joins on the next bar.'}
-  else{$('secName').textContent=o.ending?'Final hit':LABEL[CHART[o.secIdx]];$('chord').textContent=o.ending?NN[S.key]:o.chord;
-   $('sub').textContent=o.ending?'':`Bar ${o.barInSec+1} of ${o.len} · ${NN[S.key]} ${S.scale==='major'?'major':'minor'} · ${S.tempo} bpm`}
+  else{$('secName').textContent=o.ending?'Final hit':SECS[o.secIdx].name;$('chord').textContent=o.ending?(song?song.key:NN[S.key]):o.chord;
+   $('sub').textContent=o.ending?'':`Bar ${o.barInSec+1} of ${o.len} · ${song?'key of '+song.key:NN[S.key]+' '+(S.scale==='major'?'major':'minor')} · ${S.tempo} bpm`}
   document.querySelectorAll('#segs span').forEach((x,i)=>x.classList.toggle('on',i<=o.level));
   $('en').style.width=Math.min(100,o.energy/18*100)+'%';
   renderForm(o.begun?o.secIdx:-1);
@@ -441,10 +532,11 @@ const ctl=[...document.querySelectorAll('[data-k]')];
 const sync=()=>{ctl.forEach(el=>{const v=S[el.dataset.k];if(el.type==='checkbox')el.checked=!!v;else el.value=v});$('tempoOut').textContent=S.tempo+' bpm'};
 ctl.forEach(el=>el.addEventListener('input',()=>{
  const k=el.dataset.k;S[k]=el.type==='checkbox'?el.checked:'n' in el.dataset?+el.value:el.value;
- if(k==='style'){const s=st();S.key=s.key;S.scale=s.scale;S.tempo=s.tempo}
- sync();setVols();save();
+ if(k==='style'&&!song){const s=st();S.key=s.key;S.scale=s.scale;S.tempo=s.tempo}
+ if(!song||k==='style')buildSecs();
+ sync();setVols();save();if(!running)renderForm(-1);
 }));
-sync();renderForm(-1);
+buildSecs();sync();renderForm(-1);
 
 $('pads').innerHTML=PADS.map(([k,n,key])=>`<button data-k2="${k}">${n}<small>${key}</small></button>`).join('');
 function flash(k){const b=document.querySelector(`[data-k2="${k==='ride'?'hat':k}"]`);if(!b)return;b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),90)}
@@ -547,6 +639,195 @@ async function micToggle(){
 }
 $('micBtn').onclick=micToggle;
 ctl.forEach(el=>el.dataset.k==='micSens'&&el.addEventListener('input',()=>micNode&&micNode.setSens(S.micSens)));
+/* ---------- Songs: storage ---------- */
+// Saved to your claude.ai account (syncs PC and phone) when the page runs there; otherwise kept in this browser.
+const SEC_NAMES=['Intro','Verse','Pre-chorus','Chorus','Bridge','Solo','Breakdown','Outro'];
+const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const Store={db:null,songs:[],sets:[],
+ loadLocal(){try{this.songs=JSON.parse(localStorage.getItem('pocket-songs')||'[]');this.sets=JSON.parse(localStorage.getItem('pocket-sets')||'[]')}catch(e){}},
+ saveLocal(){try{localStorage.setItem('pocket-songs',JSON.stringify(this.songs));localStorage.setItem('pocket-sets',JSON.stringify(this.sets))}catch(e){}},
+ async init(){
+  this.loadLocal();renderSongs();renderSets();
+  let db=null;try{if(window.claude&&claude.use)db=await claude.use('db')}catch(e){}
+  if(!db){$('storeMsg').textContent='Songs are saved in this browser.';return}
+  this.db=db;$('storeMsg').textContent='Loading your songs…';
+  const slow=setTimeout(()=>$('storeMsg').textContent='Your saved songs can’t be reached yet.',10000);
+  db.collection('songs').onSnapshot(q=>{clearTimeout(slow);if(!q.metadata.fromCache)$('storeMsg').textContent='Songs are saved to your account, on every device.';
+   this.songs=q.docs.map(d=>({...d.data(),id:d.id}));renderSongs();renderSets()},
+   e=>{clearTimeout(slow);$('storeMsg').textContent='Your saved songs can’t be reached right now.'});
+  db.collection('sets').onSnapshot(q=>{this.sets=q.docs.map(d=>({...d.data(),id:d.id}));renderSets()},()=>{});
+ },
+ async put(kind,obj){
+  const {id,...body}=obj,list=this[kind],i=list.findIndex(x=>x.id===id);
+  if(i>=0)list[i]=obj;else list.push(obj);
+  if(this.db){try{await this.db.collection(kind).doc(id).set(body)}catch(e){$('storeMsg').textContent=e.code==='quota_exceeded'?'Storage is full: delete a song to save more.':'Could not save just now. Try again.';throw e}}
+  else this.saveLocal();
+  kind==='songs'?renderSongs():0;renderSets();
+ },
+ async del(kind,id){
+  this[kind]=this[kind].filter(x=>x.id!==id);
+  if(this.db){try{await this.db.collection(kind).doc(id).delete()}catch(e){$('storeMsg').textContent='Could not delete just now.'}}else this.saveLocal();
+  renderSongs();renderSets();
+ }
+};
+const byTitle=(a,b)=>String(a.title).localeCompare(String(b.title));
+
+/* ---------- Songs: list and loading ---------- */
+let playSet=null; // {id, i}
+function loadSong(sg,quiet){
+ if(running)stop();
+ song=sg;
+ if(sg){S.tempo=Math.max(50,Math.min(200,+sg.tempo||100));if(STYLES[sg.style])S.style=sg.style;S.form='auto'}
+ secIdx=0;barInSec=0;buildSecs();sync();save();renderForm(-1);renderSongs();
+ const setTxt=playSet?` · set “${(Store.sets.find(x=>x.id===playSet.id)||{}).name||''}”, song ${playSet.i+1}`:'';
+ $('songName').textContent=sg?sg.title+setTxt:'Jam session';
+ if(!quiet)say(sg?`Loaded “${sg.title}”. Press Start.`:'Jam session. Pick a style and play.');
+}
+function songEnded(){
+ if(!playSet)return;
+ const set=Store.sets.find(x=>x.id===playSet.id);
+ const ids=(set?set.songs:[]).filter(id=>Store.songs.some(x=>x.id===id));
+ playSet.i++;
+ if(playSet.i>=ids.length){say('End of the set. Great gig.');playSet=null;return}
+ const nx=Store.songs.find(x=>x.id===ids[playSet.i]);loadSong(nx,true);say(`Next up: “${nx.title}”. Press Start when ready.`);
+}
+const delArm={};
+function twoTap(btn,key,fn){
+ if(delArm[key]){delete delArm[key];fn();return}
+ delArm[key]=1;const t=btn.textContent;btn.textContent='Tap again';setTimeout(()=>{delete delArm[key];if(btn.isConnected)btn.textContent=t},2500);
+}
+function renderSongs(){
+ const l=[...Store.songs].sort(byTitle);
+ $('songList').innerHTML=l.length?l.map(x=>`<li class="${song&&song.id===x.id?'on':''}"><div><b>${esc(x.title)}</b><span class="meta">${esc(x.key)} · ${esc(x.tempo)} bpm · ${(x.sections||[]).length} sections · ${(x.chords||[]).length} bars</span></div>
+  <div class="row"><button data-a="play" data-id="${esc(x.id)}">Play</button><button data-a="edit" data-id="${esc(x.id)}">Edit</button><button data-a="del" data-id="${esc(x.id)}">Delete</button></div></li>`).join('')
+  :'<li class="empty">No songs yet. Press “Learn a song” and pick a file.</li>';
+}
+$('songList').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const sg=Store.songs.find(x=>x.id===b.dataset.id);if(!sg)return;
+ if(b.dataset.a==='play'){playSet=null;loadSong(sg);scrollTo({top:0,behavior:'smooth'})}
+ else if(b.dataset.a==='edit')openEditor(JSON.parse(JSON.stringify(sg)),null);
+ else twoTap(b,'s'+sg.id,()=>{if(song&&song.id===sg.id)loadSong(null);Store.del('songs',sg.id)});
+};
+$('jamBtn').onclick=()=>{playSet=null;loadSong(null)};
+
+/* ---------- Set lists ---------- */
+let curSet=null;
+function renderSets(){
+ const sets=[...Store.sets].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ if(!sets.some(x=>x.id===curSet))curSet=sets[0]?sets[0].id:null;
+ $('setSel').innerHTML=sets.length?sets.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''):'<option value="">No set lists yet</option>';
+ $('setSel').value=curSet||'';
+ const set=sets.find(x=>x.id===curSet),ids=set?(set.songs||[]):[];
+ $('setSongs').innerHTML=!set?'<li class="empty">Type a name and press New to start a set list.</li>':ids.length?ids.map((id,i)=>{const sg=Store.songs.find(x=>x.id===id);
+  return `<li><div><b>${i+1}. ${esc(sg?sg.title:'(deleted song)')}</b></div><div class="row"><button data-a="up" data-i="${i}" aria-label="Move up">↑</button><button data-a="down" data-i="${i}" aria-label="Move down">↓</button><button data-a="rm" data-i="${i}" aria-label="Remove">✕</button></div></li>`}).join('')
+  :'<li class="empty">No songs in this set yet. Add some below.</li>';
+ $('setAddSel').innerHTML=[...Store.songs].sort(byTitle).map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')||'<option value="">Learn a song first</option>';
+}
+const curSetObj=()=>Store.sets.find(x=>x.id===curSet);
+$('setSel').onchange=()=>{curSet=$('setSel').value;renderSets()};
+$('setNew').onclick=async()=>{const name=$('setName').value.trim()||`Set ${Store.sets.length+1}`;const o={id:newId(),name,songs:[]};curSet=o.id;$('setName').value='';await Store.put('sets',o)};
+$('setRen').onclick=async()=>{const o=curSetObj(),name=$('setName').value.trim();if(!o||!name)return;$('setName').value='';await Store.put('sets',{...o,name})};
+$('setDel').onclick=e=>{const o=curSetObj();if(o)twoTap(e.target,'set'+o.id,()=>Store.del('sets',o.id))};
+$('setAdd').onclick=async()=>{const o=curSetObj(),id=$('setAddSel').value;if(!o||!id)return;await Store.put('sets',{...o,songs:[...(o.songs||[]),id]})};
+$('setSongs').onclick=async e=>{
+ const b=e.target.closest('button'),o=curSetObj();if(!b||!o)return;
+ const a=[...(o.songs||[])],i=+b.dataset.i,j=b.dataset.a==='up'?i-1:i+1;
+ if(b.dataset.a==='rm')a.splice(i,1);else{if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}
+ await Store.put('sets',{...o,songs:a});
+};
+$('setPlay').onclick=()=>{
+ const o=curSetObj();const ids=o?(o.songs||[]).filter(id=>Store.songs.some(x=>x.id===id)):[];
+ if(!ids.length){say('Add songs to the set first.');return}
+ playSet={id:o.id,i:0};loadSong(Store.songs.find(x=>x.id===ids[0]));scrollTo({top:0,behavior:'smooth'});
+};
+
+/* ---------- Learn a song ---------- */
+const lm=t=>$('learnMsg').textContent=t;
+$('songFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!window.PocketAnalyze){lm('The song analyser did not load. Reload the page and try again.');return}
+ lm('Reading '+f.name+'…');
+ try{
+  const r=await PocketAnalyze(await f.arrayBuffer(),(p,m)=>lm(`${m} ${Math.round(p)}%`));
+  const title=f.name.replace(/\.[^.]+$/,'').split(/\s+[—–|]\s+|\s+-\s+/)[0].trim()||'New song';
+  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  openEditor({id:newId(),title,youtube:'',tempo:r.tempo,key:r.key,style:S.style,chords:r.chords,sections:r.sections,barTimes:r.barTimes,duration:r.duration,learned:day},f);
+  lm(`Learned “${title}”: ${r.tempo} bpm, key of ${r.key}, ${r.chords.length} bars. The section names are a first guess: mark them while you listen, then save.`);
+ }catch(err){lm('Could not learn this file: '+(err&&err.message||err)+'. Try an MP3 or WAV version.')}
+};
+
+/* ---------- Chart editor ---------- */
+let ed=null,selBar=-1,audioUrl=null;
+const au=new Audio();
+function openEditor(sg,file){
+ ed=sg;selBar=-1;$('editor').hidden=false;$('edMsg').textContent='';
+ $('edHead').textContent=Store.songs.some(x=>x.id===sg.id)?'Edit song':'Check the chart';
+ $('edTitle').value=sg.title||'';$('edYt').value=sg.youtube||'';$('edTempo').value=sg.tempo;$('edKey').value=sg.key||'';$('edStyle').value=STYLES[sg.style]?sg.style:'soul';
+ setAudio(file);renderEd();$('editor').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function setAudio(file){
+ au.pause();if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=null;$('lPlay').textContent='Play';
+ const ok=file&&ed&&Array.isArray(ed.barTimes)&&ed.barTimes.length===ed.chords.length;
+ if(ok){audioUrl=URL.createObjectURL(file);au.src=audioUrl;ed._marked=false}
+ $('listen').hidden=!ok;
+ if(file&&!ok)$('edMsg').textContent='The bars were changed after learning, so marking by ear is off for this song.';
+}
+$('edFile').onchange=e=>{const f=e.target.files[0];if(f)setAudio(f);e.target.value=''};
+$('lMarks').innerHTML=SEC_NAMES.map(n=>`<button data-n="${n}">${n}</button>`).join('');
+$('lPlay').onclick=()=>{if(au.paused){au.play().catch(()=>{});$('lPlay').textContent='Pause'}else{au.pause();$('lPlay').textContent='Play'}};
+$('lBack').onclick=()=>{au.currentTime=Math.max(0,au.currentTime-10)};
+const barAtTime=t=>{const bt=ed.barTimes;let i=0;while(i+1<bt.length&&bt[i+1]<=t)i++;
+ // a tap just after a bar line belongs to that bar; a tap just before the next one (anticipating) to the next
+ const len=(bt[i+1]||bt[i]+2)-bt[i];return (t-bt[i])>len*.6&&i+1<bt.length?i+1:i};
+au.ontimeupdate=()=>{if(ed&&ed.barTimes)$('lPos').textContent='Bar '+(barAtTime(au.currentTime)+1)+' of '+ed.chords.length};
+$('lMarks').onclick=e=>{
+ const b=e.target.closest('button');if(!b||!ed)return;
+ const bar=au.currentTime<.5?0:barAtTime(au.currentTime);
+ if(!ed._marked){ed.sections=[];ed._marked=true}
+ ed.sections=ed.sections.filter(x=>x.start!==bar);ed.sections.push({name:b.dataset.n,start:bar});ed.sections.sort((p,q)=>p.start-q.start);
+ if(ed.sections[0].start!==0)ed.sections.unshift({name:'Intro',start:0});
+ renderEd();
+};
+function renderEd(){
+ const ss=ed.sections;
+ $('edSecs').innerHTML=ss.map((x,i)=>{
+  const end=ss[i+1]?ss[i+1].start:ed.chords.length,names=SEC_NAMES.includes(x.name)?SEC_NAMES:[x.name,...SEC_NAMES];
+  return `<div class="esec"><div class="esh"><select data-i="${i}" aria-label="Section name">${names.map(n=>`<option${n===x.name?' selected':''}>${esc(n)}</option>`).join('')}</select>
+   <span>Bars ${x.start+1}–${end} (${end-x.start})</span>
+   ${i?`<button data-a="merge" data-i="${i}">Join to previous</button>`:''}<button data-a="dup" data-i="${i}">Play it twice</button><button data-a="del" data-i="${i}">Delete</button></div>
+   <div class="chips">${ed.chords.slice(x.start,end).map((c,k)=>`<input data-b="${x.start+k}" value="${esc(c)}" aria-label="Bar ${x.start+k+1}"${x.start+k===selBar?' class="sel"':''}>`).join('')}</div></div>`}).join('');
+}
+$('edSecs').addEventListener('change',e=>{
+ const t=e.target;
+ if(t.matches('select'))ed.sections[+t.dataset.i].name=t.value;
+ if(t.matches('input[data-b]'))ed.chords[+t.dataset.b]=t.value.trim()||'N';
+});
+$('edSecs').addEventListener('focusin',e=>{if(e.target.matches('input[data-b]')){selBar=+e.target.dataset.b;document.querySelectorAll('#edSecs input.sel').forEach(x=>x.classList.remove('sel'));e.target.classList.add('sel')}});
+function restructure(){ed.barTimes=null;$('listen').hidden=true;au.pause()}
+$('edSecs').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const ss=ed.sections,i=+b.dataset.i,end=ss[i+1]?ss[i+1].start:ed.chords.length,len=end-ss[i].start;
+ if(b.dataset.a==='merge')ss.splice(i,1);
+ else if(b.dataset.a==='dup'){restructure();ed.chords.splice(end,0,...ed.chords.slice(ss[i].start,end));ss.forEach(x=>{if(x.start>=end)x.start+=len});ss.splice(i+1,0,{name:ss[i].name,start:end})}
+ else if(b.dataset.a==='del'){if(ss.length<2)return;restructure();ed.chords.splice(ss[i].start,len);ss.splice(i,1);ss.forEach(x=>{if(x.start>=end)x.start-=len});if(ss[0].start!==0)ss[0].start=0}
+ renderEd();
+});
+$('edSplit').onclick=()=>{
+ if(!ed||selBar<=0){$('edMsg').textContent='Tap the bar where the new section starts first.';return}
+ if(!ed.sections.some(x=>x.start===selBar)){ed.sections.push({name:'Verse',start:selBar});ed.sections.sort((p,q)=>p.start-q.start)}
+ $('edMsg').textContent='';renderEd();
+};
+$('edCancel').onclick=()=>{au.pause();ed=null;$('editor').hidden=true};
+$('edSave').onclick=async()=>{
+ if(!ed)return;
+ const {_marked,...sg}={...ed,title:$('edTitle').value.trim()||'Untitled',youtube:/^https:\/\//.test($('edYt').value.trim())?$('edYt').value.trim():'',
+  tempo:Math.max(40,Math.min(220,Math.round(+$('edTempo').value)||100)),key:$('edKey').value.trim()||'C',style:$('edStyle').value};
+ $('edMsg').textContent='Saving…';
+ try{await Store.put('songs',sg)}catch(e){return}
+ au.pause();$('editor').hidden=true;ed=null;lm(`Saved “${sg.title}” to your song list.`);
+ if(song&&song.id===sg.id)loadSong(sg,true);
+};
+Store.init();
 }
 </script>
 </body></html>
