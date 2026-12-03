@@ -42,10 +42,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .en{height:6px;border-radius:3px;background:#ffffff14;margin-top:8px;overflow:hidden}.en div{height:100%;width:0;background:var(--red);transition:width .3s}
 #log{list-style:none;margin:0;padding:0;font-size:15px}
 #log li{padding:7px 0;border-top:1px solid #ffffff1f;opacity:.6}#log li:first-child{opacity:1}
-.form{grid-column:1/-1;display:flex;gap:6px;list-style:none;margin:0;padding:0;overflow-x:auto}
-.form button{width:100%;min-width:76px;background:#ffffff12;border:0;color:var(--paper);text-align:start;padding:10px 12px;font-size:14px;position:relative}
-.form li{flex:1}
-.form .done{opacity:.45}.form .now{background:var(--paper);color:var(--stage);font-weight:600}
+.form{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.form button{width:100%;background:#ffffff14;border:1px solid #ffffff40;color:var(--paper);text-align:center;padding:8px 6px;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.form .done{opacity:.4}.form .now{border-color:var(--paper)}
+@media(max-width:700px){.form{grid-template-columns:repeat(4,minmax(0,1fr))}}.form .now{background:var(--paper);color:var(--stage);font-weight:600}
 .form .cue{outline:2px dashed var(--red);outline-offset:-2px;animation:blink .5s infinite alternate}
 @keyframes blink{to{background:#ff553440}}
 @media (prefers-reduced-motion:reduce){.form .cue{animation:none}}
@@ -97,6 +97,7 @@ input[type=range]{accent-color:var(--red);height:32px}input[type=checkbox]{width
    <label>Scale<select data-k="scale"><option value="major">Major</option><option value="dorian">Minor (Dorian)</option><option value="minor">Minor (Natural)</option></select></label>
    <label>Song form<select data-k="form"><option value="follow">Follow me (fills move us on)</option><option value="auto">Auto chart (fixed lengths)</option></select></label>
    <label>Bass energy<select data-k="dyn"><option value="auto">Follow my dynamics</option><option value="0">Always laid back</option><option value="1">Always groove</option><option value="2">Always driving</option></select></label>
+   <label>Bass tone<select data-k="tone"><option value="finger">Fingers (round, warm)</option><option value="pick">Pick (bright, punchy)</option><option value="thump">Thumb, palm-muted (short, vintage)</option></select></label>
    <label>Click volume<input type="range" min="0" max="1" step=".05" data-k="clickVol" data-n></label>
    <label>Bass volume<input type="range" min="0" max="1" step=".05" data-k="bassVol" data-n></label>
    <label>Dynamics sensitivity<input type="range" min=".5" max="2" step=".1" data-k="sens" data-n></label>
@@ -141,32 +142,58 @@ const STYLES={
 const KIT={35:'kick',36:'kick',37:'snare',38:'snare',40:'snare',42:'hat',44:'hat',46:'hat',22:'hat',26:'hat',51:'ride',53:'ride',59:'ride',41:'tom',43:'tom',45:'tom',47:'tom',48:'tom',50:'tom',58:'tom',49:'crash',52:'crash',55:'crash',57:'crash'};
 const PADS=[['kick','Kick','A'],['snare','Snare','S'],['hat','Hat','D'],['tom','Tom','F'],['crash','Crash','G']];
 
-let S={style:'soul',key:7,scale:'major',tempo:96,form:'follow',dyn:'auto',wait:true,demo:true,clickVol:.5,bassVol:.8,drumVol:.7,sens:1};
+let S={tone:'finger',style:'soul',key:7,scale:'major',tempo:96,form:'follow',dyn:'auto',wait:true,demo:true,clickVol:.5,bassVol:.8,drumVol:.7,sens:1};
 try{Object.assign(S,JSON.parse(localStorage.getItem('pocket')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('pocket',JSON.stringify(S))}catch(e){}};
 
 /* ---------- audio ---------- */
-let ac,bassBus,clickBus,drumBus,noise,voice=null;
+let ac,bassIn,bassLP,bassBus,clickBus,drumBus,noise,voice=null;
+// Bass voice: plucked-string model (Karplus-Strong). Each note is rendered once into a buffer:
+// a shaped noise burst (the finger or pick) excites a tuned delay line that rings and decays like a string.
+// bright = how sharp the attack is, pos = where on the string it's plucked, sus = level left after 1 s, len = seconds
+const TONES={finger:{bright:.32,pos:.2,sus:.4,len:2.4,cut:2600},pick:{bright:.8,pos:.1,sus:.5,len:2.4,cut:5200},thump:{bright:.2,pos:.28,sus:.02,len:1,cut:1300}};
+const bufCache=new Map();
+function bassBuf(n,tone,hard){
+ const key=tone+n+hard;if(bufCache.has(key))return bufCache.get(key);
+ const T=TONES[tone],sr=ac.sampleRate,f=440*2**((n-69)/12),len=Math.floor(sr*T.len);
+ const N=Math.max(2,Math.round(sr/f-.5)),rho=T.sus**(1/f),a=Math.min(.95,T.bright*(hard?1.25:.8));
+ const ex=new Float32Array(N);let lp=0;
+ for(let i=0;i<N;i++){lp+=a*((Math.random()*2-1)-lp);ex[i]=lp}
+ const P=Math.max(1,Math.round(T.pos*N));for(let i=N-1;i>=P;i--)ex[i]-=ex[i-P];
+ const y=new Float32Array(len);let pk=0;
+ for(let i=0;i<len;i++){
+  const x=i<N?ex[i]:0,d1=i>=N?y[i-N]:0,d2=i>N?y[i-N-1]:0;
+  y[i]=x+rho*.5*(d1+d2);
+  if(i<sr*.1&&Math.abs(y[i])>pk)pk=Math.abs(y[i]);
+ }
+ const fade=Math.floor(sr*.05);for(let i=0;i<len;i++){y[i]/=pk||1;if(i>len-fade)y[i]*=(len-i)/fade}
+ const b=ac.createBuffer(1,len,sr);b.copyToChannel(y,0);bufCache.set(key,b);return b;
+}
 function initAudio(){
  if(ac)return;
  ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;comp.connect(ac.destination);
  bassBus=ac.createGain();clickBus=ac.createGain();drumBus=ac.createGain();
  [bassBus,clickBus,drumBus].forEach(g=>g.connect(comp));
+ // bass "amp": gentle tube-style saturation, low-end weight, midrange growl, speaker roll-off
+ bassIn=ac.createGain();bassIn.gain.value=1.4;
+ const sh=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}sh.curve=c;sh.oversample='2x';
+ const low=ac.createBiquadFilter();low.type='lowshelf';low.frequency.value=100;low.gain.value=4;
+ const mid=ac.createBiquadFilter();mid.type='peaking';mid.frequency.value=750;mid.Q.value=1;mid.gain.value=3;
+ bassLP=ac.createBiquadFilter();bassLP.type='lowpass';bassLP.Q.value=.7;
+ const out=ac.createGain();out.gain.value=.6;
+ bassIn.connect(sh);sh.connect(low);low.connect(mid);mid.connect(bassLP);bassLP.connect(out);out.connect(bassBus);
  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  setVols();
 }
-function setVols(){if(!ac)return;bassBus.gain.value=S.bassVol*1.1;clickBus.gain.value=S.clickVol*.5;drumBus.gain.value=S.drumVol}
+function setVols(){if(!ac)return;bassBus.gain.value=S.bassVol*1.1;clickBus.gain.value=S.clickVol*.5;drumBus.gain.value=S.drumVol;bassLP.frequency.value=TONES[S.tone].cut}
 function playBass(n,t,dur,vel,ghost){
- if(voice){voice.gain.cancelScheduledValues(t);voice.gain.setTargetAtTime(0,t,.008)}
- const f=440*2**((n-69)/12),o1=ac.createOscillator(),o2=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain(),g2=ac.createGain();
- o1.type='sawtooth';o2.type='sine';o1.frequency.value=f;o2.frequency.value=f;
- lp.type='lowpass';lp.Q.value=3;g2.gain.value=.9;
- o1.connect(lp);lp.connect(g);o2.connect(g2);g2.connect(g);g.connect(bassBus);
- const pk=(ghost?.22:.5)*vel,end=t+(ghost?.05:Math.max(dur,.06));
- lp.frequency.setValueAtTime(ghost?450:350+1700*vel,t);lp.frequency.setTargetAtTime(ghost?180:240,t,ghost?.02:.09);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.005);g.gain.setTargetAtTime(pk*.55,t+.005,.12);g.gain.setTargetAtTime(0,end,.03);
- o1.start(t);o2.start(t);o1.stop(end+.25);o2.stop(end+.25);voice=g;
+ if(voice){voice.gain.cancelScheduledValues(t);voice.gain.setTargetAtTime(0,t,.012)}
+ const buf=bassBuf(n,ghost?'thump':S.tone,vel>.9?1:0),src=ac.createBufferSource(),g=ac.createGain();
+ src.buffer=buf;src.connect(g);g.connect(bassIn);
+ const end=t+(ghost?.05:Math.max(dur,.07));
+ g.gain.setValueAtTime((ghost?.35:.9)*vel,t);g.gain.setTargetAtTime(0,end,ghost?.012:.03);
+ src.start(t);src.stop(Math.min(end+.3,t+buf.duration));voice=g;
 }
 function click(t,acc){
  if(S.clickVol<=0)return;
