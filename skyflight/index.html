@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Skyflight — New Orleans</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+<style>
+  :root { --ink:#fff; --glass:rgba(10,14,24,.55); --accent:#ffb347; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#000; font-family:system-ui,-apple-system,sans-serif; color:var(--ink); touch-action:none; -webkit-user-select:none; user-select:none; }
+  #viewer { position:absolute; inset:0; }
+  .cesium-viewer-bottom { bottom:4px; }
+  .hidden { display:none !important; }
+
+  /* Start screen */
+  #start { position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center;
+           background:radial-gradient(circle at 50% 30%, #23314f, #05070d 70%); }
+  #start h1 { margin:0; font-size:2.4rem; letter-spacing:.04em; }
+  #start p { margin:0; opacity:.8; max-width:28rem; line-height:1.45; }
+  #start input { width:min(26rem, 90vw); padding:12px 14px; border-radius:10px; border:1px solid #445; background:#0d1220; color:#fff; font-size:1rem; }
+  button { font:inherit; color:#fff; border:none; cursor:pointer; }
+  .big { padding:14px 34px; border-radius:999px; background:var(--accent); color:#1a1000; font-weight:700; font-size:1.15rem; }
+  .small { font-size:.8rem; opacity:.6; }
+
+  /* HUD */
+  #hud { position:absolute; top:calc(env(safe-area-inset-top) + 10px); left:10px; right:10px; z-index:10; display:flex; gap:8px; flex-wrap:wrap; pointer-events:none; }
+  #hud > * { pointer-events:auto; }
+  .chip { background:var(--glass); backdrop-filter:blur(6px); padding:8px 12px; border-radius:999px; font-size:.85rem; }
+  #spots { display:flex; gap:6px; overflow-x:auto; }
+  #spots button { background:var(--glass); backdrop-filter:blur(6px); padding:8px 12px; border-radius:999px; font-size:.8rem; white-space:nowrap; }
+
+  #controls { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 34px); z-index:10; display:flex; justify-content:space-between; align-items:flex-end; padding:0 14px; pointer-events:none; }
+  #controls > * { pointer-events:auto; }
+  .pad { width:84px; height:84px; border-radius:50%; background:var(--glass); backdrop-filter:blur(6px); font-weight:700; font-size:.85rem; }
+  .pad.on { background:var(--accent); color:#1a1000; }
+  #mid { display:flex; flex-direction:column; gap:8px; align-items:center; }
+  #mid button { background:var(--glass); backdrop-filter:blur(6px); padding:10px 16px; border-radius:999px; font-size:.85rem; }
+  #land { background:#2f7d5b !important; font-weight:700; }
+
+  /* Street View */
+  #sv { position:absolute; inset:0; z-index:30; background:#000; }
+  #svPano { position:absolute; inset:0; }
+  #takeoff { position:absolute; z-index:31; top:calc(env(safe-area-inset-top) + 12px); right:12px; }
+  #toast { position:absolute; z-index:40; left:50%; top:40%; transform:translateX(-50%); background:var(--glass); backdrop-filter:blur(8px); padding:12px 18px; border-radius:12px; font-size:.95rem; max-width:80vw; text-align:center; transition:opacity .4s; }
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+
+<div id="start">
+  <h1>🦸 Skyflight</h1>
+  <p>Fly over New Orleans. Hold your phone like a steering wheel in portrait. Tilt left or right to turn, tilt the top away to dive, toward you to climb.</p>
+  <input id="keyInput" type="password" placeholder="Google Maps API key" autocomplete="off">
+  <button class="big" id="go">Take off</button>
+  <p class="small">Your key is kept only in this browser. On a computer, use the arrow keys or WASD, with Shift to boost and Space to brake.</p>
+</div>
+
+<div id="hud" class="hidden">
+  <span class="chip" id="readout">—</span>
+  <div id="spots"></div>
+</div>
+
+<div id="controls" class="hidden">
+  <button class="pad" id="brake">HOVER</button>
+  <div id="mid">
+    <button id="land">⬇ Street View</button>
+    <button id="level">Re-center tilt</button>
+  </div>
+  <button class="pad" id="boost">BOOST</button>
+</div>
+
+<div id="sv" class="hidden">
+  <div id="svPano"></div>
+  <button class="big" id="takeoff">⬆ Fly</button>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+"use strict";
+const C = Cesium;
+
+// ---------- Places ----------
+const SPOTS = [
+  { name: "French Quarter", lat: 29.9545, lon: -90.0580, h: 350, heading: 300 },
+  { name: "Superdome",      lat: 29.9440, lon: -90.0700, h: 300, heading: 30 },
+  { name: "Garden District",lat: 29.9240, lon: -90.0800, h: 250, heading: 30 },
+  { name: "City Park",      lat: 29.9900, lon: -90.0950, h: 300, heading: 0 },
+  { name: "Mississippi",    lat: 29.9480, lon: -90.0520, h: 200, heading: 225 },
+];
+
+// ---------- Flight tuning ----------
+const CRUISE = 45, BOOST = 180, HOVER = 4;        // m/s
+const MAX_TURN = C.Math.toRadians(55);              // rad/s at full tilt
+const MAX_PITCH = C.Math.toRadians(60);
+const TILT_RANGE = 28;                              // degrees of tilt for full input
+const DEADZONE = 3;                                 // degrees
+const MIN_CLEARANCE = 12;                           // metres above rooftops/ground
+const MAX_ALT = 3000;
+
+const state = {
+  lon: 0, lat: 0, h: 0, heading: 0, pitch: 0, roll: 0, speed: CRUISE,
+  inTurn: 0, inPitch: 0, boost: false, brake: false, paused: true,
+};
+
+let viewer, apiKey, mapsLoaded = null;
+const $ = id => document.getElementById(id);
+
+function toast(msg, ms = 2500) {
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); t.style.opacity = 1;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.classList.add("hidden"), 400); }, ms);
+}
+
+// ---------- Startup ----------
+const params = new URLSearchParams(location.search);
+$("keyInput").value = params.get("key") || localStorage.getItem("skyflightKey") || "";
+
+$("go").addEventListener("click", async () => {
+  apiKey = $("keyInput").value.trim();
+  if (!apiKey) { toast("Paste your Google Maps API key first."); return; }
+  localStorage.setItem("skyflightKey", apiKey);
+
+  // iOS needs an explicit tap-triggered permission request for motion sensors.
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    try { await DeviceOrientationEvent.requestPermission(); } catch (e) { /* desktop fallback */ }
+  }
+  $("start").classList.add("hidden");
+  $("hud").classList.remove("hidden");
+  $("controls").classList.remove("hidden");
+  try { await initViewer(); } catch (e) {
+    console.error(e);
+    toast("Couldn't load the 3D city. Check that the key has the Map Tiles API enabled.", 6000);
+  }
+});
+
+async function initViewer() {
+  viewer = new C.Viewer("viewer", {
+    globe: false, baseLayer: false, skyAtmosphere: new C.SkyAtmosphere(),
+    animation: false, timeline: false, baseLayerPicker: false, geocoder: false,
+    homeButton: false, sceneModePicker: false, navigationHelpButton: false,
+    fullscreenButton: false, infoBox: false, selectionIndicator: false,
+    requestRenderMode: false,
+  });
+  viewer.scene.screenSpaceCameraController.enableInputs = false; // we fly the camera ourselves
+  viewer.scene.skyBox.show = true;
+  viewer.clock.currentTime = C.JulianDate.fromIso8601("2026-06-21T22:00:00Z"); // late-afternoon sun
+
+  buildSpots();
+  jumpTo(SPOTS[0]);
+  state.paused = false;
+  let last = performance.now();
+  viewer.scene.preUpdate.addEventListener(() => {
+    const now = performance.now();
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (!state.paused) step(dt);
+  });
+
+  const tileset = await C.createGooglePhotorealistic3DTileset(
+    { key: apiKey, onlyUsingWithGoogleGeocoder: true },
+    { maximumScreenSpaceError: 16 }
+  );
+  viewer.scene.primitives.add(tileset);
+  tileset.tileFailed.addEventListener(e => {
+    console.warn(e);
+    toast("Map tiles were refused. Is the Map Tiles API enabled for this key?", 6000);
+  });
+}
+
+function buildSpots() {
+  const box = $("spots");
+  SPOTS.forEach(s => {
+    const b = document.createElement("button");
+    b.textContent = s.name;
+    b.onclick = () => jumpTo(s);
+    box.appendChild(b);
+  });
+}
+
+function jumpTo(s) {
+  state.lon = C.Math.toRadians(s.lon);
+  state.lat = C.Math.toRadians(s.lat);
+  state.h = s.h;
+  state.heading = C.Math.toRadians(s.heading);
+  state.pitch = C.Math.toRadians(-12);
+  state.roll = 0;
+  calibrate();
+}
+
+// ---------- Tilt input ----------
+let rawLR = 0, rawFB = 0, neutralLR = 0, neutralFB = 45, haveMotion = false;
+
+function screenAngle() {
+  return (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+}
+
+window.addEventListener("deviceorientation", e => {
+  if (e.beta == null || e.gamma == null) return;
+  const a = ((screenAngle() % 360) + 360) % 360;
+  let lr, fb;
+  if (a === 90)       { lr =  e.beta;  fb = -e.gamma; }
+  else if (a === 270) { lr = -e.beta;  fb =  e.gamma; }
+  else if (a === 180) { lr = -e.gamma; fb = -e.beta;  }
+  else                { lr =  e.gamma; fb =  e.beta;  }
+  rawLR = lr; rawFB = fb;
+  if (!haveMotion) { haveMotion = true; calibrate(); }
+});
+
+function calibrate() { neutralLR = rawLR; neutralFB = haveMotion ? rawFB : 45; }
+$("level").onclick = () => { calibrate(); toast("Tilt re-centered"); };
+
+function axis(delta) {
+  const s = Math.sign(delta), m = Math.max(0, Math.abs(delta) - DEADZONE);
+  const v = Math.min(1, m / TILT_RANGE);
+  return s * v * v * (3 - 2 * v); // smoothstep: gentle near center, firm at the edges
+}
+
+// ---------- Keyboard fallback ----------
+const keys = {};
+addEventListener("keydown", e => { keys[e.code] = true; });
+addEventListener("keyup",   e => { keys[e.code] = false; });
+
+// ---------- Hold buttons ----------
+function holdButton(id, prop) {
+  const el = $(id);
+  const on  = e => { e.preventDefault(); state[prop] = true;  el.classList.add("on"); };
+  const off = e => { e.preventDefault(); state[prop] = false; el.classList.remove("on"); };
+  el.addEventListener("pointerdown", on);
+  ["pointerup", "pointercancel", "pointerleave"].forEach(t => el.addEventListener(t, off));
+}
+holdButton("boost", "boost");
+holdButton("brake", "brake");
+
+// ---------- Flight loop ----------
+const R = 6378137;
+let frame = 0, groundH = null;
+const scratchCarto = new C.Cartographic();
+
+function step(dt) {
+  // Inputs
+  let turn = 0, climb = 0;
+  if (haveMotion) {
+    turn  = axis(rawLR - neutralLR);
+    climb = axis(rawFB - neutralFB); // top away from you = dive, toward you = climb
+  }
+  if (keys.ArrowLeft || keys.KeyA)  turn = -1;
+  if (keys.ArrowRight || keys.KeyD) turn = 1;
+  if (keys.ArrowUp || keys.KeyW)    climb = 1;
+  if (keys.ArrowDown || keys.KeyS)  climb = -1;
+  const boost = state.boost || keys.ShiftLeft || keys.ShiftRight;
+  const brake = state.brake || keys.Space;
+
+  // Smooth the stick so hand jitter doesn't shake the camera
+  const k = 1 - Math.exp(-dt * 6);
+  state.inTurn  += (turn  - state.inTurn)  * k;
+  state.inPitch += (climb - state.inPitch) * k;
+
+  const targetSpeed = brake ? HOVER : boost ? BOOST : CRUISE;
+  state.speed += (targetSpeed - state.speed) * (1 - Math.exp(-dt * 2));
+
+  state.heading = C.Math.zeroToTwoPi(state.heading + state.inTurn * MAX_TURN * dt);
+  const targetPitch = state.inPitch * MAX_PITCH;
+  state.pitch += (targetPitch - state.pitch) * (1 - Math.exp(-dt * 3));
+  const targetRoll = state.inTurn * C.Math.toRadians(28);
+  state.roll += (targetRoll - state.roll) * (1 - Math.exp(-dt * 4));
+
+  // Move along heading/pitch in local east-north-up
+  const d = state.speed * dt;
+  const horiz = Math.cos(state.pitch) * d;
+  const north = Math.cos(state.heading) * horiz;
+  const east  = Math.sin(state.heading) * horiz;
+  state.lat += north / R;
+  state.lon += east / (R * Math.cos(state.lat));
+  state.h   += Math.sin(state.pitch) * d;
+
+  // Keep above rooftops: sample the rendered city under us every few frames
+  if (++frame % 5 === 0 && viewer.scene.sampleHeightSupported) {
+    scratchCarto.longitude = state.lon; scratchCarto.latitude = state.lat; scratchCarto.height = 0;
+    const g = viewer.scene.sampleHeight(scratchCarto);
+    if (g !== undefined) groundH = g;
+  }
+  const floor = (groundH ?? -25) + MIN_CLEARANCE;
+  if (state.h < floor) { state.h = floor; if (state.pitch < 0) state.pitch *= 0.5; }
+  if (state.h > MAX_ALT) state.h = MAX_ALT;
+
+  viewer.camera.setView({
+    destination: C.Cartesian3.fromRadians(state.lon, state.lat, state.h),
+    orientation: { heading: state.heading, pitch: state.pitch, roll: state.roll },
+  });
+
+  if (frame % 10 === 0) {
+    const agl = groundH == null ? state.h : state.h - groundH;
+    $("readout").textContent =
+      `${Math.round(state.speed * 2.237)} mph · ${Math.round(agl * 3.281)} ft · ${compass(state.heading)}`;
+  }
+}
+
+function compass(rad) {
+  const dirs = ["N","NE","E","SE","S","SW","W","NW"];
+  return dirs[Math.round(C.Math.toDegrees(rad) / 45) % 8];
+}
+
+// ---------- Street View ----------
+function loadMaps() {
+  if (mapsLoaded) return mapsLoaded;
+  mapsLoaded = new Promise((resolve, reject) => {
+    window.__mapsReady = resolve;
+    const s = document.createElement("script");
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&callback=__mapsReady`;
+    s.async = true;
+    s.onerror = () => { mapsLoaded = null; reject(new Error("Maps JS failed to load")); };
+    document.head.appendChild(s);
+  });
+  return mapsLoaded;
+}
+
+$("land").onclick = async () => {
+  if (!viewer) return;
+  state.paused = true;
+  toast("Landing…", 1500);
+  try {
+    await loadMaps();
+    const location = { lat: C.Math.toDegrees(state.lat), lng: C.Math.toDegrees(state.lon) };
+    const svc = new google.maps.StreetViewService();
+    const { data } = await svc.getPanorama({
+      location, radius: 250, preference: google.maps.StreetViewPreference.NEAREST,
+      sources: [google.maps.StreetViewSource.OUTDOOR],
+    });
+    $("sv").classList.remove("hidden");
+    new google.maps.StreetViewPanorama($("svPano"), {
+      pano: data.location.pano,
+      pov: { heading: C.Math.toDegrees(state.heading), pitch: 0 },
+      motionTracking: true, motionTrackingControl: true,
+      addressControl: true, fullscreenControl: false,
+    });
+  } catch (e) {
+    console.warn(e);
+    state.paused = false;
+    toast("No street imagery right below you. Fly over a street and try again (or check the Maps JavaScript API is enabled).", 4500);
+  }
+};
+
+$("takeoff").onclick = () => {
+  $("sv").classList.add("hidden");
+  $("svPano").innerHTML = "";
+  state.h = Math.max(state.h, (groundH ?? 0) + 120);
+  state.pitch = C.Math.toRadians(10);
+  calibrate();
+  state.paused = false;
+};
+</script>
+</body>
+</html>
