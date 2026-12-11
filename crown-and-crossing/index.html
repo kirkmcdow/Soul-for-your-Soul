@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crown &amp; Crossing</title>
+<meta name="claude:search" content="A small real-time strategy game on an illustrated river map with a bridge, a ford and a gold-rich ridge. The player assigns workers to food, wood and gold, builds a barracks, recruits spearmen, archers and cavalry, and commands them against an AI opponent to destroy the red keep. Plays like a compact medieval RTS in the browser, with control groups, attack-move and hold stances.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#131b17;--pan:#1e2922;--pan2:#26332a;--line:#36483b;--ink:#eee8da;--mute:#a8b3a4;--blue:#2f6fe0;--red:#d2412f;--gold:#e9c24a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 16px 12px;max-width:1520px;margin:auto}
+h1{font:700 34px/1.05 Cinzel,Georgia,serif;margin:0}
+h1 small{display:block;font:500 15px/1.3 'Alegreya Sans',sans-serif;color:var(--mute);margin-top:4px}
+#status{flex:1;color:var(--mute);font-size:16px;min-width:140px}
+#status b{color:var(--ink)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 13px;cursor:pointer}
+select{font-size:16px;font-weight:500}
+button:hover:not(:disabled){background:#33443a}
+button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.primary{background:var(--blue);border-color:#6d9df5;color:#fff}
+button.primary:hover:not(:disabled){background:#3c7cf0}
+button.on{background:#203f73;border-color:#6d9df5}
+kbd{font:600 12px/1 system-ui,sans-serif;border:1px solid #56695b;border-radius:4px;padding:2px 5px;color:var(--mute);margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;padding:0 16px 22px;max-width:1520px;margin:auto}
+.stage{position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--line);align-self:start;background:#7da453}
+canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(14,21,17,.88);border:1px solid var(--line);padding:8px 14px;border-radius:8px;font-size:15px;width:max-content;max-width:92%;text-align:center;pointer-events:none}
+#banner.alert{border-color:var(--red);color:#ffd9d2}
+#banner[hidden],#end[hidden]{display:none}
+#end{position:absolute;inset:0;display:grid;place-items:center;background:rgba(9,13,11,.7)}
+#end>div{background:var(--pan);border:1px solid var(--line);padding:24px 28px;border-radius:12px;text-align:center;max-width:380px;margin:12px}
+#end h2{font:700 44px/1.05 Cinzel,Georgia,serif;margin:0 0 8px}
+#end p{color:var(--mute);margin:0 0 16px}
+aside{display:grid;gap:12px;align-content:start}
+section{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px}
+h3{margin:0 0 8px;font:700 16px/1.2 Cinzel,Georgia,serif;display:flex;justify-content:space-between;gap:8px}
+h3 span{font:500 14px 'Alegreya Sans',sans-serif;color:var(--mute)}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.res div{background:var(--pan2);border-radius:8px;padding:6px 8px}
+.res b{display:block;font-size:22px;line-height:1.1}
+.res small{color:var(--mute);font-size:13px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.wk{display:grid;grid-template-columns:1fr 44px 34px 44px;align-items:center;gap:6px;margin-bottom:6px}
+.wk button{padding:0;font-size:20px}
+.wk output{text-align:center;font-weight:700;font-size:18px}
+.wk small{color:var(--mute);display:block;font-size:13px}
+.full{width:100%;margin-top:6px}
+.note{color:var(--mute);font-size:14px;margin:0 0 8px}
+.bar{height:6px;background:#0f1512;border-radius:3px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+.rec{display:grid;gap:6px}
+.rec button{display:grid;grid-template-columns:1fr auto;text-align:left;font-weight:500;gap:0 8px;padding:7px 10px}
+.rec b{font-size:16px}
+.rec .c{color:var(--mute);font-size:13px}
+.rec em{font-style:normal;color:#f3d77a;font-size:13px;grid-column:1}
+.rec .q{grid-row:1/4;grid-column:2;align-self:center;text-align:right;font-size:13px;color:var(--mute)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.grp{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px;margin-top:6px}
+.grp button{font-size:14px;padding:6px 8px}
+details{margin-top:10px;font-size:14px;color:var(--mute)}
+summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:32px}
+details ul{padding-left:18px;margin:6px 0}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}aside{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Crown &amp; Crossing<small>Alder River · first private playtest</small></h1>
+  <div id="status">Setup</div>
+  <div class="btns">
+    <select id="diff" aria-label="Difficulty"><option value="0.7">Easy</option><option value="0.9" selected>Normal</option><option value="1.15">Hard</option></select>
+    <button id="speed" data-act="speed" title="Game speed">1×</button>
+    <button id="pause" data-act="pause" hidden>Pause</button>
+    <button id="startBtn" class="primary" data-act="start">Start battle <kbd>Space</kbd></button>
+    <button data-act="restart">Restart</button>
+  </div>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="cv" aria-label="Battle map of Alder River"></canvas>
+    <div id="banner">Setup: place your barracks and give your first orders. The clock starts at <b>Start battle</b>.</div>
+    <div id="end" hidden><div><h2 id="endT">Victory</h2><p id="endP"></p><button class="primary" data-act="restart">Play again</button></div></div>
+  </div>
+  <aside id="panel">
+    <section><h3>Treasury <span id="ridgeTxt"></span></h3><div class="res" id="res"></div></section>
+    <section><h3>Workers <span id="wtot"></span></h3><div id="wk"></div><button class="full" data-act="hire" id="hire">Train worker · 50 food</button></section>
+    <section><h3>Barracks <span id="bstat"></span></h3>
+      <button class="full" data-act="build" id="build">Place barracks · 120 wood <kbd>B</kbd></button>
+      <div class="bar"><i id="qbar"></i></div>
+      <div class="rec" id="rec"></div>
+      <button class="full" data-act="rally" id="rally">Set rally point <kbd>R</kbd></button>
+    </section>
+    <section><h3>Command <span id="selTxt"></span></h3>
+      <div class="g3"><button data-act="st-move" id="st-move" title="Move without stopping to fight">Move</button><button data-act="st-amove" id="st-amove" title="Fight anything met on the way">Attack <kbd>A</kbd></button><button data-act="st-hold" id="st-hold" title="Stand ground: never chase">Hold <kbd>H</kbd></button></div>
+      <div class="g2" style="margin-top:6px"><button data-act="army">Army <kbd>F</kbd></button><button data-act="clear">Deselect <kbd>Esc</kbd></button></div>
+      <div id="groups"></div>
+      <details><summary>How to command</summary><ul>
+        <li>Drag to box-select. Tap a soldier to select it; double-tap to select all of that type.</li>
+        <li>With soldiers selected, tap ground to send them there, or tap an enemy to attack it. Right-click works too.</li>
+        <li>The stance buttons set how the next order behaves; <b>Hold</b> also plants selected soldiers where they stand.</li>
+        <li>Spearmen break cavalry, cavalry ride down archers, archers shoot spearmen. Archers on the ridge reach further.</li>
+        <li>The ford is slow going. Hold the ridge for +2.5 gold a second.</li>
+        <li>Groups: <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>3</kbd> saves, <kbd>1</kbd>–<kbd>3</kbd> recalls.</li>
+      </ul></details>
+    </section>
+  </aside>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const W=1600,H=900,TOP=250,RW=34,BY=470,FY=790;
+const rx=y=>800+38*Math.sin(y/150);
+const inWater=(x,y)=>y>TOP&&Math.abs(x-rx(y))<RW;
+const onBridge=(x,y)=>Math.abs(y-BY)<30&&Math.abs(x-rx(y))<RW+8;
+const onFord=(x,y)=>Math.abs(y-FY)<34&&inWater(x,y);
+const blocked=(x,y)=>x<10||y<10||x>W-10||y>H-10||(inWater(x,y)&&!onBridge(x,y)&&!onFord(x,y));
+const side=(x,y)=>y<=TOP?0:(x<rx(y)?-1:1);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const onRidge=(x,y)=>((x-800)/320)**2+((y-115)/120)**2<1;
+const TC=['#2f6fe0','#d2412f'],TN=['Blue','Red'];
+const RATE={food:1.4,wood:1.2,gold:.8},RC={food:'#e3c15a',wood:'#9b6a3c',gold:'#f2d046'};
+const T={
+ spear:{name:'Spearman',hp:120,dmg:11,rng:16,cd:1,spd:44,aggro:120,cost:{food:50,wood:20},time:4,bonus:{cav:2.6},bld:1.2,beats:'Breaks cavalry',key:'Q'},
+ archer:{name:'Archer',hp:65,dmg:9,rng:135,cd:1.4,spd:46,aggro:170,cost:{wood:40,gold:25},time:5,bonus:{spear:1.7},bld:.4,beats:'Shoots spearmen',key:'W'},
+ cav:{name:'Cavalry',hp:140,dmg:15,rng:18,cd:1.1,spd:80,aggro:150,cost:{food:60,gold:50},time:6,bonus:{archer:2.4},bld:.8,beats:'Rides down archers',key:'E'}};
+const segClear=(a,b)=>{const n=Math.ceil(dist(a,b)/8);for(let i=1;i<=n;i++){const t=i/n;if(blocked(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false}return true};
+function crossPts(n,sa,sb){const y=n==='bridge'?BY:n==='ford'?FY:TOP-34,X=rx(Math.max(y,TOP+1)),d=n==='ridge'?86:64;return[{x:X+sa*d,y},{x:X+sb*d,y}]}
+function route(a,b,force){const B={x:b.x,y:b.y};if(segClear(a,B))return[B];const sa=side(a.x,a.y),sb=side(B.x,B.y);
+ if(sa===sb)return[B];
+ if(sa===0)return[{x:rx(TOP+1)+sb*86,y:TOP-30},B];
+ if(sb===0)return[{x:rx(TOP+1)+sa*86,y:TOP-30},B];
+ let best,bl=1e9;for(const n of force?[force]:['bridge','ford','ridge']){const p=crossPts(n,sa,sb),l=dist(a,p[0])+dist(p[0],p[1])+dist(p[1],B)+(n==='ford'?70:0);if(l<bl){bl=l;best=p}}
+ return[...best,B]}
+
+let uid=0,G,speed=1;
+function mkU(team,type,x,y){return{id:++uid,team,type,x,y,hp:T[type].hp,max:T[type].hp,mode:'idle',path:[],cpath:[],tgt:null,anchor:{x,y},cd:Math.random()*.5,rp:0,rt:0,face:team?-1:1,r:type==='cav'?12:9,lunge:0,hold:false,stuck:0}}
+function mkB(team,kind,x,y){const k=kind==='keep';return{id:++uid,team,kind,x,y,r:k?42:30,hp:k?1600:700,max:k?1600:700,q:[],qt:0,built:k?1:0,cd:0,rally:{x:x+(team?-70:70),y}}}
+function newGame(){
+ G={t:0,phase:'setup',paused:false,units:[],blds:[],arrows:[],fx:[],res:[{food:160,wood:170,gold:70},{food:160,wood:170,gold:70}],
+  work:[{food:2,wood:2,gold:1,idle:0},{food:2,wood:2,gold:1,idle:0}],ridge:0,ridgeOwner:-1,sel:new Set(),groups:[[],[],[]],stance:'move',
+  placing:false,rallying:false,ai:{t:0,wave:0,next:110,squad:new Set(),warned:0},over:null,kills:[0,0],msg:'',msgT:0,alert:false,hover:null,keepHitT:-9,diff:+$('diff').value};
+ G.blds.push(mkB(0,'keep',150,BY),mkB(1,'keep',1450,BY));
+ for(const t of[0,1]){const s=t?-1:1,x=t?1360:240;
+  [-32,0,32].forEach(o=>G.units.push(mkU(t,'spear',x,BY+o)));
+  [-16,16].forEach(o=>G.units.push(mkU(t,'archer',x-28*s,BY+o)))}
+ $('end').hidden=true;showBanner('Setup: place your barracks and give your first orders. The clock starts at <b>Start battle</b>.');
+}
+const getB=(t,k)=>G.blds.find(b=>b.team===t&&b.kind===k);
+const afford=(t,c)=>Object.keys(c).every(k=>G.res[t][k]>=c[k]);
+const pay=(t,c)=>{for(const k in c)G.res[t][k]-=c[k]};
+const costTxt=c=>Object.entries(c).map(([k,v])=>v+' '+k).join(' · ');
+function say(m,alert){G.msg=m;G.msgT=3;G.alert=!!alert}
+function showBanner(h,alert){const b=$('banner');b.innerHTML=h;b.hidden=false;b.classList.toggle('alert',!!alert)}
+
+function train(t,k){const b=getB(t,'barracks');
+ if(!b){if(!t)say('Place a barracks first.');return false}
+ if(b.q.length>=5){if(!t)say('Barracks queue is full.');return false}
+ if(!afford(t,T[k].cost)){if(!t)say('Not enough for a '+T[k].name.toLowerCase()+': '+costTxt(T[k].cost)+'.');return false}
+ pay(t,T[k].cost);b.q.push(k);return true}
+function hire(t){const k=getB(t,'keep'),w=G.work[t],tot=w.food+w.wood+w.gold+w.idle;
+ if(!k||tot+k.q.length>=16){if(!t)say('Your keep can house 16 workers.');return false}
+ if(G.res[t].food<50){if(!t)say('A worker costs 50 food.');return false}
+ if(k.q.length>=3)return false;G.res[t].food-=50;k.q.push('worker');return true}
+function addWorker(t){const w=G.work[t],wt=t?{food:.4,wood:.32,gold:.28}:{food:1,wood:1,gold:1};
+ let best='food';for(const k of['food','wood','gold'])if(w[k]/wt[k]<w[best]/wt[best])best=k;w[best]++;if(!t)say('New worker gathering '+best+'.')}
+function spawn(b,k){const s=b.team?-1:1,u=mkU(b.team,k,b.x+s*(b.r+12),b.y+(Math.random()-.5)*20);
+ const d={x:b.rally.x+(Math.random()-.5)*30,y:b.rally.y+(Math.random()-.5)*30};u.path=route(u,d);u.mode='move';u.anchor=d;G.units.push(u)}
+function validB(p){return side(p.x,p.y)===-1&&p.x<rx(Math.max(p.y,TOP))-100&&p.x>50&&p.y>50&&p.y<H-50&&dist(p,getB(0,'keep')||{x:-999,y:0})>100&&!onRidge(p.x,p.y)}
+
+function nearestEnemy(u,range){let best=null,bd=range;
+ for(const e of G.units)if(e.team!==u.team){const d=dist(u,e);if(d<bd){bd=d;best=e}}
+ for(const b of G.blds)if(b.team!==u.team){const d=dist(u,b)-b.r;if(d<bd){bd=d;best=b}}
+ return best}
+function hit(a,t){const tp=T[a.type],rid=a.type==='archer'&&onRidge(a.x,a.y);
+ const m=t.kind?tp.bld:(tp.bonus[t.type]||1);t.hp-=tp.dmg*m*(rid?1.2:1)*(a.team&&G.diff>1?1.1:1);
+ a.lunge=1;if(a.type==='archer')G.arrows.push({x:a.x,y:a.y-6,tx:t.x,ty:t.y-6,t:0});else G.fx.push({k:'hit',x:t.x,y:t.y-4,t:0});
+ if(t.kind==='keep'&&t.team===0)G.keepHitT=G.t}
+function step(u,p,dt){if(!p||!p.length)return;const w=p[0],dx=w.x-u.x,dy=w.y-u.y,l=Math.hypot(dx,dy);
+ const sp=T[u.type].spd*(onFord(u.x,u.y)?.45:1)*dt;
+ if(Math.abs(dx)>1)u.face=dx<0?-1:1;
+ if(l<=Math.max(sp,3)){if(!blocked(w.x,w.y)){u.x=w.x;u.y=w.y}p.shift();u.stuck=0;return}
+ const nx=u.x+dx/l*sp,ny=u.y+dy/l*sp;
+ if(!blocked(nx,ny)){u.x=nx;u.y=ny;u.stuck=0}else if(!blocked(nx,u.y))u.x=nx;else if(!blocked(u.x,ny))u.y=ny;else if((u.stuck+=dt)>1){p.shift();u.stuck=0}}
+function upUnit(u,dt){const tp=T[u.type];u.cd-=dt;u.lunge=Math.max(0,u.lunge-dt*5);
+ if(u.tgt&&u.tgt.hp<=0)u.tgt=null;
+ if(u.mode==='attack'&&!u.tgt){u.mode='idle';u.anchor={x:u.x,y:u.y}}
+ if(u.mode==='idle'||u.mode==='amove'){if((u.rt-=dt)<0){u.rt=.4;
+   const rng=u.hold?tp.rng+(u.type==='archer'&&onRidge(u.x,u.y)?30:0)+8:tp.aggro+(u.mode==='amove'?40:0);
+   const e=nearestEnemy(u,rng);
+   if(e&&(u.mode==='amove'||u.hold||e.kind||dist(e,u.anchor)<260))u.tgt=e;else if(!e)u.tgt=null}}
+ if(u.tgt){const t=u.tgt,r=tp.rng+(t.r||7)+(u.type==='archer'&&onRidge(u.x,u.y)?30:0),d=dist(u,t);
+  if(d<=r){u.face=t.x<u.x?-1:1;if(u.cd<=0){u.cd=tp.cd;hit(u,t)}return}
+  if(u.hold&&u.mode!=='attack'){u.tgt=null;return}
+  if(u.mode==='idle'&&!t.kind&&dist(u,u.anchor)>300){u.tgt=null}
+  else{if((u.rp-=dt)<0){u.rp=.4;u.cpath=route(u,t)}step(u,u.cpath,dt);return}}
+ if(u.mode==='move'||u.mode==='amove'){step(u,u.path,dt);if(!u.path.length){u.mode='idle';u.anchor={x:u.x,y:u.y}}return}
+ if(!u.hold&&dist(u,u.anchor)>10){if((u.rp-=dt)<0){u.rp=.6;u.cpath=route(u,u.anchor)}step(u,u.cpath,dt)}}
+
+function update(dt){G.t+=dt;
+ for(const t of[0,1]){const w=G.work[t],r=G.res[t];for(const k in RATE)r[k]+=w[k]*RATE[k]*dt*(t?G.diff:1);if(G.ridgeOwner===t)r.gold+=2.5*dt}
+ const c=[0,0];for(const u of G.units)if(onRidge(u.x,u.y))c[u.team]++;
+ if(c[0]&&!c[1])G.ridge=Math.min(1,G.ridge+dt/6);if(c[1]&&!c[0])G.ridge=Math.max(-1,G.ridge-dt/6);
+ const prev=G.ridgeOwner;
+ if(G.ridge>=1)G.ridgeOwner=0;else if(G.ridge<=-1)G.ridgeOwner=1;else if(G.ridgeOwner===0&&G.ridge<=0||G.ridgeOwner===1&&G.ridge>=0)G.ridgeOwner=-1;
+ if(prev!==G.ridgeOwner)say(G.ridgeOwner===0?'You hold the ridge: +2.5 gold a second.':G.ridgeOwner===1?'Red has taken the ridge.':'The ridge is lost.',G.ridgeOwner===1);
+ for(const b of G.blds){
+  if(b.built<1){b.built=Math.min(1,b.built+dt/6);if(b.built===1&&!b.team)say('Barracks ready. Recruit with Q, W, E.');continue}
+  if(b.kind==='keep'){b.cd-=dt;if(b.cd<=0){let e=null,bd=200;for(const u of G.units)if(u.team!==b.team){const d=dist(u,b);if(d<bd){bd=d;e=u}}
+   if(e){b.cd=1.3;e.hp-=10;G.arrows.push({x:b.x,y:b.y-40,tx:e.x,ty:e.y-6,t:0})}}}
+  if(b.q.length){b.qt+=dt;const k=b.q[0],tm=k==='worker'?3:T[k].time;if(b.qt>=tm){b.qt=0;b.q.shift();k==='worker'?addWorker(b.team):spawn(b,k)}}}
+ for(const u of G.units)upUnit(u,dt);
+ const us=G.units;for(let i=0;i<us.length;i++)for(let j=i+1;j<us.length;j++){const a=us[i],b=us[j],dx=b.x-a.x,dy=b.y-a.y,m=(a.r+b.r)*.85,d2=dx*dx+dy*dy;
+  if(d2<m*m&&d2>.01){const d=Math.sqrt(d2),o=(m-d)/2,ox=dx/d*o,oy=dy/d*o;
+   if(!a.hold&&!blocked(a.x-ox,a.y-oy)){a.x-=ox;a.y-=oy}if(!b.hold&&!blocked(b.x+ox,b.y+oy)){b.x+=ox;b.y+=oy}}}
+ for(const a of G.arrows)a.t+=dt;G.arrows=G.arrows.filter(a=>a.t<.3);
+ G.units=G.units.filter(u=>{if(u.hp>0)return true;G.kills[1-u.team]++;G.fx.push({k:'die',x:u.x,y:u.y,t:0,c:TC[u.team]});G.sel.delete(u);G.ai.squad.delete(u);return false});
+ G.blds=G.blds.filter(b=>{if(b.hp>0)return true;G.fx.push({k:'boom',x:b.x,y:b.y,t:0});
+  if(b.kind==='keep')G.over=b.team?'win':'lose';else say(b.team?'Red barracks destroyed!':'Your barracks has fallen.',!b.team);return false});
+ if(G.t-G.keepHitT<.1&&G.msgT<=0)say('Your keep is under attack!',true);
+ ai(dt);if(G.msgT>0)G.msgT-=dt}
+
+function ai(dt){const A=G.ai;if((A.t-=dt)>0)return;A.t=.5;const r=G.res[1],w=G.work[1];
+ const keep=getB(1,'keep');if(!keep)return;let bk=getB(1,'barracks');
+ if(!bk&&r.wood>=120){r.wood-=120;bk=mkB(1,'barracks',1265,600);bk.rally={x:1215,y:BY};G.blds.push(bk)}
+ if(G.t>4&&w.food+w.wood+w.gold+w.idle+keep.q.length<(G.diff>1?15:12)&&r.food>=(bk?90:50)&&!keep.q.length){r.food-=50;keep.q.push('worker')}
+ if(bk&&bk.q.length<2){const pc={spear:0,archer:0,cav:0};for(const u of G.units)if(!u.team)pc[u.type]++;
+  const wt={spear:1+pc.cav*1.5,archer:1+pc.spear*1.2,cav:1+pc.archer*1.5};let s=Math.random()*(wt.spear+wt.archer+wt.cav),k='spear';
+  for(const t in wt){if((s-=wt[t])<0){k=t;break}}train(1,k)}
+ const mine=G.units.filter(u=>u.team===1);
+ const intr=G.units.filter(u=>!u.team&&(dist(u,keep)<420||(bk&&dist(u,bk)<300)));
+ if(intr.length){for(const u of mine)if(u.mode==='idle'&&!A.squad.has(u)){u.path=route(u,intr[0]);u.mode='amove'}return}
+ if(G.t>35&&A.squad.size<2){const idle=mine.filter(u=>u.mode==='idle'&&!A.squad.has(u)&&dist(u,keep)<500);
+  if(idle.length>=4)for(const u of idle.slice(0,2-A.squad.size)){A.squad.add(u);const d={x:800+(Math.random()-.5)*80,y:130+Math.random()*30};u.path=route(u,d);u.mode='amove'}}
+ const army=mine.filter(u=>u.mode==='idle'&&!A.squad.has(u)),need=Math.min(5+A.wave*2,16);
+ if(G.t>A.next-12&&A.warned<=A.wave&&army.length>=need-1){A.warned=A.wave+1;say('Scouts report Red massing at its rally point.',true)}
+ if(army.length>=need&&G.t>A.next){const roll=Math.random(),cr=roll<.45?'bridge':roll<.8?'ford':'ridge',tk=getB(0,'keep');if(!tk)return;
+  for(const u of army){u.path=route(u,tk,cr);u.mode='amove'}A.wave++;A.next=G.t+30;
+  say('Red army of '+army.length+' is marching on the '+cr+'!',true)}}
+
+function order(p,tgt){const us=[...G.sel];if(!us.length)return;
+ if(tgt){for(const u of us){u.mode='attack';u.tgt=tgt;u.path=[];u.cpath=[];u.rp=0;u.hold=false}G.fx.push({k:'mark',x:tgt.x,y:tgt.y,t:0,c:'#ff6b57'});return}
+ const n=us.length,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),sp=20;
+ us.sort((a,b)=>(a.type==='archer')-(b.type==='archer'));
+ us.forEach((u,i)=>{let d={x:p.x+(i%cols-(cols-1)/2)*sp,y:p.y+(Math.floor(i/cols)-(rows-1)/2)*sp};if(blocked(d.x,d.y))d={x:p.x,y:p.y};
+  u.path=route(u,d);u.mode=G.stance==='amove'?'amove':'move';u.hold=G.stance==='hold';u.tgt=null;u.cpath=[];u.anchor={x:d.x,y:d.y}});
+ G.fx.push({k:'mark',x:p.x,y:p.y,t:0,c:G.stance==='amove'?'#ff9a57':'#fff'})}
+function setStance(s){G.stance=s;if(s==='hold')for(const u of G.sel)if(u.mode==='idle'){u.hold=true;u.anchor={x:u.x,y:u.y}}
+ if(s!=='hold')for(const u of G.sel)if(u.mode==='idle')u.hold=false}
+
+/* ---------- terrain ---------- */
+const S=1.5,terr=document.createElement('canvas');
+function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-a[0]-t*dx,p.y-a[1]-t*dy)}
+function makeTerrain(){terr.width=W*S;terr.height=H*S;const g=terr.getContext('2d');g.scale(S,S);let s=11;const R=()=>(s=s*16807%2147483647)/2147483647;
+ g.fillStyle='#7aa252';g.fillRect(0,0,W,H);
+ const gc=['#86ad5a','#6f9748','#8fb563','#739b4b','#93b866'];
+ for(let i=0;i<1100;i++){g.globalAlpha=.3;g.fillStyle=gc[i%5];g.beginPath();g.arc(R()*W,R()*H,6+R()*36,0,7);g.fill()}g.globalAlpha=1;
+ const fields=[[34,610,200,170],[34,140,180,150],[1366,610,200,170],[1386,140,180,150]];
+ for(const[x,y,w,h]of fields){for(let i=0;i<h;i+=10){g.fillStyle=i%20?'#cdb454':'#dcc566';g.fillRect(x,y+i,w,10)}g.strokeStyle='#8a7a3a';g.lineWidth=2;g.strokeRect(x,y,w,h)}
+ const XB=rx(BY),XF=rx(FY),XT=rx(TOP+1);
+ const roads=[[[150,BY],[XB-40,BY]],[[XB+40,BY],[1450,BY]],[[180,BY+30],[XF-60,FY]],[[XF+60,FY],[1420,BY+30]],[[175,BY-30],[XT-90,TOP-30]],[[XT-90,TOP-30],[XT+90,TOP-30]],[[XT+90,TOP-30],[1425,BY-30]]];
+ // ridge
+ [[330,124,'#9d8655'],[275,102,'#ad9563'],[210,78,'#bba26f'],[140,52,'#c7af7c'],[70,27,'#d2bb88']].forEach(([a,b,c])=>{g.fillStyle=c;g.beginPath();g.ellipse(800,115,a,b,0,0,7);g.fill();g.strokeStyle='rgba(98,78,40,.5)';g.lineWidth=1.5;g.stroke()});
+ for(let i=0;i<34;i++){const a=R()*7,rr=Math.sqrt(R());const x=800+Math.cos(a)*rr*270,y=115+Math.sin(a)*rr*95;g.fillStyle='#f0c93f';g.strokeStyle='#8a6b1c';g.lineWidth=1;g.beginPath();g.moveTo(x,y-4);g.lineTo(x+4,y);g.lineTo(x,y+4);g.lineTo(x-4,y);g.closePath();g.fill();g.stroke()}
+ for(let i=0;i<22;i++){const a=R()*7,rr=.5+R()*.5;g.fillStyle='#8f8a80';g.beginPath();g.ellipse(800+Math.cos(a)*rr*300,115+Math.sin(a)*rr*108,4+R()*6,3+R()*4,0,0,7);g.fill()}
+ for(const[a,b]of roads){g.lineCap='round';g.strokeStyle='#ae8d5a';g.lineWidth=22;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();g.strokeStyle='#cdae78';g.lineWidth=14;g.stroke()}
+ // river
+ const rv=w=>{g.beginPath();for(let y=TOP;y<=H+6;y+=6)y===TOP?g.moveTo(rx(y),y):g.lineTo(rx(y),y);g.lineWidth=w;g.stroke()};
+ g.lineCap='butt';g.strokeStyle='#b9a77a';rv(RW*2+14);g.strokeStyle='#2f7aa3';rv(RW*2);g.strokeStyle='#3f93bd';rv(RW*1.1);
+ for(let i=0;i<9;i++){g.fillStyle='#86827a';g.beginPath();g.ellipse(rx(TOP)+(i-4)*10,TOP-2+R()*5,6,4,0,0,7);g.fill()}
+ g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1.5;for(let i=0;i<70;i++){const y=TOP+20+R()*(H-TOP),x=rx(y)+(R()-.5)*RW*1.3;g.beginPath();g.arc(x,y,5,3.6,5.8);g.stroke()}
+ // ford
+ g.fillStyle='rgba(160,214,228,.75)';g.beginPath();for(let y=FY-34;y<=FY+34;y+=4)g.lineTo(rx(y)-RW,y);for(let y=FY+34;y>=FY-34;y-=4)g.lineTo(rx(y)+RW,y);g.fill();
+ for(let i=0;i<26;i++){const y=FY-28+R()*56;g.fillStyle=R()<.5?'#9a958b':'#b3ada2';g.beginPath();g.ellipse(rx(y)+(R()-.5)*RW*1.8,y,5+R()*4,3+R()*2,0,0,7);g.fill()}
+ // bridge
+ const x0=XB-RW-16,bw=RW*2+32;g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0+3,BY-26,bw,58);g.fillStyle='#8b5a33';g.fillRect(x0,BY-29,bw,58);
+ g.strokeStyle='#6a4325';g.lineWidth=1.5;for(let x=x0+6;x<x0+bw;x+=7){g.beginPath();g.moveTo(x,BY-29);g.lineTo(x,BY+29);g.stroke()}
+ g.fillStyle='#4e301a';g.fillRect(x0,BY-32,bw,5);g.fillRect(x0,BY+27,bw,5);for(let x=x0;x<=x0+bw;x+=bw/4){g.fillRect(x-3,BY-35,6,10);g.fillRect(x-3,BY+25,6,10)}
+ // trees
+ const keepP=[{x:150,y:BY},{x:1450,y:BY}];let n=0;
+ for(let i=0;i<4000&&n<170;i++){const p={x:R()*W,y:R()*H};
+  if(p.y>TOP-60&&Math.abs(p.x-rx(Math.max(p.y,TOP)))<RW+46)continue;if(roads.some(([a,b])=>segD(p,a,b)<36))continue;
+  if(((p.x-800)/350)**2+((p.y-115)/140)**2<1)continue;if(keepP.some(k=>dist(p,k)<130))continue;
+  if(fields.some(([x,y,w,h])=>p.x>x-14&&p.x<x+w+14&&p.y>y-14&&p.y<y+h+14))continue;
+  if(Math.abs(p.y-BY)<90&&p.x>300&&p.x<1300&&R()<.85)continue;n++;
+  for(let k=0;k<3;k++){const x=p.x+(R()-.5)*22,y=p.y+(R()-.5)*16,r=8+R()*6;g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(x+3,y+5,r,r*.6,0,0,7);g.fill();
+   g.fillStyle=k%2?'#2f5a2e':'#3a6a34';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='rgba(160,200,110,.35)';g.beginPath();g.arc(x-r*.3,y-r*.35,r*.45,0,7);g.fill()}}
+ // labels
+ g.font='italic 600 20px "Alegreya Sans",sans-serif';g.textAlign='center';g.fillStyle='rgba(20,40,52,.7)';
+ g.save();g.translate(rx(640)+2,640);g.rotate(Math.PI/2);g.fillText('Alder River',0,7);g.restore();
+ g.font='700 15px "Alegreya Sans",sans-serif';g.fillStyle='rgba(30,26,16,.75)';
+ g.fillText('Bridge',XB,BY-44);g.fillText('Ford · slow',XF,FY+54);g.fillText('Ridge · +2.5 gold/s · archers reach further',800,40);
+}
+
+/* ---------- drawing ---------- */
+const el=(x,y,a,b)=>{ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,7)};
+function drawKeep(b){const{x,y}=b,c=TC[b.team];
+ ctx.fillStyle='rgba(0,0,0,.28)';el(x+6,y+30,46,12);ctx.fill();
+ ctx.fillStyle='#a8a296';ctx.fillRect(x-32,y-26,64,52);ctx.strokeStyle='#3c3a35';ctx.lineWidth=2;ctx.strokeRect(x-32,y-26,64,52);
+ for(let i=0;i<5;i++){ctx.fillStyle='#a8a296';ctx.fillRect(x-30+i*13,y-33,8,8);ctx.strokeRect(x-30+i*13,y-33,8,8)}
+ for(const s of[-1,1]){ctx.fillStyle='#928c80';ctx.fillRect(x+s*38-11,y-44,22,72);ctx.strokeRect(x+s*38-11,y-44,22,72);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x+s*38-14,y-44);ctx.lineTo(x+s*38,y-62);ctx.lineTo(x+s*38+14,y-44);ctx.closePath();ctx.fill();ctx.stroke()}
+ ctx.fillStyle='#3a2c20';ctx.beginPath();ctx.moveTo(x-9,y+26);ctx.lineTo(x-9,y+8);ctx.arc(x,y+8,9,Math.PI,0);ctx.lineTo(x+9,y+26);ctx.fill();
+ ctx.strokeStyle='#3a2c20';ctx.beginPath();ctx.moveTo(x,y-33);ctx.lineTo(x,y-70);ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-70);ctx.lineTo(x+(b.team?-24:24),y-63);ctx.lineTo(x,y-56);ctx.fill();
+ hpBar(b,70,y-80)}
+function drawBarracks(b){const{x,y}=b,c=TC[b.team];ctx.save();if(b.built<1)ctx.globalAlpha=.55;
+ ctx.fillStyle='rgba(0,0,0,.28)';el(x+5,y+18,36,9);ctx.fill();
+ ctx.fillStyle='#b88d5c';ctx.fillRect(x-28,y-10,56,28);ctx.strokeStyle='#3c2a18';ctx.lineWidth=2;ctx.strokeRect(x-28,y-10,56,28);
+ ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-34,y-8);ctx.lineTo(x-20,y-30);ctx.lineTo(x+20,y-30);ctx.lineTo(x+34,y-8);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#3a2a1a';ctx.fillRect(x-7,y+2,14,16);ctx.strokeStyle='#d8d2c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-18,y+4);ctx.lineTo(x-12,y-4);ctx.moveTo(x+12,y+4);ctx.lineTo(x+18,y-4);ctx.stroke();
+ ctx.restore();
+ if(b.built<1){ctx.strokeStyle='#5b3d1f';ctx.lineWidth=2;for(let i=-24;i<=24;i+=12){ctx.beginPath();ctx.moveTo(x+i,y+18);ctx.lineTo(x+i,y-34);ctx.stroke()}
+  ctx.fillStyle='#111';ctx.fillRect(x-24,y+24,48,5);ctx.fillStyle='#e9c24a';ctx.fillRect(x-24,y+24,48*b.built,5)}
+ else hpBar(b,50,y-40);
+ if(!b.team&&G.sel.size===0&&b.built>=1){ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(b.rally.x,b.rally.y);ctx.stroke();ctx.setLineDash([]);flag(b.rally.x,b.rally.y,TC[0],.8)}}
+function flag(x,y,c,s=1){ctx.strokeStyle='#2b2016';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-22*s);ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-22*s);ctx.lineTo(x+14*s,y-17*s);ctx.lineTo(x,y-12*s);ctx.fill()}
+function hpBar(o,w,y){if(o.hp>=o.max)return;const f=Math.max(0,o.hp/o.max);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(o.x-w/2-1,y-1,w+2,6);ctx.fillStyle=f>.5?'#6cd36c':f>.25?'#e9c24a':'#e2553f';ctx.fillRect(o.x-w/2,y,w*f,4)}
+function drawUnit(u){ctx.save();ctx.translate(u.x,u.y);ctx.scale(1.3,1.3);ctx.translate(-u.x,-u.y);const c=TC[u.team],f=u.face,x=u.x+f*u.lunge*4,y=u.y;
+ ctx.fillStyle='rgba(0,0,0,.25)';el(u.x,y+7,u.r+1,3.5);ctx.fill();
+ if(G.sel.has(u)){ctx.strokeStyle='#fff';ctx.lineWidth=1.8;el(u.x,y+6,u.r+5,5.5);ctx.stroke()}
+ if(u.hold){ctx.fillStyle='#f3d77a';ctx.fillRect(u.x-2,y+10,4,4)}
+ ctx.strokeStyle='#1b1712';ctx.lineWidth=1.4;
+ if(u.type==='cav'){ctx.fillStyle='#6b4a2e';el(x,y,11,5.5);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(x+f*11,y-4,3.8,0,7);ctx.fill();ctx.stroke();
+  ctx.beginPath();for(const o of[-7,-3,4,8]){ctx.moveTo(x+o,y+4);ctx.lineTo(x+o,y+8)}ctx.stroke();
+  ctx.strokeStyle='#ddd';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x-f*4,y-4);ctx.lineTo(x+f*18,y-13);ctx.stroke();
+  ctx.fillStyle=c;ctx.strokeStyle='#1b1712';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x-f,y-8,4.8,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#f0d2b0';ctx.beginPath();ctx.arc(x-f,y-15,2.8,0,7);ctx.fill();ctx.stroke()}
+ else{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y-2,6,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#f0d2b0';ctx.beginPath();ctx.arc(x,y-10,3.2,0,7);ctx.fill();ctx.stroke();
+  if(u.type==='spear'){ctx.strokeStyle='#5a3a1e';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x-f*5,y+6);ctx.lineTo(x+f*9,y-17);ctx.stroke();ctx.fillStyle='#e6e6e6';ctx.beginPath();ctx.moveTo(x+f*9,y-17);ctx.lineTo(x+f*12,y-23);ctx.lineTo(x+f*7,y-19);ctx.fill()}
+  else{ctx.strokeStyle='#5a3a1e';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(x+f*3,y-4,8,f>0?-1.2:Math.PI-1.2,f>0?1.2:Math.PI+1.2);ctx.stroke();ctx.strokeStyle='#eee';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+f*3+Math.cos(1.2)*8*f,y-4-Math.sin(1.2)*8);ctx.lineTo(x+f*3+Math.cos(1.2)*8*f,y-4+Math.sin(1.2)*8);ctx.stroke()}}
+ hpBar(u,18,y-26);ctx.restore()}
+let lastDraw=performance.now();
+function draw(dt){const k=cv.width/W;ctx.setTransform(k,0,0,k,0,0);ctx.drawImage(terr,0,0,W,H);
+ // ridge flag
+ const oc=G.ridgeOwner<0?'#eee8da':TC[G.ridgeOwner];flag(800,112,oc,1.3);
+ ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(800,105,30,0,7);ctx.stroke();
+ if(G.ridge){ctx.strokeStyle=G.ridge>0?TC[0]:TC[1];ctx.beginPath();ctx.arc(800,105,30,-Math.PI/2,-Math.PI/2+Math.abs(G.ridge)*Math.PI*2);ctx.stroke()}
+ if(G.rallying){ctx.fillStyle='rgba(255,255,255,.15)'}
+ const items=[...G.blds,...G.units].sort((a,b)=>a.y-b.y);
+ for(const o of items)o.kind==='keep'?drawKeep(o):o.kind?drawBarracks(o):drawUnit(o);
+ ctx.strokeStyle='#3a2a1a';ctx.lineWidth=1.5;for(const a of G.arrows){const t=a.t/.3,x=a.x+(a.tx-a.x)*t,y=a.y+(a.ty-a.y)*t-Math.sin(t*Math.PI)*18,ang=Math.atan2(a.ty-a.y,a.tx-a.x);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.cos(ang)*9,y-Math.sin(ang)*9);ctx.stroke()}
+ for(const f of G.fx){f.t+=dt;
+  if(f.k==='mark'){const a=1-f.t/.6;ctx.strokeStyle=f.c;ctx.globalAlpha=Math.max(0,a);ctx.lineWidth=2;el(f.x,f.y,6+f.t*24,(6+f.t*24)*.5);ctx.stroke()}
+  else if(f.k==='hit'){ctx.globalAlpha=Math.max(0,1-f.t/.25);ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(f.x,f.y,3+f.t*14,0,7);ctx.fill()}
+  else if(f.k==='die'){ctx.globalAlpha=Math.max(0,1-f.t/2.5);ctx.strokeStyle=f.c;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(f.x-5,f.y-5);ctx.lineTo(f.x+5,f.y+5);ctx.moveTo(f.x+5,f.y-5);ctx.lineTo(f.x-5,f.y+5);ctx.stroke()}
+  else if(f.k==='boom'){ctx.globalAlpha=Math.max(0,1-f.t/1.2);ctx.fillStyle='#f39a3a';ctx.beginPath();ctx.arc(f.x,f.y,20+f.t*60,0,7);ctx.fill()}
+  ctx.globalAlpha=1}
+ G.fx=G.fx.filter(f=>f.t<2.5);
+ if(G.placing&&G.hover){const p=G.hover,ok=validB(p);ctx.globalAlpha=.6;drawBarracks({x:p.x,y:p.y,team:0,built:1,hp:1,max:1,rally:p,kind:'barracks'});ctx.globalAlpha=1;ctx.strokeStyle=ok?'#9df09d':'#ff6b57';ctx.lineWidth=2.5;el(p.x,p.y+4,40,22);ctx.stroke()}
+ if(G.rallying&&G.hover)flag(G.hover.x,G.hover.y,'#fff');
+ if(down&&down.box){ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.fillStyle='rgba(255,255,255,.08)';const x=Math.min(down.x,down.cx),y=Math.min(down.y,down.cy),w=Math.abs(down.cx-down.x),h=Math.abs(down.cy-down.y);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}
+ if(G.t-G.keepHitT<1.5){ctx.strokeStyle='rgba(226,70,50,'+(.6-(G.t-G.keepHitT)*.4)+')';ctx.lineWidth=10;ctx.strokeRect(5,5,W-10,H-10)}}
+
+/* ---------- panel ---------- */
+const RK=['food','wood','gold'];
+$('res').innerHTML=RK.map(k=>`<div><small><i class="sw" style="background:${RC[k]}"></i>${k[0].toUpperCase()+k.slice(1)}</small><b id="r-${k}">0</b><small id="rr-${k}"></small></div>`).join('');
+$('wk').innerHTML=RK.map(k=>`<div class="wk"><span><b>${k[0].toUpperCase()+k.slice(1)}</b><small>${RATE[k]} ${k} / worker / s</small></span><button data-act="w-${k}" aria-label="Fewer on ${k}">−</button><output id="w-${k}">0</output><button data-act="w+${k}" aria-label="More on ${k}">+</button></div>`).join('')+`<p class="note" id="widle"></p>`;
+$('rec').innerHTML=Object.entries(T).map(([k,t])=>`<button data-act="t-${k}" id="t-${k}"><b>${t.name} <kbd>${t.key}</kbd></b><span class="c">${costTxt(t.cost)}</span><em>${t.beats}</em><span class="q" id="q-${k}"></span></button>`).join('');
+$('groups').innerHTML=[0,1,2].map(i=>`<div class="grp"><button data-act="g${i}" id="g${i}">Group ${i+1}</button><button data-act="s${i}" title="Save selection as group ${i+1}">Save</button></div>`).join('');
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function panel(){const r=G.res[0],w=G.work[0],b=getB(0,'barracks'),keep=getB(0,'keep');
+ for(const k of RK){$('r-'+k).textContent=Math.floor(r[k]);$('rr-'+k).textContent='+'+(w[k]*RATE[k]+(k==='gold'&&G.ridgeOwner===0?2.5:0)).toFixed(1)+'/s';$('w-'+k).textContent=w[k]}
+ const tot=w.food+w.wood+w.gold+w.idle;$('wtot').textContent=tot+' / 16';$('widle').textContent=w.idle?w.idle+' idle: tap + to put them to work.':'';
+ $('hire').disabled=r.food<50||!keep||tot+keep.q.length>=16;$('hire').textContent='Train worker · 50 food'+(keep&&keep.q.length?' ('+keep.q.length+' in training)':'');
+ $('ridgeTxt').textContent='Ridge: '+(G.ridgeOwner===0?'yours':G.ridgeOwner===1?'Red':'unclaimed');
+ $('build').hidden=!!b;$('build').disabled=r.wood<120;$('build').classList.toggle('on',G.placing);
+ $('bstat').textContent=!b?'not built':b.built<1?'building '+Math.round(b.built*100)+'%':b.q.length?'training '+b.q.length:'ready';
+ $('qbar').style.width=(b?(b.built<1?b.built:b.q.length?b.qt/T[b.q[0]].time:0):0)*100+'%';
+ for(const k in T){$('t-'+k).disabled=!b||!afford(0,T[k].cost)||b.q.length>=5;const n=b?b.q.filter(x=>x===k).length:0;$('q-'+k).textContent=n?'×'+n:''}
+ $('rally').disabled=!b;$('rally').classList.toggle('on',G.rallying);
+ for(const s of['move','amove','hold'])$('st-'+s).classList.toggle('on',G.stance===s);
+ for(let i=0;i<3;i++){const n=G.groups[i].filter(u=>u.hp>0).length;$('g'+i).textContent='Group '+(i+1)+(n?' · '+n:' · empty')}
+ const sc={spear:0,archer:0,cav:0};for(const u of G.sel)sc[u.type]++;
+ $('selTxt').textContent=G.sel.size?Object.entries(sc).filter(e=>e[1]).map(([k,n])=>n+' '+(k==='cav'?'cav':T[k].name.toLowerCase()+(n>1?'s':''))).join(', '):'none selected';
+ const army=G.units.filter(u=>!u.team).length,foe=G.units.filter(u=>u.team).length;
+ $('status').innerHTML=G.phase==='setup'?'<b>Setup</b>, clock stopped':`<b>${fmt(G.t)}</b> · your army ${army} · Red ${foe}${G.paused?' · <b>paused</b>':''}`;
+ $('startBtn').hidden=G.phase!=='setup';$('pause').hidden=G.phase==='setup';$('pause').textContent=G.paused?'Resume':'Pause';
+ if(G.phase==='play'){if(G.msgT>0)showBanner(G.msg,G.alert);else $('banner').hidden=true}else if(G.msgT>0)showBanner(G.msg,G.alert);
+ else showBanner('Setup: place your barracks and give your first orders. The clock starts at <b>Start battle</b>.');
+ if(G.over&&$('end').hidden){$('end').hidden=false;$('endT').textContent=G.over==='win'?'Victory':'Defeat';
+  $('endP').textContent=(G.over==='win'?'The Red keep has fallen. ':'Your keep has fallen. ')+'Time '+fmt(G.t)+' · enemies felled '+G.kills[0]+' · soldiers lost '+G.kills[1]+'.'}}
+
+function act(a){if(a==='start'){G.phase='play';$('diff').disabled=true;say('Battle begun. Red is gathering across the river.')}
+ else if(a==='pause'){G.paused=!G.paused}
+ else if(a==='restart'){$('diff').disabled=false;newGame()}
+ else if(a==='speed'){speed=speed===1?2:1;$('speed').textContent=speed+'×'}
+ else if(a==='hire')hire(0);
+ else if(a==='build'){if(getB(0,'barracks'))return;if(G.res[0].wood<120){say('A barracks costs 120 wood.');return}G.placing=!G.placing;G.rallying=false;if(G.placing)say('Tap open ground on your side of the river.')}
+ else if(a==='rally'){G.rallying=!G.rallying;G.placing=false;if(G.rallying)say('Tap where new soldiers should gather.')}
+ else if(a.startsWith('t-'))train(0,a.slice(2));
+ else if(a.startsWith('w')){const k=a.slice(2),w=G.work[0];if(a[1]==='-'){if(w[k]>0){w[k]--;w.idle++}}
+  else{if(w.idle>0){w.idle--;w[k]++}else{let from=null;for(const o of RK)if(o!==k&&w[o]>0&&(!from||w[o]>w[from]))from=o;if(from){w[from]--;w[k]++}}}}
+ else if(a.startsWith('st-'))setStance(a.slice(3));
+ else if(a==='army')G.sel=new Set(G.units.filter(u=>!u.team));
+ else if(a==='clear'){G.sel.clear();G.placing=G.rallying=false}
+ else if(/^g\d$/.test(a))G.sel=new Set(G.groups[+a[1]].filter(u=>u.hp>0));
+ else if(/^s\d$/.test(a)){G.groups[+a[1]]=[...G.sel];say(G.sel.size?'Saved '+G.sel.size+' as group '+(+a[1]+1)+'.':'Group '+(+a[1]+1)+' cleared.')}
+ panel()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act)});
+$('diff').addEventListener('change',()=>{G.diff=+$('diff').value});
+
+/* ---------- input ---------- */
+let down=null,lastTap={t:0,type:''};
+const wp=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+function hitUnit(p,t){let best=null,bd=1e9;for(const u of G.units)if(u.team===t){const d=dist(u,{x:p.x,y:p.y+4});if(d<u.r+10&&d<bd){bd=d;best=u}}return best}
+const hitB=(p,t)=>G.blds.find(b=>b.team===t&&dist(b,p)<b.r+6);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);down={...wp(e),b:e.button,box:false,shift:e.shiftKey}});
+cv.addEventListener('pointermove',e=>{const p=wp(e);G.hover=p;if(down&&down.b===0&&!G.placing&&!G.rallying&&(down.box||dist(p,down)>14)){down.box=true;down.cx=p.x;down.cy=p.y}});
+cv.addEventListener('pointerleave',()=>{if(!down)G.hover=null});
+cv.addEventListener('pointerup',e=>{if(!down)return;const p=wp(e),d=down;down=null;if(G.over)return;
+ if(d.box){const x0=Math.min(d.x,d.cx),x1=Math.max(d.x,d.cx),y0=Math.min(d.y,d.cy),y1=Math.max(d.y,d.cy);
+  const s=G.units.filter(u=>!u.team&&u.x>=x0-4&&u.x<=x1+4&&u.y>=y0-4&&u.y<=y1+4);if(!d.shift)G.sel=new Set();s.forEach(u=>G.sel.add(u));panel();return}
+ tap(p,d.b,d.shift);panel()});
+cv.addEventListener('pointercancel',()=>{down=null});
+function tap(p,btn,shift){
+ if(G.placing){if(!validB(p)){say('Barracks must go on open ground on your side, away from the keep and river.');return}
+  if(G.res[0].wood<120){say('A barracks costs 120 wood.');G.placing=false;return}
+  G.res[0].wood-=120;const b=mkB(0,'barracks',p.x,p.y);b.rally={x:Math.min(p.x+80,rx(Math.max(p.y,TOP))-70),y:p.y};G.blds.push(b);G.placing=false;
+  say(G.phase==='setup'?'Barracks placed. Building begins when the battle starts.':'Barracks under construction.');return}
+ if(G.rallying){const b=getB(0,'barracks');if(b&&!blocked(p.x,p.y)){b.rally={x:p.x,y:p.y};say('Rally point set.')}G.rallying=false;return}
+ const own=hitUnit(p,0),en=hitUnit(p,1)||hitB(p,1);
+ if(btn===2){if(G.sel.size)order(p,en);return}
+ if(own){const now=performance.now();
+  if(shift){G.sel.has(own)?G.sel.delete(own):G.sel.add(own)}
+  else if(now-lastTap.t<380&&lastTap.type===own.type)G.sel=new Set(G.units.filter(u=>!u.team&&u.type===own.type));
+  else G.sel=new Set([own]);lastTap={t:now,type:own.type};return}
+ if(G.sel.size)order(p,en)}
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('select'))return;const k=e.key.toLowerCase(),c=e.code;
+ const dg=/^Digit([1-3])$/.exec(c);if(dg){const i=+dg[1]-1;act((e.shiftKey||e.ctrlKey||e.metaKey?'s':'g')+i);e.preventDefault();return}
+ const map={a:'st-amove',h:'st-hold',m:'st-move',b:'build',r:'rally',f:'army',q:'t-spear',w:'t-archer',e:'t-cav'};
+ if(k==='escape')act('clear');else if(map[k])act(map[k]);
+ else if(k===' '){e.preventDefault();act(G.phase==='setup'?'start':'pause')}});
+
+/* ---------- loop ---------- */
+function resize(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.width*9/16*d)}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+let last=performance.now(),pt=0;
+function frame(now){const raw=Math.min(.05,(now-last)/1000);last=now;
+ if(G.phase==='play'&&!G.paused&&!G.over){let n=speed*2;while(n--)update(raw/2)}
+ draw(raw);if((pt-=raw)<0){pt=.15;panel()}requestAnimationFrame(frame)}
+window.CC={get G(){return G},update,order,train,act,tap,route};
+makeTerrain();newGame();resize();panel();requestAnimationFrame(frame);
+document.fonts&&document.fonts.ready.then(makeTerrain);
+}
+</script>
+</body>
+</html>
