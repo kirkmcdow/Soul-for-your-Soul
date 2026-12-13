@@ -991,7 +991,7 @@ function boot(){
   $('upgradeResetStatus').textContent='Upgrades are at zero. '+(save.renown-before)+' points refunded.';
  };
  $('reset').onclick=()=>{if(confirm('Reset this playtest and its saved upgrades?')){save=blank();persist();select(0)}};
- $('go').onclick=()=>{if(mode!=='plan'||!placed.size||held||drag)return;sim=battle([...placed.values()],map(),save.owned,redPlan,redIntel,save.ranks);mode='fight';speed=1;acc=0;paused=false;selected=new Set();refresh()};
+ $('go').onclick=()=>{if(mode!=='plan'||!placed.size||held||drag)return;sim=battle([...placed.values()],map(),save.owned,redPlan,redIntel,save.ranks);mode='fight';speed=1;acc=0;paused=true;selected=new Set();refresh('Battle paused. Select regiments and give your opening orders, then tap Resume.')};
  const liveBlue=()=>sim?sim.units.filter(u=>u.side==='blue'&&fighting(u)):[];
  const tapRadius=()=>30*canvas.width/canvas.getBoundingClientRect().width/view.z;
  function pick(p,side){let best=null,bd=tapRadius();for(const u of sim.units)if(u.side===side&&u.hp>0&&!u.gone&&(side==='red'||!u.rout)){const d=dist(u,p);if(d<bd){bd=d;best=u}}return best}
