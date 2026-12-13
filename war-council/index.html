@@ -796,6 +796,7 @@ function step(g,dt){
   if(!pool.length)continue;
   const o=u.order;
   if(o?.kind==='move'){if(travel(g,u,o,dt,all,ai)<6)u.order={kind:'hold',x:o.x,y:o.y};continue}
+  if(o?.kind==='path'){while(o.pts.length&&dist(u,o.pts[0])<7)o.pts.shift();if(!o.pts.length){u.order=null;u.route=[];u.routeAt=0}else travel(g,u,o.pts[0],dt,all,ai);continue}
   let t;
   if(o?.kind==='attack'&&o.t.hp>0&&!o.t.gone)t=o.t;else{if(o?.kind==='attack')u.order=null;t=chooseTarget(u,pool,g,ai,info)}
   u.target=t;if(!t)continue;
@@ -860,7 +861,7 @@ function boot(){
   const plan=mode==='plan';window.WarSound?.set(mode,inFocus());field.dataset.mode=mode;field.dataset.carrying=String(!!held);updateMapControls();$('campaign').replaceChildren(...MAPS.map((m,i)=>{const b=mk((save.wins.includes(i)?'✓ ':'')+(i+1)+'. '+m.name,()=>select(i));if(save.wins.includes(i))b.classList.add('cleared');if(level===i)b.setAttribute('aria-current','step');b.disabled=mode==='fight';return b}));$('stage').textContent='BATTLE '+(level+1)+' / '+MAPS.length;$('place').textContent=map().name;$('brief').textContent=map().brief;$('phase').textContent=plan?'Planning':mode==='fight'?'In battle':sim.result.win?'Victory':'Defeat';
   const left=map().stock.map((n,i)=>n-[...placed.values()].filter(p=>p.type===keys[i]).length);
   $('tools').replaceChildren(...[...keys,'erase'].map((k,i)=>{const b=mk(i===4?'Erase':'',()=>{held=null;brush=k;highlight=k==='erase'?null:k;refresh()});if(i!==4){const label=document.createElement('span'),count=document.createElement('span');label.textContent=TYPES[k].label;count.className='troop-count';count.textContent=left[i];label.append(' ',count);b.append(troopIcon(k),label)}b.setAttribute('aria-pressed',String(k===brush));b.disabled=!plan;return b}));
-  $('hint').textContent=hint||(plan?(held?'Tap a free blue dot to place '+TYPES[held.type].label+'.':highlight&&placed.size?TYPES[highlight].label+' selected. Take a troop by tapping it, or drag from it to draw a route.':'Tap a troop to move it. Drag from it to draw a route. Pinch to zoom.'):(mode==='fight'?'Tap a regiment to select it (double-tap selects every regiment of that type). Tap ground to move there, tap a Red regiment to attack it. Drag to box-select; two fingers pan and zoom.':'Try a different layout, new orders, or a new upgrade next round.'));
+  $('hint').textContent=hint||(plan?(held?'Tap a free blue dot to place '+TYPES[held.type].label+'.':highlight&&placed.size?TYPES[highlight].label+' selected. Take a troop by tapping it, or drag from it to draw a route.':'Tap a troop to move it. Drag from it to draw a route. Pinch to zoom.'):(mode==='fight'?'Tap a regiment to select it (double-tap selects every regiment of that type). Tap ground to move there, tap a Red regiment to attack it. Press a regiment and drag to draw its path (it attacks when it arrives); drag on open ground to box-select; two fingers pan and zoom.':'Try a different layout, new orders, or a new upgrade next round.'));
   $('preset').disabled=!plan;$('undo').disabled=!plan||(!hist.length&&!held);$('clear').disabled=!plan||!placed.size;
   $('go').hidden=mode==='done';$('go').disabled=!plan||!placed.size||!!held;$('go').textContent=plan?'Start battle':'Fighting…';
   const nextGame=$('nextGame');nextGame.hidden=mode!=='done'||level+1===MAPS.length;nextGame.disabled=!canAdvance();nextGame.title='Continue to the next battlefield';
@@ -928,7 +929,7 @@ function boot(){
    cmd=null;navDrag={pinch:pair()};field.dataset.dragging='true';return;
   }
   const p=worldAt(view,q),c=cell(p.x,p.y,map());
-  if(mode==='fight'&&e.button===0&&!e.shiftKey){cmd={id:e.pointerId,q,p,box:false,cur:null};return;}
+  if(mode==='fight'&&e.button===0&&!e.shiftKey){cmd={id:e.pointerId,q,p,box:false,cur:null,unit:sim&&!sim.result?pick(p,'blue'):null,trail:[]};return;}
   if(mode!=='plan'||!c||e.button===1||e.shiftKey){navDrag={last:q};cursor=null;field.dataset.dragging='true';return;}
   if(c){
    const unit=placed.get(c.id);
@@ -946,7 +947,7 @@ function boot(){
   if(navDrag?.last&&pointers.has(e.pointerId)){
    const prev=navDrag.last;navDrag.last=q;changeView(view.z,prev,q);return;
   }
-  if(cmd&&e.pointerId===cmd.id){const k=canvas.width/canvas.getBoundingClientRect().width;if(!cmd.box&&Math.hypot(q.x-cmd.q.x,q.y-cmd.q.y)>12*k)cmd.box=true;cmd.cur=worldAt(view,q);paint();return;}
+  if(cmd&&e.pointerId===cmd.id){const k=canvas.width/canvas.getBoundingClientRect().width;if(!cmd.box&&!cmd.drawing&&Math.hypot(q.x-cmd.q.x,q.y-cmd.q.y)>12*k){if(cmd.unit)cmd.drawing=true;else cmd.box=true}cmd.cur=worldAt(view,q);if(cmd.drawing){const last=cmd.trail.at(-1)??cmd.unit;if(dist(cmd.cur,last)>=6&&cmd.trail.length<400)cmd.trail.push(routePoint(cmd.cur))}paint();return;}
   if(mode!=='plan')return;
   const p=worldAt(view,q);cursor=cell(p.x,p.y,map());
   if(drag&&e.pointerId===drag.id){
@@ -964,7 +965,7 @@ function boot(){
  canvas.onpointerleave=()=>{if(!drag&&!keyboard){cursor=null;paint()}};
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(!pointers.delete(e.pointerId))return;
-  if(cmd&&cmd.id===e.pointerId){const c0=cmd;cmd=null;if(e.type==='pointerup'&&mode==='fight'){const add=e.ctrlKey||e.metaKey;if(c0.box&&c0.cur)boxSelect(c0.p,c0.cur,add);else fightTap(c0.p,add);}refresh(tapMsg);tapMsg=undefined;return;}
+  if(cmd&&cmd.id===e.pointerId){const c0=cmd;cmd=null;if(e.type==='pointerup'&&mode==='fight'){const add=e.ctrlKey||e.metaKey;if(c0.drawing&&c0.trail.length&&fighting(c0.unit)&&!sim.result){c0.unit.order={kind:'path',pts:c0.trail};selected=new Set([c0.unit]);tapMsg='Path set. '+(paused?'Draw more paths, then tap Resume.':'They are on the march.')}else if(c0.box&&c0.cur)boxSelect(c0.p,c0.cur,add);else if(!c0.drawing)fightTap(c0.p,add);}refresh(tapMsg);tapMsg=undefined;return;}
   if(navDrag){navDrag=pointers.size?{last:pointers.values().next().value}:null;}
   if(!pointers.size)field.dataset.dragging='false';
   if(drag?.id===e.pointerId){
@@ -1099,7 +1100,10 @@ function boot(){
    drawRoute(p,ink?drag.trail:p.route,!!ink);
   }
   for(const p of redPlan)drawUnit({...p,side:'red'});for(const p of placed.values())if(p!==held)drawUnit({...p,side:'blue',highlighted:p.type===highlight});
- }else if(sim){for(const f of sim.fx){ctx.strokeStyle=f.side==='blue'?'#e6f8ffbb':'#ffdb9cdd';ctx.lineWidth=f.ranged?2:4;ctx.beginPath();ctx.moveTo(f.ranged?f.x:(f.x+f.tx)/2,f.ranged?f.y:(f.y+f.ty)/2);ctx.lineTo(f.tx,f.ty);ctx.stroke()}for(const u of selected){const o=u.order;if(!o||!fighting(u))continue;ctx.save();ctx.lineWidth=2;ctx.setLineDash([6,5]);
+ }else if(sim){for(const f of sim.fx){ctx.strokeStyle=f.side==='blue'?'#e6f8ffbb':'#ffdb9cdd';ctx.lineWidth=f.ranged?2:4;ctx.beginPath();ctx.moveTo(f.ranged?f.x:(f.x+f.tx)/2,f.ranged?f.y:(f.y+f.ty)/2);ctx.lineTo(f.tx,f.ty);ctx.stroke()}const poly=(from,pts,col)=>{ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();ctx.moveTo(from.x,from.y);for(const q of pts)ctx.lineTo(q.x,q.y);ctx.strokeStyle='#142c3a';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.stroke();ctx.setLineDash([]);const e=pts.at(-1);ctx.beginPath();ctx.arc(e.x,e.y,4.5,0,7);ctx.fillStyle=col;ctx.fill();ctx.restore()};
+  for(const u of sim.units)if(u.side==='blue'&&fighting(u)&&u.order?.kind==='path'&&u.order.pts.length&&!(cmd?.drawing&&cmd.unit===u))poly(u,u.order.pts,'#a4e8ef');
+  if(cmd?.drawing&&cmd.trail.length)poly(cmd.unit,cmd.trail,'#fff0ae');
+  for(const u of selected){const o=u.order;if(!o||!fighting(u))continue;ctx.save();ctx.lineWidth=2;ctx.setLineDash([6,5]);
    if(o.kind==='move'){ctx.strokeStyle='#c9efffcc';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(o.x,o.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(o.x,o.y,4,0,7);ctx.fillStyle='#c9efff';ctx.fill()}
    else if(o.kind==='attack'&&o.t.hp>0){ctx.strokeStyle='#ff9b85cc';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(o.t.x,o.t.y);ctx.stroke()}
    else if(o.kind==='hold'){ctx.setLineDash([]);ctx.strokeStyle='#efca8c';ctx.strokeRect(o.x-5,o.y-5,10,10)}ctx.restore()}
