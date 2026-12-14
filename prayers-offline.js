@@ -7,7 +7,10 @@ const catalogs = {
   {key:"high-priestly",name:"The High Priestly Prayer",id:"3TG3doR0aAA",time:"5:58",bytes:0,file:"prayers-high-priestly.mp3"}]},
  PLNqA2f3JRVo4:{title:"Narrow Road",artist:"The Narrow Road",tracks:[
   {key:"narrow-road-lead-me-to-the-water",name:"Lead Me to the Water",id:"KjQy2LMupRA",time:"4:58",bytes:6830498,file:"lead-me-to-the-water.mp3"},
-  {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]}
+  {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]},
+ PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",tracks:[
+  {key:"sanctified-father-father",name:"Father, Father",id:"YIXNI07T9ic",time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
+  {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"}]}
 };
 const supports=id=>Boolean(catalogs[id]);
 const mb=n=>Math.round(n/1e5)/10+" MB";

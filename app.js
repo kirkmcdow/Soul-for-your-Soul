@@ -357,7 +357,7 @@
         <p>Saved audio can play without internet. Playing with the screen off also depends on your phone and browser. If it stops when you lock your phone, use the YouTube app with Premium for screen-off listening.</p>
         <h3>How do I listen without internet?</h3>
         <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
-        <p><strong>Download Prayers or Narrow Road here.</strong> Open either playlist and tap <strong>Download playlist</strong> to save it all, or tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
+        <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> to save it all, or tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
         <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads. Other playlists are not yet available to save here.</p>
         <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
       </section>
