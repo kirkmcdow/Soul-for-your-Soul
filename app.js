@@ -313,10 +313,10 @@
         <button type="button" class="pill" id="home-help" aria-haspopup="dialog">Add to Home Screen</button>
         <p>Save a shortcut for next time.</p>
         <nav class="shortcut-video-links" aria-label="Short videos about saving a shortcut">
-          <a href="shortcut-guide.html?device=android&voice=2">Watch: Android phone</a>
-          <a href="shortcut-guide.html?device=iphone&voice=2">Watch: iPhone</a>
-          <a href="shortcut-guide.html?device=windows&voice=2">Watch: Windows computer</a>
-          <a href="shortcut-guide.html?device=mac&voice=2">Watch: Mac computer</a>
+          <a href="shortcut-guide.html?device=android&voice=3">Watch: Android phone</a>
+          <a href="shortcut-guide.html?device=iphone&voice=3">Watch: iPhone</a>
+          <a href="shortcut-guide.html?device=windows&voice=3">Watch: Windows computer</a>
+          <a href="shortcut-guide.html?device=mac&voice=3">Watch: Mac computer</a>
         </nav>
       </footer>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
