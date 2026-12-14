@@ -389,3 +389,17 @@ body.home {
 #walk-status:empty{display:none}
 #walk-address{width:100%;margin-top:6px}
 .walk-card :focus-visible{outline:3px solid #174979;outline-offset:2px}
+
+/* The entire Android card moves on touch; its buttons keep their normal behavior. */
+.walk-card{--walk-zoom:1;touch-action:none;user-select:none;cursor:grab;max-height:calc(100dvh - 16px);max-height:calc(100vh - 16px)}
+@supports (height:100dvh){.walk-card{max-height:calc(100dvh - 16px)}}
+.walk-card:active{cursor:grabbing}
+.walk-head{justify-content:space-between}
+.walk-device{font-size:calc(1.03rem * var(--walk-zoom));font-weight:800;padding-inline:6px}
+.walk-number{font-size:calc(1rem * var(--walk-zoom))}
+.walk-card h2{font-size:calc(clamp(1.38rem,5.7vw,1.75rem) * var(--walk-zoom))}
+#walk-copy{font-size:calc(clamp(1.12rem,4.9vw,1.26rem) * var(--walk-zoom))}
+.walk-example{font-size:calc(1.1rem * var(--walk-zoom))}
+.walk-card .walk-next,.walk-card #walk-back,.walk-card #walk-copy-link{font-size:calc(1.04rem * var(--walk-zoom))}
+.walk-fallback{color:#4e385b;font-size:calc(.95rem * var(--walk-zoom));line-height:1.24;margin:0 0 5px}
+#walk-address{user-select:text;cursor:text}
