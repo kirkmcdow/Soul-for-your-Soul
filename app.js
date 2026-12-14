@@ -25,14 +25,18 @@
     return m ? m[1] : s;
   };
   const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
-  const demo = !C.apiKey;
+  // No API key → "simple" mode: playlist buttons that play each playlist whole.
+  // Add ?demo to the URL to preview search/sort with sample songs.
+  const simple = !C.apiKey;
+  const demo = simple && /[?&]demo\b/.test(location.search);
+  const buttonsOnly = simple && !demo;
 
   const sections = C.sections
     .map((s) => ({
       ...s,
       playlists: s.playlists
         .map((p) => ({ ...p, id: idFrom(p.url || p.id), section: s.heading, slug: slug(`${s.heading} ${p.name}`) }))
-        .filter((p) => demo || p.id),
+        .filter((p) => p.id || demo),
     }))
     .filter((s) => s.playlists.length);
   const playlists = sections.flatMap((s) => s.playlists);
@@ -138,9 +142,9 @@
     view.innerHTML = `
       ${demo ? `<p class="banner">Preview mode — showing sample songs. Add your API key and playlist links in <b>config.js</b>.</p>` : ""}
       ${C.tagline ? `<p class="tagline">${esc(C.tagline)}</p>` : ""}
-      <form class="search-row" id="home-search">
+      ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
-      </form>
+      </form>`}
       ${sections.map((s) => `
         <h2>${esc(s.heading)}</h2>
         <div class="grid">
@@ -150,9 +154,9 @@
               ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
             </a>`).join("")}
         </div>`).join("")}
-      <a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>
+      ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}
     `;
-    $("#home-search").onsubmit = (e) => {
+    if (!buttonsOnly) $("#home-search").onsubmit = (e) => {
       e.preventDefault();
       state.q = $("#hq").value.trim();
       location.hash = "#/all";
@@ -162,6 +166,7 @@
 
   // ── List ──────────────────────────────────────────────────
   async function renderList(p) {
+    if (buttonsOnly) return p ? renderPlaylist(p) : (location.hash = "");
     setHeader(p ? p.name : "All songs", true);
     const q = p ? "" : state.q;
     state.q = "";
@@ -212,6 +217,28 @@
       if (token !== state.token) return;
       $("#songs").innerHTML = `<li class="msg">Couldn't load from YouTube: ${esc(e.message)}</li>`;
     }
+  }
+
+  // ── Simple mode: one playlist, played whole by YouTube's player ──
+  function renderPlaylist(p) {
+    setHeader(p.name, true);
+    view.innerHTML = `
+      ${p.featured ? "" : `<p class="crumb">${esc(p.section)}</p>`}
+      <div class="pl-frame"><div id="pl-player"></div></div>
+      <div class="pl-actions">
+        <button id="pl-play" class="pill">▶ Play</button>
+        <button id="pl-shuffle" class="pill">⤮ Shuffle</button>
+        <a class="pill" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">YouTube ↗</a>
+      </div>`;
+    window.scrollTo(0, 0);
+    let pl;
+    const make = () => {
+      if (!document.getElementById("pl-player")) return;
+      pl = new YT.Player("pl-player", { playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0 } });
+    };
+    state.apiReady ? make() : (state.onApi = make);
+    $("#pl-play").onclick = () => { pl?.setShuffle(false); pl?.playVideoAt(0); };
+    $("#pl-shuffle").onclick = () => { pl?.setShuffle(true); pl?.playVideoAt(0); };
   }
 
   function draw() {
@@ -290,7 +317,7 @@
       },
     });
   }
-  window.onYouTubeIframeAPIReady = () => { state.apiReady = true; ensurePlayer(); };
+  window.onYouTubeIframeAPIReady = () => { state.apiReady = true; state.onApi?.(); state.onApi = null; ensurePlayer(); };
 
   function next() { if (state.qi < state.queue.length - 1) play(state.qi + 1); }
   $("#next").onclick = next;

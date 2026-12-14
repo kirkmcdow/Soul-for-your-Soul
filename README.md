@@ -27,5 +27,7 @@ Each list also has its own link (e.g. `…/#/what-the-funk-play-everything`).
 ## Notes
 - Songs play in YouTube's embedded player (YouTube's rules); a video whose owner
   turned off embedding is skipped.
-- Without an API key the page shows sample songs, so you can preview the layout.
+- Without an API key the page still works: each button plays that whole playlist
+  (with Play, Shuffle and Open-in-YouTube). Search and sorting switch on once the key is added.
+  Add `?demo` to the address to preview search/sort with sample songs.
 - The free API allowance (10,000 units/day) covers several hundred visits a day.
