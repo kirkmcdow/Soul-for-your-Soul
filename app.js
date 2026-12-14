@@ -429,6 +429,8 @@
 
   // ── Simple mode: one playlist, played whole by YouTube's player ──
   function renderPlaylist(p, autoplay = false) {
+    const playlistUrl = `https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}`;
+    const youtubeLink = (extraClass = "") => `<a class="pill ${extraClass}" data-youtube-handoff href="${playlistUrl}" target="_blank" rel="noopener">Open in YouTube ↗</a>`;
     setHeader(p.featured ? `${p.section} · All Tracks` : p.name, true);
     view.innerHTML = `
       <p class="crumb">${esc(p.section)}</p>
@@ -442,10 +444,11 @@
           <button id="pl-next" class="pill" disabled>Next ›</button>
           <button id="pl-screen" class="pill screen-toggle" aria-pressed="false">Full screen</button>
         </div>
+        <div class="pl-full-handoff">${youtubeLink()}</div>
       </section>
       <div class="pl-actions">
         <button id="pl-shuffle" class="pill" disabled>⤮ Shuffle</button>
-        <a class="pill" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Open in YouTube ↗</a>
+        ${youtubeLink()}
       </div>`;
     window.scrollTo(0, 0);
     let pl, ready = false, started = false, autoExpanded = false;
@@ -480,6 +483,7 @@
             if (e.data === YT.PlayerState.PLAYING) {
               started = true;
               autoplayNote.hidden = true;
+              updateHandoff();
               autoExpand();
             }
             playButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
@@ -488,6 +492,36 @@
         },
       });
     };
+    function updateHandoff() {
+      let url = playlistUrl, exact = false;
+      if (ready && started) {
+        try {
+          const current = new URL(pl.getVideoUrl(), "https://www.youtube.com");
+          const id = current.searchParams.get("v") || pl.getPlaylist()?.[pl.getPlaylistIndex()];
+          if (/^[a-zA-Z0-9_-]{11}$/.test(id || "")) {
+            const watch = new URL("https://www.youtube.com/watch");
+            watch.searchParams.set("v", id);
+            watch.searchParams.set("list", p.id);
+            const elapsed = Number(pl.getCurrentTime());
+            if (Number.isFinite(elapsed) && elapsed >= 1) watch.searchParams.set("t", `${Math.floor(elapsed)}s`);
+            url = watch.href;
+            exact = true;
+          }
+        } catch { /* Playlist link is the fallback. */ }
+      }
+      view.querySelectorAll("[data-youtube-handoff]").forEach(a => a.href = url);
+      return exact;
+    }
+    view.querySelectorAll("[data-youtube-handoff]").forEach(a => {
+      a.addEventListener("focus", updateHandoff);
+      a.addEventListener("pointerdown", updateHandoff);
+      a.addEventListener("click", (e) => {
+        const exact = updateHandoff();
+        if (exact && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+          try { pl.pauseVideo(); } catch {}
+        }
+      });
+    });
     state.apiReady ? make() : (state.onApi = make);
     if (autoplay) autoExpand();
     $("#pl-screen").onclick = () => { autoExpanded = true; toggleScreen(panel); };

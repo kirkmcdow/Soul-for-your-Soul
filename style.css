@@ -259,3 +259,56 @@ body.home {
   .home .welcome-copy { padding-top: 43px; }
 }
 .autoplay-note { text-align: center; margin: 5px 0 0; color: var(--accent); font-size: .92rem; }
+
+/* Large, high-contrast controls: scrolling is preferable to cramming. */
+:root { --text: #fff5e9; --muted: #f2e1dd; }
+body { font-size: 19px; line-height: 1.55; }
+body.home {
+  --bg: #fff8ed; --card: #fffdf9; --card2: #f9e9ee; --text: #281521;
+  --muted: #4e3041; --accent: #6a2447;
+  color-scheme: light;
+  background: linear-gradient(145deg, #fff8e9 0%, #fcf0eb 65%, #fbf2ed 100%) fixed;
+}
+.home main { max-width: 1130px; padding-inline: clamp(16px,4vw,52px); }
+.home .welcome {
+  background: radial-gradient(ellipse at 92% 12%, #fbe4aa 0%, transparent 56%),
+              linear-gradient(130deg,#ffe3ab,#eab8ab 86%);
+  border-color: #9f52603d;
+  box-shadow: 0 7px 28px #58264318;
+}
+.home .welcome-title { color: #2a1424; font-size: clamp(2.8rem, 10vw, 5.9rem); line-height: 1.02; }
+.home .eyebrow { color: #602742; font-size: 1.05rem; letter-spacing: .095em; }
+.home .welcome-note { color: #49293e; }
+.home .welcome-note, .home .section-intro { font-size: clamp(1.24rem, 4.8vw, 1.42rem); line-height: 1.48; }
+.home .section-intro { margin: 0 0 16px; }
+.home .record { opacity: .12; }
+.home .home-fullscreen { background: #522840; color: #fff8e9; border-color: #fff8e955; font-size: 1.04rem; }
+.home .home-fullscreen:hover { background: #6b3b55; }
+.home .collection { margin-top: clamp(30px,5vw,44px); }
+.home .collection-title .tile { min-height: 113px; }
+.home .tile.big { color: #30192b; background: linear-gradient(115deg,#ffdb8a,#efaf7b); border-color: #97502c37; }
+.home .tile.big:hover { background: linear-gradient(115deg,#ffe3a0,#ffc08d); }
+.home .tile.big .tile-name { font-size: clamp(1.85rem, 7vw, 2.65rem); line-height: 1.13; }
+.home .tile:not(.big) .tile-name { font-size: clamp(1.48rem, 5.7vw, 1.72rem); line-height: 1.2; }
+.home .tile-note, .home .tile.big .tile-note { color: #523244; font-size: clamp(1.08rem, 4.3vw, 1.24rem); }
+.home .tile { min-height: 91px; border-color: #713f6860; }
+.home .library-tile { background: #f5e0eb; border-color: #945273; }
+.home .library-tile .tile-name { color: #512240; }
+.home .library-tile:hover { background: #f2d1e4; }
+.home .grid { gap: 14px; }
+.home .home-help { border-top-color: #713f6850; }
+.home .home-help .pill, .home #home-help-dialog .pill { color:#fffaed; background:#532a43; font-size: 1.13rem; }
+.home .home-help p { font-size: 1.04rem; }
+.home #home-help-dialog { color: #281521; background:#fff9ef; border-color:#96586f; }
+.home #home-help-dialog details { border-top-color:#96586f50; }
+.home #home-help-dialog #home-link { border-color:#96586f; }
+.home :focus-visible { outline-color:#681b46; }
+.top h1 { font-size: clamp(1.26rem,4.8vw,1.62rem); white-space: normal; line-height: 1.2; }
+.transport .pill, .pl-actions .pill, .pl-full-handoff .pill { font-size: clamp(1.07rem,4vw,1.22rem); min-height: 49px; }
+.pl-full-handoff { display: none; }
+.pl-panel:is(:fullscreen,.theater) .pl-full-handoff { display: block; flex: 0 0 auto; padding: 0 0 7px; }
+.pl-full-handoff a { display: inline-flex; align-items: center; padding-inline: 13px; }
+@media (max-width: 599px) {
+  .home .welcome-copy { padding-top: 51px; }
+  .transport .pill { padding-inline: 8px; }
+}
