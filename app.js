@@ -40,7 +40,7 @@
     }))
     .filter((s) => s.playlists.length);
   const playlists = sections.flatMap((s) => s.playlists);
-  const bySlug = Object.fromEntries(playlists.map((p) => [p.slug, p]));
+  const bySlug = Object.fromEntries(playlists.flatMap(p => p.legacySlug ? [[p.slug, p], [p.legacySlug, p]] : [[p.slug, p]]));
 
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -294,7 +294,7 @@
             <span class="tile-note">Full library</span>
           </a></h2>` : `<h2>${esc(s.heading)}</h2>`}
           ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
-          <div class="grid">
+          ${lists.length ? `<div class="grid">
             ${library ? `<a class="tile library-tile" href="#/${library.slug}" aria-label="All Tracks: ${esc(s.heading)}">
               <span class="tile-name">All Tracks</span>
               <span class="tile-note">Play the full library</span>
@@ -304,7 +304,7 @@
                 <span class="tile-name">${esc(p.name)}</span>
                 ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
               </a>`).join("")}
-          </div>
+          </div>` : ""}
         </section>`;
       }).join("")}
       ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}

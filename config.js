@@ -43,8 +43,20 @@ window.MUSIC_CONFIG = {
         { name: "Visionary 3.1", url: "PLktQ9F8zYxofLDZeNrrCsIqCPFFoNXdzM" },
         { name: "Visionary 4", url: "PLktQ9F8zYxodTjxcPl_YoyUWljAkiHYVC" },
         { name: "Visionary 5", url: "PLktQ9F8zYxoevBaif7WWIC-4uUZOEgxNq" },
-        { name: "Rooted", url: "PLktQ9F8zYxoevcI_wE4M3K0DthJ9MSTWk" },
-        { name: "Narrow Road", url: "PLNqA2f3JRVo4" },
+      ],
+    },
+    {
+      heading: "Narrow Road",
+      intro: "Christian classic rock and country.",
+      playlists: [
+        { name: "Narrow Road", note: "Christian classic rock and country", featured: true, legacySlug: "what-the-funk-narrow-road", url: "PLNqA2f3JRVo4" },
+      ],
+    },
+    {
+      heading: "Rooted",
+      intro: "Christian worship.",
+      playlists: [
+        { name: "Rooted", note: "Christian worship", featured: true, legacySlug: "what-the-funk-rooted", url: "PLktQ9F8zYxoevcI_wE4M3K0DthJ9MSTWk" },
       ],
     },
   ],
