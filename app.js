@@ -444,7 +444,7 @@
           <button id="pl-next" class="pill" disabled>Next ›</button>
           <button id="pl-screen" class="pill screen-toggle" aria-pressed="false">Full screen</button>
         </div>
-        <div class="pl-full-handoff">${youtubeLink()}</div>
+        <div class="pl-full-handoff"><button id="pl-full-shuffle" class="pill" disabled>⤮ Shuffle</button>${youtubeLink()}</div>
       </section>
       <div class="pl-actions">
         <button id="pl-shuffle" class="pill" disabled>⤮ Shuffle</button>
@@ -535,7 +535,7 @@
       if (!started) { started = true; autoExpand(); pl.playVideoAt(0); }
       else pl.playVideo();
     };
-    $("#pl-shuffle").onclick = () => {
+    $("#pl-shuffle").onclick = $("#pl-full-shuffle").onclick = () => {
       if (!ready) return;
       started = true;
       autoExpand();

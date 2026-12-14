@@ -324,3 +324,8 @@ body.home {
   .home .tile:not(.big) .tile-name { font-size: 1.83rem; }
   .home .tile-note, .home .tile.big .tile-note { font-size: 1.27rem; }
 }
+
+.pl-panel:is(:fullscreen,.theater) .pl-full-handoff {
+  display:flex; justify-content:center; flex-wrap:wrap; gap: 6px 10px;
+}
+.pl-full-handoff .pill { padding-inline: 13px; }
