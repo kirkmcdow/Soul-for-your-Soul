@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Music</title>
-  <meta name="theme-color" content="#121016">
+  <meta name="theme-color" content="#161318">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.jpg">
   <link rel="apple-touch-icon" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="top">
@@ -26,17 +26,19 @@
         <div id="now-sub"></div>
       </div>
       <div class="controls">
-        <button id="prev" aria-label="Previous">⏮</button>
-        <button id="next" aria-label="Next">⏭</button>
+        <button id="prev" aria-label="Previous song">⏮</button>
+        <button id="queue-toggle" aria-label="Play or pause">⏯</button>
+        <button id="next" aria-label="Next song">⏭</button>
       </div>
     </div>
+    <button id="queue-screen" class="pill screen-toggle" type="button">Full screen</button>
   </section>
 
   <main id="view"></main>
   <div id="toast" hidden></div>
 
-  <script src="config.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="app.js?v=4"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>
 </html>

@@ -2,14 +2,14 @@
 //  EDIT THIS FILE to set up your music page.
 //  For each playlist, paste its YouTube link (or just the ID that
 //  starts with "PL…") between the quotes after `url:`.
-//  Lists with an empty url are hidden once the API key is set.
+//  Lists with an empty URL are hidden.
 // ─────────────────────────────────────────────────────────────
 window.MUSIC_CONFIG = {
-  // YouTube Data API key (see README.md, step 1). Leave empty to preview with demo songs.
+  // YouTube Data API key (see README.md, step 1). Leave empty for live YouTube playlist playback without search.
   apiKey: "",
 
   title: "Soul for Your Soul · What the Funk",
-  tagline: "Pick a playlist and find your groove.",
+  tagline: "Music to lift your spirit and move your feet.",
 
   // How long a visitor's browser keeps a playlist before re-checking YouTube.
   cacheMinutes: 60,
@@ -17,14 +17,17 @@ window.MUSIC_CONFIG = {
   sections: [
     {
       heading: "Soul for Your Soul",
+      intro: "Scripture, prayer, and soul. Come as you are.",
       playlists: [
-        { name: "Soul for Your Soul", note: "The full collection", featured: true, url: "PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z" },
+        { name: "Soul for Your Soul", note: "The full collection · Christian soul", featured: true, url: "PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z" },
+        { name: "Prayers", note: "The prayers of Jesus set to music", url: "PLQlw6hDS0Huo" },
       ],
     },
     {
       heading: "What the Funk",
+      intro: "Find the groove you came for, or stumble into a new one.",
       playlists: [
-        { name: "All Songs", note: "The master list", featured: true, url: "PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3" },
+        { name: "All Songs", note: "The complete What the Funk collection", featured: true, url: "PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3" },
         { name: "Funk", url: "PLktQ9F8zYxodpzfsmCIwr4g6dTeVyrVQQ" },
         { name: "Soul", url: "PLktQ9F8zYxofsYdBRx0z2HOuqr8Rlqa9s" },
         { name: "Dance", url: "PLktQ9F8zYxodEyUMlIf2G6P0RfEFpYgkk" },

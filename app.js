@@ -53,14 +53,44 @@
     return { name: parts[0], rest: parts.slice(1).join(" · ") };
   }
 
-  // Full screen on play. Browsers only allow this right after a tap, so it is
-  // tried on our Play/Shuffle/song taps and when a tap inside YouTube's player starts playback.
-  function goFull(el) {
-    if (!el || document.fullscreenElement || document.webkitFullscreenElement) return;
-    const f = el.requestFullscreen || el.webkitRequestFullscreen;
-    try { f && Promise.resolve(f.call(el, { navigationUI: "hide" })).catch(() => {}); } catch {}
+  // Expand the whole player panel, not the iframe: controls stay underneath.
+  const fullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const expanded = (el) => fullscreen() === el || el.classList.contains("theater");
+  let screenOp = 0;
+  function syncScreen() {
+    document.querySelectorAll(".screen-toggle").forEach((btn) => {
+      const open = expanded(btn.closest(".player-panel"));
+      btn.textContent = open ? "Exit full screen" : "Full screen";
+      btn.setAttribute("aria-pressed", String(open));
+    });
+    document.body.classList.toggle("theater-open", Boolean(document.querySelector(".player-panel.theater")));
   }
-  const onPlayingFull = (el) => (e) => { if (e.data === YT.PlayerState.PLAYING) goFull(el()); };
+  function closeScreen(el) {
+    ++screenOp;
+    if (!el) return;
+    el.classList.remove("theater");
+    if (fullscreen() === el) {
+      try { Promise.resolve((document.exitFullscreen || document.webkitExitFullscreen).call(document)).catch(() => {}); } catch {}
+    }
+    syncScreen();
+  }
+  async function goFull(el) {
+    if (!el || fullscreen() || expanded(el)) return;
+    const op = ++screenOp;
+    const request = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (request) {
+      try { await request.call(el); syncScreen(); return; } catch {}
+    }
+    if (op !== screenOp || !el.isConnected) return;
+    el.classList.add("theater");
+    syncScreen();
+  }
+  function toggleScreen(el) { expanded(el) ? closeScreen(el) : goFull(el); }
+  document.addEventListener("fullscreenchange", syncScreen);
+  document.addEventListener("webkitfullscreenchange", syncScreen);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeScreen(document.querySelector(".player-panel.theater"));
+  });
 
   let toastTimer;
   function toast(msg) {
@@ -130,6 +160,10 @@
 
   // ── Router ────────────────────────────────────────────────
   function route() {
+    closeScreen(view.querySelector(".player-panel"));
+    if (state.playlistPlayer) state.playlistPlayer.destroy();
+    state.playlistPlayer = null;
+    state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     if (h === "all") return renderList(null);
     if (bySlug[h]) return renderList(bySlug[h]);
@@ -140,6 +174,7 @@
 
   function setHeader(title, back) {
     $("#title").textContent = title;
+    document.body.classList.toggle("home", !back);
     $("#back").hidden = !back;
     document.title = title;
   }
@@ -150,12 +185,20 @@
     setHeader(C.title, false);
     view.innerHTML = `
       ${demo ? `<p class="banner">Preview mode — showing sample songs. Add your API key and playlist links in <b>config.js</b>.</p>` : ""}
-      ${C.tagline ? `<p class="tagline">${esc(C.tagline)}</p>` : ""}
+      <section class="welcome" aria-label="Welcome">
+        <div class="welcome-copy">
+          <p class="eyebrow">Kirk McDow’s music room</p>
+          <p class="welcome-title">${esc(C.tagline)}</p>
+          <p class="welcome-note">Choose a playlist. Stay for a song.</p>
+        </div>
+        <div class="record" aria-hidden="true"></div>
+      </section>
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
       </form>`}
       ${sections.map((s) => `
         <h2>${esc(s.heading)}</h2>
+        ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
         <div class="grid">
           ${s.playlists.map((p) => `
             <a class="tile${p.featured ? " big" : ""}" href="#/${p.slug}">
@@ -232,26 +275,63 @@
   function renderPlaylist(p) {
     setHeader(p.name, true);
     view.innerHTML = `
-      ${p.featured ? "" : `<p class="crumb">${esc(p.section)}</p>`}
-      <div class="pl-frame"><div id="pl-player"></div></div>
+      <p class="crumb">${esc(p.section)}</p>
+      ${p.note ? `<p class="section-intro">${esc(p.note)}</p>` : ""}
+      <section class="player-panel pl-panel" aria-label="${esc(p.name)} player">
+        <div class="pl-frame"><div id="pl-player"></div></div>
+        <div class="transport" role="group" aria-label="Playback controls">
+          <button id="pl-prev" class="pill" disabled>‹ Prev</button>
+          <button id="pl-play" class="pill primary" disabled>▶ Play</button>
+          <button id="pl-next" class="pill" disabled>Next ›</button>
+          <button id="pl-screen" class="pill screen-toggle" aria-pressed="false">Full screen</button>
+        </div>
+      </section>
       <div class="pl-actions">
-        <button id="pl-play" class="pill">▶ Play</button>
-        <button id="pl-shuffle" class="pill">⤮ Shuffle</button>
-        <a class="pill" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">YouTube ↗</a>
+        <button id="pl-shuffle" class="pill" disabled>⤮ Shuffle</button>
+        <a class="pill" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Open in YouTube ↗</a>
       </div>`;
     window.scrollTo(0, 0);
-    let pl;
+    let pl, ready = false, started = false;
+    const panel = view.querySelector(".pl-panel");
+    const playButton = $("#pl-play");
     const make = () => {
-      if (!document.getElementById("pl-player")) return;
-      pl = new YT.Player("pl-player", {
-        playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0 },
-        events: { onStateChange: onPlayingFull(() => view.querySelector(".pl-frame")) },
+      if (!panel.isConnected) return;
+      pl = state.playlistPlayer = new YT.Player("pl-player", {
+        playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin },
+        events: {
+          onReady: () => {
+            ready = true;
+            panel.querySelectorAll("button").forEach(b => b.disabled = false);
+            $("#pl-shuffle").disabled = false;
+          },
+          onStateChange: (e) => {
+            if (!panel.isConnected) return;
+            const playing = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING;
+            if (playing) started = true;
+            playButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
+          },
+          onError: () => toast("Can't play this song here. Try Next or Open in YouTube."),
+        },
       });
     };
     state.apiReady ? make() : (state.onApi = make);
-    const frame = view.querySelector(".pl-frame");
-    $("#pl-play").onclick = () => { goFull(frame); pl?.setShuffle(false); pl?.playVideoAt(0); };
-    $("#pl-shuffle").onclick = () => { goFull(frame); pl?.setShuffle(true); pl?.playVideoAt(0); };
+    $("#pl-screen").onclick = () => toggleScreen(panel);
+    $("#pl-prev").onclick = () => { if (ready) pl.previousVideo(); };
+    $("#pl-next").onclick = () => { if (ready) pl.nextVideo(); };
+    playButton.onclick = () => {
+      if (!ready) return;
+      const phase = pl.getPlayerState();
+      if (phase === YT.PlayerState.PLAYING || phase === YT.PlayerState.BUFFERING) return pl.pauseVideo();
+      if (!started) { started = true; goFull(panel); pl.playVideoAt(0); }
+      else pl.playVideo();
+    };
+    $("#pl-shuffle").onclick = () => {
+      if (!ready) return;
+      started = true;
+      goFull(panel);
+      pl.setShuffle(true);
+      pl.playVideoAt(0);
+    };
   }
 
   function draw() {
@@ -293,7 +373,7 @@
     state.queue = list;
     state.errors = 0;
     play(i);
-    goFull($("#player-wrap .frame"));
+    goFull($("#player-wrap"));
   }
 
   function play(i) {
@@ -313,7 +393,7 @@
     if (state.player || !state.apiReady || state.qi < 0) return;
     state.player = new YT.Player("player", {
       videoId: state.queue[state.qi].videoId,
-      playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin },
       events: {
         onReady: (e) => {
           state.playerReady = true;
@@ -322,7 +402,7 @@
           else e.target.playVideo();
         },
         onStateChange: (e) => {
-          if (e.data === YT.PlayerState.PLAYING) { state.errors = 0; goFull($("#player-wrap .frame")); }
+          if (e.data === YT.PlayerState.PLAYING) state.errors = 0;
           if (e.data === YT.PlayerState.ENDED) next();
         },
         onError: () => {
@@ -334,6 +414,14 @@
   window.onYouTubeIframeAPIReady = () => { state.apiReady = true; state.onApi?.(); state.onApi = null; ensurePlayer(); };
 
   function next() { if (state.qi < state.queue.length - 1) play(state.qi + 1); }
+  $("#player-wrap").classList.add("player-panel");
+  $("#queue-screen").onclick = () => toggleScreen($("#player-wrap"));
+  $("#queue-toggle").onclick = () => {
+    if (!state.playerReady) return;
+    const p = state.player;
+    if (p.getPlayerState() === YT.PlayerState.PLAYING || p.getPlayerState() === YT.PlayerState.BUFFERING) p.pauseVideo();
+    else p.playVideo();
+  };
   $("#next").onclick = next;
   $("#prev").onclick = () => {
     if (state.playerReady && state.player.getCurrentTime() > 4) state.player.seekTo(0);
