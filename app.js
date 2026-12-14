@@ -312,8 +312,8 @@
         <h2 id="shortcut-section-title">Save a shortcut</h2>
         <button type="button" class="pill" id="home-help" aria-haspopup="dialog">Add to Home Screen</button>
         <p>Save a shortcut for next time.</p>
-        <nav class="shortcut-video-links" aria-label="Short videos about saving a shortcut">
-          <a href="shortcut-guide.html?device=android&voice=3">Watch: Android phone</a>
+        <nav class="shortcut-video-links" aria-label="Guides for saving a shortcut">
+          <a href="?guide=android" data-android-guide>Android phone: step-by-step guide</a>
           <a href="shortcut-guide.html?device=iphone&voice=3">Watch: iPhone</a>
           <a href="shortcut-guide.html?device=windows&voice=3">Watch: Windows computer</a>
           <a href="shortcut-guide.html?device=mac&voice=3">Watch: Mac computer</a>
@@ -647,5 +647,105 @@
     else if (state.qi > 0) play(state.qi - 1);
   };
 
+  // A non-modal card that stays on the real page people want to save.
+  function setupAndroidWalkthrough() {
+    const card = $("#android-walkthrough");
+    const steps = [
+      { title:"Open this page in Chrome", body:"If you already see Chrome’s address bar, you’re in the right place. If you opened from a message, copy the music link below. Open Chrome, then paste it into the address bar.", example:"Chrome browser", copy:true },
+      { title:"Tap Chrome’s three dots", body:"Look next to Chrome’s address bar. Tap the three dots, then choose Install and create shortcut. On some phones it says Add to Home screen.", example:"⋮  →  Install and create shortcut" },
+      { title:"Choose Create shortcut", body:"If Chrome gives you a choice, tap Create shortcut, not Install. Keep the name Music for the Spirit, then tap Add.", example:"Create shortcut  →  Add" },
+      { title:"Find the new icon", body:"Go to your phone’s home screen and look for Music for the Spirit. If it isn’t on the first screen, swipe to the next one. Tap the icon anytime to come back.", example:"Music for the Spirit  ·  Home screen" }
+    ];
+    const link = new URL(location.pathname,location.origin).href;
+    const title = $("#walk-title"), move = $("#walk-move"), next = $("#walk-next");
+    const back = $("#walk-back"), grip = $("#walk-grip"), address = $("#walk-address");
+    let step=0, placement="bottom", drag=null, origin=null;
+    address.value=link;
+    const redraw = () => {
+      const s=steps[step];
+      $("#walk-number").textContent=`Android · Step ${step+1} of ${steps.length}`;
+      title.textContent=s.title;
+      $("#walk-copy").textContent=s.body;
+      $("#walk-example").textContent=s.example;
+      $("#walk-utilities").hidden=!s.copy;
+      address.hidden=true;
+      $("#walk-status").textContent="";
+      back.hidden=step===0;
+      next.textContent=step===steps.length-1?"Done":"Next step ›";
+      card.scrollTop=0;
+      title.focus({preventScroll:true});
+    };
+    const bounds = () => {
+      const vv=window.visualViewport;
+      return { left:vv?.offsetLeft??0, top:vv?.offsetTop??0, width:vv?.width??innerWidth, height:vv?.height??innerHeight };
+    };
+    function park(side) {
+      placement=side;
+      const b=bounds(), r=card.getBoundingClientRect();
+      card.style.left=`${Math.max(8+b.left,b.left+(b.width-r.width)/2)}px`;
+      card.style.top=`${side==="top"?b.top+9:Math.max(b.top+9,b.top+b.height-r.height-12)}px`;
+      move.textContent=side==="top"?"Move to bottom":"Move to top";
+    }
+    function constrain() {
+      if (card.hidden) return;
+      if (placement!=="free") return park(placement);
+      const b=bounds(), r=card.getBoundingClientRect();
+      const x=Math.max(b.left+8,Math.min(r.left,b.left+b.width-r.width-8));
+      const y=Math.max(b.top+8,Math.min(r.top,b.top+b.height-r.height-8));
+      card.style.left=`${x}px`;
+      card.style.top=`${y}px`;
+      move.textContent=y+r.height/2>b.top+b.height/2?"Move to top":"Move to bottom";
+    }
+    function open(from=null) {
+      origin=from;step=0;card.hidden=false;redraw();park("bottom");
+    }
+    function close() {
+      if(card.hidden)return;
+      card.hidden=true;
+      if (origin?.isConnected) origin.focus({preventScroll:true});
+    }
+    move.onclick=()=>park(move.textContent==="Move to top"?"top":"bottom");
+    next.onclick=()=>{if(step===steps.length-1)return close();step++;redraw();constrain();};
+    back.onclick=()=>{if(step){step--;redraw();constrain();}};
+    $("#walk-close").onclick=close;
+    card.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();close();}});
+    grip.addEventListener("pointerdown",e=>{
+      if(e.button!==0) return;
+      const r=card.getBoundingClientRect();
+      drag={x:e.clientX-r.left,y:e.clientY-r.top,id:e.pointerId};
+      placement="free";
+      grip.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    grip.addEventListener("pointermove",e=>{
+      if (!drag||drag.id!==e.pointerId) return;
+      card.style.left=`${e.clientX-drag.x}px`;
+      card.style.top=`${e.clientY-drag.y}px`;
+      constrain();
+    });
+    for(const evt of ["pointerup","pointercancel","lostpointercapture"])grip.addEventListener(evt,()=>{drag=null;});
+    window.addEventListener("resize",constrain);
+    window.visualViewport?.addEventListener("resize",constrain);
+    window.visualViewport?.addEventListener("scroll",constrain);
+    $("#walk-copy-link").onclick=async()=>{
+      try{await navigator.clipboard.writeText(link);$("#walk-status").textContent="Copied. Open Chrome and paste into the address bar.";}
+      catch{address.hidden=false;address.focus();address.select();$("#walk-status").textContent="The link is selected. Choose Copy.";}
+      constrain();
+    };
+    view.addEventListener("click",e=>{
+      const a=e.target.closest("[data-android-guide]");
+      if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      e.preventDefault();open(a);
+    });
+    const url=new URL(location.href);
+    if(url.searchParams.get("guide")==="android"){
+      // Save the clean music URL, not a shortcut that opens this guide every time.
+      url.searchParams.delete("guide");
+      history.replaceState(history.state,"",url);
+      open();
+    }
+  }
+
   route();
+  setupAndroidWalkthrough();
 })();

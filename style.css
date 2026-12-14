@@ -355,3 +355,37 @@ body.home {
 .home .home-help p { color: #472e53; margin-top: 11px; font-size: 1.14rem; }
 .home .home-help > button { background: #4d2c60; }
 .shortcut-video-links a { border-color: #745080; color: #3d2450; }
+
+/* An optional guide on top of the real page, which stays clickable underneath. */
+.walk-card[hidden],.walk-card [hidden]{display:none!important}
+.walk-card{
+  position:fixed;z-index:70;top:12px;left:10px;width:min(460px,calc(100vw - 20px));
+  max-height:min(68vh,calc(100vh - 18px));max-height:min(68dvh,calc(100dvh - 18px));overflow:auto;
+  overscroll-behavior:contain;color:#291a32;background:#fffbf5;color-scheme:light;
+  border:2px solid #795487;border-radius:17px;box-shadow:0 9px 30px #291a3255;
+}
+.walk-head{
+  position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:5px;padding:6px 8px;
+  background:#efe1f6;border-bottom:2px solid #c2a7ca;color:#3b244d;
+}
+.walk-grip{touch-action:none;user-select:none;cursor:grab;flex:1 1 auto;min-height:44px;display:flex;align-items:center;gap:3px;font-size:1.02rem;font-weight:750}
+.walk-grip span{font-size:1.22rem}
+.walk-content{padding:12px 14px 15px}
+.walk-number{font-size:1rem;font-weight:800;color:#5c2d70;margin:0 0 5px}
+.walk-card h2{font-size:clamp(1.39rem,5.7vw,1.75rem);line-height:1.18;margin:0 0 9px;letter-spacing:0;text-transform:none;color:#291a32}
+#walk-copy{font-size:clamp(1.12rem,4.9vw,1.26rem);margin:0;line-height:1.36}
+.walk-example{background:#ffe297;color:#352401;border:1px solid #84531e;border-radius:9px;padding:8px 10px;margin:10px 0;font-size:1.1rem;font-weight:750;line-height:1.25}
+.walk-card button{
+  min-height:44px;background:#fffaf5;color:#482752;border:1px solid #8f639b;border-radius:9px;
+  padding:6px 9px;font-size:1.01rem;font-weight:750;line-height:1.17;cursor:pointer;
+}
+#walk-close{min-width:44px;font-size:1.45rem}
+.walk-card button:hover{background:#f5e6fb}
+.walk-nav{display:flex;justify-content:flex-end;gap:8px}
+.walk-card .walk-next{background:#502d60;color:#fff;min-height:51px;padding-inline:14px;font-size:1.11rem}
+.walk-card .walk-next:hover{background:#6b4580}
+#walk-utilities{margin-bottom:11px}
+#walk-status{font-size:1rem;margin:4px 0 0}
+#walk-status:empty{display:none}
+#walk-address{width:100%;margin-top:6px}
+.walk-card :focus-visible{outline:3px solid #174979;outline-offset:2px}

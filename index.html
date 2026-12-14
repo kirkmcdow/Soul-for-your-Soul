@@ -25,7 +25,7 @@
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <link rel="icon" href="icon.jpg">
   <link rel="apple-touch-icon" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <header class="top">
@@ -51,9 +51,31 @@
 
   <main id="view"></main>
   <div id="toast" hidden></div>
+  <aside id="android-walkthrough" class="walk-card" aria-labelledby="walk-title" hidden>
+    <div class="walk-head">
+      <div class="walk-grip" id="walk-grip"><span aria-hidden="true">⠿</span> Drag to move</div>
+      <button type="button" id="walk-move">Move to top</button>
+      <button type="button" id="walk-close" aria-label="Close Android guide">×</button>
+    </div>
+    <div class="walk-content">
+      <p class="walk-number" id="walk-number"></p>
+      <h2 id="walk-title" tabindex="-1"></h2>
+      <p id="walk-copy"></p>
+      <div id="walk-example" class="walk-example"></div>
+      <div id="walk-utilities" hidden>
+        <button type="button" id="walk-copy-link">Copy music link</button>
+        <input id="walk-address" type="url" aria-label="Music page address" readonly hidden>
+        <p id="walk-status" role="status"></p>
+      </div>
+      <div class="walk-nav">
+        <button type="button" id="walk-back" hidden>Back</button>
+        <button type="button" class="walk-next" id="walk-next">Next step ›</button>
+      </div>
+    </div>
+  </aside>
 
   <script src="config.js?v=17"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>
 </html>
