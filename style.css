@@ -446,3 +446,44 @@ body.home {
 .pl-panel[hidden], .pl-actions[hidden] { display:none !important; }
 
 .offline-menu-tile{display:grid;gap:.42rem;align-content:start}.offline-menu-tile>.tile{width:100%}.offline-menu-tile>.playlist-download{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:44px}
+
+/* Portrait keeps the existing underneath-controls layout. */
+.player-rail { display:contents; }
+@media (orientation:landscape) {
+  .player-panel:is(:fullscreen,.theater) {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(112px,18vw,184px);
+    grid-template-rows:minmax(0,1fr); align-items:stretch; gap:clamp(4px,1vw,11px);
+    justify-content:stretch; box-sizing:border-box;
+  }
+  .player-panel:is(:fullscreen,.theater) :is(.pl-frame,.frame) {
+    grid-column:1; grid-row:1; margin:0; min-width:0; width:100%; height:100%;
+  }
+  .player-panel:is(:fullscreen,.theater) .player-rail {
+    grid-column:2; grid-row:1; display:block; min-width:0; min-height:0;
+    padding:4px 4px 6px; overflow:auto; overscroll-behavior:contain;
+    border-left:1px solid #ffffff28; scrollbar-width:thin; align-content:safe center;
+  }
+  .player-rail .autoplay-note { font-size:.82rem; line-height:1.15; padding:3px 0; margin:0 0 4px; }
+  .player-panel:is(:fullscreen,.theater) .transport {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:0;
+  }
+  .player-panel:is(:fullscreen,.theater) :is(.transport,.pl-full-handoff,.queue-rail) .pill {
+    min-height:44px; min-width:0; padding:4px 5px; text-align:center;
+    font-size:clamp(.83rem,1.8vw,1.09rem); line-height:1.17; white-space:normal;
+  }
+  .player-panel:is(:fullscreen,.theater) :is(#pl-play,#pl-screen,[data-current-offline]) { grid-column:1/-1; }
+  .player-panel:is(:fullscreen,.theater) #pl-play { grid-row:1; }
+  .pl-panel:is(:fullscreen,.theater) .pl-full-handoff {
+    display:grid; grid-template-columns:1fr; gap:4px; padding:4px 0 0;
+  }
+  #player-wrap.player-panel:is(:fullscreen,.theater) { max-width:none; top:0; }
+  #player-wrap.player-panel.theater { position:fixed; }
+  .player-panel:is(:fullscreen,.theater) .queue-rail .now {
+    display:block; border-radius:8px; padding:6px;
+  }
+  .player-panel:is(:fullscreen,.theater) .queue-rail .controls {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px;
+  }
+  .player-panel:is(:fullscreen,.theater) .queue-rail .controls button { min-height:44px; padding:3px 1px; font-size:1.06rem; }
+  .player-panel:is(:fullscreen,.theater) #queue-screen { display:block; width:100%; margin:5px 0 0; }
+}

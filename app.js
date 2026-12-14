@@ -489,6 +489,7 @@
       ${p.note ? `<p class="section-intro">${esc(p.note)}</p>` : ""}
       <section class="player-panel pl-panel" aria-label="${esc(p.name)} player" ${offlinePrayers ? "hidden" : ""}>
         <div class="pl-frame"><div id="pl-player"></div></div>
+        <div class="player-rail">
         <p class="autoplay-note" id="autoplay-note" role="status" hidden>Tap Play to start listening.</p>
         <div class="transport" role="group" aria-label="Playback controls">
           <button id="pl-prev" class="pill" disabled>‹ Prev</button>
@@ -498,6 +499,7 @@
           ${hasDownloads?'<button type="button" class="pill" data-current-offline hidden>Download song</button>':""}
         </div>
         <div class="pl-full-handoff"><button id="pl-full-shuffle" class="pill" disabled>⤮ Shuffle</button>${youtubeLink()}</div>
+        </div>
       </section>
       <div class="pl-actions" ${offlinePrayers ? "hidden" : ""}>
         <button id="pl-shuffle" class="pill" disabled>⤮ Shuffle</button>
