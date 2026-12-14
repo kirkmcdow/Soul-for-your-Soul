@@ -154,3 +154,43 @@ h2 { margin-bottom:5px; }
 .library-tile { grid-column:1/-1; min-height:62px; background:#392b3a; border-color:#e9bc7773; }
 .library-tile .tile-name { color:var(--accent); }
 .tile::after { content:"›" / ""; }
+
+/* Give the desktop browser and installed window the same spacious layout. */
+@media (min-width: 760px) and (pointer: fine) {
+  main { width: min(100%, 1380px); max-width: none; padding: 28px clamp(24px, 4vw, 60px) 46px; }
+  .top { padding-inline: max(24px, calc((100vw - 1260px) / 2)); gap: 16px; }
+  .top h1 { font-size: 1.45rem; }
+  .back { min-width: 44px; min-height: 44px; padding: 0; }
+  .welcome { padding: clamp(36px, 5vw, 64px); }
+  .welcome-title { font-size: clamp(3.15rem, 5.6vw, 5.4rem); }
+  .welcome-note, .section-intro { font-size: 1.08rem; }
+  .collection { margin-top: 30px; }
+  .collection-title .tile { min-height: 94px; }
+  .tile.big .tile-name { font-size: 1.75rem; }
+  .tile { min-height: 72px; padding-left: 20px; }
+  .tile-name { font-size: 1.18rem; }
+  .tile-note { font-size: .96rem; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .library-tile { min-height: 70px; }
+  .pl-panel:not(:fullscreen):not(.theater), .pl-actions {
+    width: min(100%, 1180px); margin-inline: auto;
+  }
+  .pl-panel:not(:fullscreen):not(.theater) .pl-frame {
+    width: min(100%, max(560px, calc((100dvh - 190px) * 1.7778)));
+    margin-inline: auto;
+  }
+  .transport { gap: 12px; padding: 12px 0; }
+  .transport .pill, .pl-actions .pill {
+    flex: 0 1 auto; font-size: 1rem; min-height: 50px; min-width: 112px;
+    padding: 10px 18px; line-height: 30px;
+  }
+  .pl-actions { justify-content: center; gap: 12px; }
+  #player-wrap:not(:fullscreen):not(.theater) { max-width: min(1180px, 100%); top: 68px; }
+  #player-wrap:not(:fullscreen):not(.theater) .frame { max-height: 58vh; }
+}
+@media (min-width: 1120px) and (pointer: fine) {
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 759px) and (display-mode: standalone) and (pointer: fine) {
+  .top .back, .transport .pill, .pl-actions .pill { min-height: 46px; }
+}
