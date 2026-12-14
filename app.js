@@ -236,6 +236,15 @@
     document.title = title;
   }
 
+  function playlistStats(p) {
+    if (!Number.isInteger(p?.tracks) || !Number.isFinite(p?.seconds)) return "";
+    const roundedMinutes = Math.round(p.seconds / 60);
+    const hours = Math.floor(roundedMinutes / 60);
+    const mins = roundedMinutes % 60;
+    const runtime = hours ? `${hours} hr${mins ? ` ${mins} min` : ""}` : `${mins} min`;
+    return `<span class="tile-stats" id="stats-${p.slug}">${p.tracks} ${p.tracks === 1 ? "track" : "tracks"} · ${runtime}</span>`;
+  }
+
   // ── Home ──────────────────────────────────────────────────
 
   // A browser shortcut is enough; do not send visitors into an install flow.
@@ -250,9 +259,12 @@
     const ua = navigator.userAgent || "";
     const preferred = /android/i.test(ua) ? "android"
       : /iphone|ipad|ipod/i.test(ua) || (/mac/i.test(ua) && navigator.maxTouchPoints > 1) ? "apple"
-      : "desktop";
-    help.querySelector(`[data-home-guide="${preferred}"]`).open = true;
+      : /mac/i.test(ua) ? "mac" : "windows";
+    help.querySelector(`[data-home-guide="${preferred === "iphone" ? "apple" : preferred === "mac" || preferred === "windows" ? "desktop" : preferred}"]`)?.setAttribute("open", "");
     homeHelp.onclick = () => {
+      const device = preferred === "apple" ? "iphone" : preferred;
+      const direct = view.querySelector(`[data-shortcut-guide="${device}"]`);
+      if (direct) { direct.click(); return; }
       if (typeof help.showModal === "function") help.showModal();
       else help.setAttribute("open", "");
     };
@@ -295,30 +307,43 @@
           </a></h2>` : `<h2>${esc(s.heading)}</h2>`}
           ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
           ${library || lists.length ? `<div class="grid">
-            ${library ? `<a class="tile library-tile" href="#/${library.slug}" aria-label="All Tracks: ${esc(s.heading)}">
+            ${library ? `<a class="tile library-tile" href="#/${library.slug}" aria-label="All Tracks: ${esc(s.heading)}" ${Number.isFinite(library.seconds) ? `aria-describedby="stats-${library.slug}"` : ""}>
               <span class="tile-name">All Tracks</span>
               <span class="tile-note">Play the full library</span>
+              ${playlistStats(library)}
             </a>` : ""}
             ${lists.map((p) => `
               <a class="tile" href="#/${p.slug}">
                 <span class="tile-name">${esc(p.name)}</span>
                 ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
+                ${playlistStats(p)}
               </a>`).join("")}
           </div>` : ""}
         </section>`;
       }).join("")}
       ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}
+      ${C.playlistStatsChecked ? `<p class="playlist-stats-date">Track counts and play times checked ${esc(C.playlistStatsChecked)}. Play times are rounded to the nearest minute.</p>` : ""}
       <footer class="home-help" aria-labelledby="shortcut-section-title">
         <h2 id="shortcut-section-title">Save a shortcut</h2>
         <button type="button" class="pill" id="home-help" aria-haspopup="dialog">Add to Home Screen</button>
         <p>Save a shortcut for next time.</p>
         <nav class="shortcut-video-links" aria-label="Guides for saving a shortcut">
-          <a href="?guide=android" data-android-guide>Android phone: step-by-step guide</a>
-          <a href="shortcut-guide.html?device=iphone&voice=3">Watch: iPhone</a>
-          <a href="shortcut-guide.html?device=windows&voice=3">Watch: Windows computer</a>
-          <a href="shortcut-guide.html?device=mac&voice=3">Watch: Mac computer</a>
+          <a href="?guide=android" data-shortcut-guide="android">Android phone: step-by-step guide</a>
+          <a href="?guide=iphone" data-shortcut-guide="iphone">iPhone: step-by-step guide</a>
+          <a href="?guide=windows" data-shortcut-guide="windows">Windows computer: step-by-step guide</a>
+          <a href="?guide=mac" data-shortcut-guide="mac">Mac computer: step-by-step guide</a>
         </nav>
       </footer>
+      <section class="listening-help" aria-labelledby="listening-help-title">
+        <h2 id="listening-help-title">Listening help</h2>
+        <h3>Music stopped when your screen went dark?</h3>
+        <p>Wake your phone, return to this page, and tap <strong>Play</strong>. This player can try to keep your screen awake while music plays, but it can’t keep playing reliably once your phone locks.</p>
+        <p>Want to listen with the screen off? While a song is playing, tap <strong>Open in YouTube</strong>. Use the YouTube app while signed in with YouTube Premium.</p>
+        <h3>Can I download the music?</h3>
+        <p>This site streams from YouTube. It doesn’t download song files. If you have YouTube Premium, open the song or playlist in the YouTube app and tap <strong>Download</strong> if you see it. You’ll find it under <strong>Downloads</strong> in YouTube, not in your phone’s music files.</p>
+        <p><strong>Looking ahead:</strong> We’d like to offer music files you can save and play without YouTube. That option isn’t available yet.</p>
+        <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
+      </section>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
         <h2 id="home-help-title">Keep the music a tap away</h2>
         <p>Save a shortcut. You don’t need to download anything.</p>
@@ -648,18 +673,43 @@
   };
 
   // The guide lives on the page visitors want to save. Drag anywhere on it except a control.
-  function setupAndroidWalkthrough() {
-    const card = $("#android-walkthrough"), title = $("#walk-title");
+  function setupShortcutWalkthrough() {
+    const card = $("#shortcut-walkthrough"), title = $("#walk-title");
     const back = $("#walk-back"), next = $("#walk-next"), address = $("#walk-address");
-    const steps = [
-      {title:"Open this page in Chrome", body:"Already in Chrome? Tap Next step. If you opened this from a message, tap that app’s three dots (⋮), then tap Open in Chrome or Open in browser.", example:"⋮  →  Open in Chrome", copy:true},
-      {title:"Tap Chrome’s three dots", body:"Now look beside Chrome’s address bar. Tap its three dots. Choose Install and create shortcut. On some phones it says Add to Home screen.", example:"⋮  →  Install and create shortcut"},
-      {title:"Choose Create shortcut", body:"If Chrome gives you a choice, tap Create shortcut, not Install. Keep the name Music for the Spirit, then tap Add.", example:"Create shortcut  →  Add"},
-      {title:"Find the new icon", body:"Go to your phone’s Home screen and look for Music for the Spirit. If it isn’t on the first screen, swipe to the next one. Tap the icon anytime to come back.", example:"Music for the Spirit  ·  Home screen"}
-    ];
-    const guideLink = new URL(location.pathname, location.origin);
-    guideLink.searchParams.set("guide","android");
-    address.value=guideLink.href;
+    const guides = {
+      android:{label:"Android shortcut",steps:[
+        {title:"Open this page in Chrome",body:"Already in Chrome? Tap Next step. If you opened this from a message, tap that app’s three dots (⋮), then tap Open in Chrome or Open in browser.",example:"⋮  →  Open in Chrome",copy:"guide",hint:"Only if you don’t see Open in Chrome:"},
+        {title:"Tap Chrome’s three dots",body:"Now look beside Chrome’s address bar. Tap its three dots. Choose Install and create shortcut. On some phones it says Add to Home screen.",example:"⋮  →  Install and create shortcut"},
+        {title:"Choose Create shortcut",body:"If Chrome gives you a choice, tap Create shortcut, not Install. Keep the name Music for the Spirit, then tap Add.",example:"Create shortcut  →  Add"},
+        {title:"Find the new icon",body:"Go to your phone’s Home screen and look for Music for the Spirit. If it isn’t on the first screen, swipe to the next one. Tap the icon anytime to come back.",example:"Music for the Spirit  ·  Home screen"}
+      ]},
+      iphone:{label:"iPhone shortcut",steps:[
+        {title:"Open this page in Safari",body:"Already in Safari? Tap Next step. If a message opened this page, look in its menu or Share options for Open in Safari. If you don’t see it, copy the guide link, then paste it into Safari’s address bar.",example:"Open in Safari",copy:"guide",hint:"Only if you don’t see Open in Safari:"},
+        {title:"Tap Share in Safari",body:"Look for a square with an arrow pointing up. If you don’t see Share, tap More (⋯) first.",example:"↑  Share"},
+        {title:"Add it to your Home Screen",body:"Scroll down and tap Add to Home Screen. If that option is missing, look under Edit Actions. If you see Open as Web App, turn it off to keep opening in Safari. Then tap Add.",example:"Add to Home Screen  →  Add"},
+        {title:"Find the new icon",body:"Go to your iPhone’s Home Screen and look for Music for the Spirit. Tap it whenever you want to listen.",example:"Music for the Spirit  ·  Home Screen"}
+      ]},
+      windows:{label:"Windows shortcut",steps:[
+        {title:"Copy the music link",body:"Click Copy music link below. This copies the music page itself, not the guide.",example:"Copy music link",copy:"music",hint:"Click once, then go to the next step:"},
+        {title:"Make a desktop shortcut",body:"Go to your Windows desktop. Right-click an empty spot. Move the pointer over New, then click Shortcut.",example:"Right-click desktop  →  New  →  Shortcut"},
+        {title:"Paste the link",body:"Click in the box that asks for the location. Press Ctrl + V to paste the music link, then click Next.",example:"Ctrl + V  →  Next"},
+        {title:"Name it and finish",body:"Type Music for the Spirit, then click Finish. Double-click the new desktop icon whenever you want to listen.",example:"Music for the Spirit  →  Finish"}
+      ]},
+      mac:{label:"Mac shortcut",steps:[
+        {title:"Open this page in Safari",body:"Already in Safari? Tap Next step. Otherwise, copy the guide link and paste it into Safari’s address bar. Leave a bit of your desktop showing next to Safari.",example:"Safari  ·  Music for the Spirit",copy:"guide",hint:"Only if you’re not already in Safari:"},
+        {title:"Highlight the music page address",body:"Press Command + L to highlight the address at the top of Safari. This is the address of the music page, not a separate app.",example:"⌘ + L  →  Highlight the address"},
+        {title:"Drag the link onto the desktop",body:"Click and hold the highlighted address. Drag it to a blank part of your desktop and let go. If the page icon appears beside the address, you can drag that instead.",example:"Website address  →  Desktop"},
+        {title:"Find your new shortcut",body:"Double-click the new shortcut whenever you want to listen. Nothing was installed.",example:"Music for the Spirit  ·  Desktop"}
+      ]}
+    };
+    let device="android";
+    const isDevice = key => Object.prototype.hasOwnProperty.call(guides,key);
+    const steps = () => guides[device].steps;
+    const copyUrl = mode => {
+      const url=new URL(location.pathname,location.origin);
+      if(mode==="guide")url.searchParams.set("guide",device);
+      return url.href;
+    };
     const fingers = new Map();
     let step=0, zoom=1, gesture=null, origin=null;
     const bounds = () => {
@@ -692,21 +742,28 @@
       card.style.top=`${clamp(y,b.t+8,b.t+b.h-r.height-8)}px`;
     }
     function redraw(){
-      const s=steps[step], old=card.getBoundingClientRect();
-      $("#walk-number").textContent=`Step ${step+1} of ${steps.length}`;
+      const s=steps()[step], old=card.getBoundingClientRect();
+      $("#walk-device").textContent=guides[device].label;
+      $("#walk-number").textContent=`Step ${step+1} of ${steps().length}`;
       title.textContent=s.title;
       $("#walk-copy").textContent=s.body;
       $("#walk-example").textContent=s.example;
       $("#walk-utilities").hidden=!s.copy;
       address.hidden=true;
+      if(s.copy){
+        address.value=copyUrl(s.copy);
+        $("#walk-fallback").textContent=s.hint||"";
+        $("#walk-copy-link").textContent=s.copy==="music"?"Copy music link":"Copy guide link";
+      }
       $("#walk-status").textContent="";
       back.hidden=step===0;
-      next.textContent=step===steps.length-1?"Done":"Next step ›";
+      next.textContent=step===steps().length-1?"Done":"Next step ›";
       fitScale(zoom);position(old.left,old.top);
       card.scrollTop=0;title.focus({preventScroll:true});
     }
-    function open(from=null){
-      origin=from;step=0;zoom=1;card.hidden=false;redraw();
+    function open(key,from=null){
+      if(!isDevice(key))return;
+      device=key;origin=from;step=0;zoom=1;card.hidden=false;redraw();
       const b=bounds(), r=card.getBoundingClientRect();
       position(b.l+(b.w-r.width)/2,b.t+b.h-r.height-12);
     }
@@ -749,28 +806,31 @@
     window.addEventListener("resize",onResize);
     window.visualViewport?.addEventListener("resize",onResize);
     window.visualViewport?.addEventListener("scroll",onResize);
-    next.onclick=()=>{if(step===steps.length-1)close();else{step++;redraw();}};
+    next.onclick=()=>{if(step===steps().length-1)close();else{step++;redraw();}};
     back.onclick=()=>{if(step){step--;redraw();}};
     $("#walk-close").onclick=close;
     card.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();close();}});
     $("#walk-copy-link").onclick=async()=>{
-      try{await navigator.clipboard.writeText(guideLink.href);$("#walk-status").textContent="Copied. Open Chrome and paste the link. This guide will open there.";}
-      catch{address.hidden=false;address.focus();address.select();$("#walk-status").textContent="The link is selected. Tap Copy, then paste it in Chrome.";}
+      try{const s=steps()[step];
+        await navigator.clipboard.writeText(copyUrl(s.copy));
+        $("#walk-status").textContent=s.copy==="music"?"Copied. Tap Next step.":`Copied. Paste it into ${device==="android"?"Chrome":"Safari"} to reopen this guide there.`;}
+      catch{address.hidden=false;address.focus();address.select();$("#walk-status").textContent="The link is selected. Choose Copy.";}
       onResize();
     };
     view.addEventListener("click",e=>{
-      const a=e.target.closest("[data-android-guide]");
+      const a=e.target.closest("[data-shortcut-guide]");
       if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-      e.preventDefault();open(a);
+      e.preventDefault();open(a.dataset.shortcutGuide,a);
     });
     const url=new URL(location.href);
-    if(url.searchParams.get("guide")==="android"){
+    const requested=url.searchParams.get("guide");
+    if(isDevice(requested)){
       url.searchParams.delete("guide");
       history.replaceState(history.state,"",url);
-      open();
+      open(requested);
     }
   }
 
   route();
-  setupAndroidWalkthrough();
+  setupShortcutWalkthrough();
 })();

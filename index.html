@@ -25,7 +25,7 @@
   <link rel="manifest" href="manifest.webmanifest?v=5">
   <link rel="icon" href="icon.jpg">
   <link rel="apple-touch-icon" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <header class="top">
@@ -51,10 +51,10 @@
 
   <main id="view"></main>
   <div id="toast" hidden></div>
-  <aside id="android-walkthrough" class="walk-card" aria-labelledby="walk-title" hidden>
+  <aside id="shortcut-walkthrough" class="walk-card" aria-labelledby="walk-title" hidden>
     <div class="walk-head">
-      <div class="walk-device">Android shortcut</div>
-      <button type="button" id="walk-close" aria-label="Close Android guide">×</button>
+      <div class="walk-device" id="walk-device">Shortcut guide</div>
+      <button type="button" id="walk-close" aria-label="Close shortcut guide">×</button>
     </div>
     <div class="walk-content">
       <p class="walk-number" id="walk-number"></p>
@@ -62,7 +62,7 @@
       <p id="walk-copy"></p>
       <div id="walk-example" class="walk-example"></div>
       <div id="walk-utilities" hidden>
-        <p class="walk-fallback">Only if you don’t see Open in Chrome:</p>
+        <p class="walk-fallback" id="walk-fallback"></p>
         <button type="button" id="walk-copy-link">Copy guide link</button>
         <input id="walk-address" type="url" aria-label="Music page address" readonly hidden>
         <p id="walk-status" role="status"></p>
@@ -74,8 +74,8 @@
     </div>
   </aside>
 
-  <script src="config.js?v=17"></script>
-  <script src="app.js?v=20"></script>
+  <script src="config.js?v=21"></script>
+  <script src="app.js?v=21"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>
 </html>

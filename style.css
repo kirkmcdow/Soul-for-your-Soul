@@ -403,3 +403,27 @@ body.home {
 .walk-card .walk-next,.walk-card #walk-back,.walk-card #walk-copy-link{font-size:calc(1.04rem * var(--walk-zoom))}
 .walk-fallback{color:#4e385b;font-size:calc(.95rem * var(--walk-zoom));line-height:1.24;margin:0 0 5px}
 #walk-address{user-select:text;cursor:text}
+
+.home .tile-stats{
+  display:block;color:#482b45;font-size:clamp(1.02rem,4.1vw,1.2rem);
+  font-weight:750;line-height:1.25;margin-top:5px;
+}
+.playlist-stats-date{
+  color:#593a52;font-size:clamp(.9rem,3.6vw,1.02rem);margin:20px 0 0;
+}
+
+/* Keep listening help readable and visible without another menu. */
+.listening-help {
+  margin: 1.25rem 0 0;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border-radius: 1.2rem;
+  background: #f5e7cf;
+  color: #291d16;
+  text-align: left;
+  font-size: clamp(1.14rem, 2.4vw, 1.32rem);
+  line-height: 1.55;
+}
+.listening-help h2 { margin: 0 0 .75rem; color: inherit; }
+.listening-help h3 { margin: 1.3rem 0 .35rem; font-size: 1.12em; color: inherit; }
+.listening-help p { margin: .45rem 0 .8rem; }
+.listening-help-link { display: inline-block; padding: .35rem 0; color: #6f330f; text-decoration: underline; font-weight: 700; }
