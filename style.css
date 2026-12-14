@@ -312,3 +312,15 @@ body.home {
   .home .welcome-copy { padding-top: 51px; }
   .transport .pill { padding-inline: 8px; }
 }
+
+/* Scale the text into the available width rather than adding more columns. */
+.home main { max-width: 1400px; padding-inline: clamp(12px, 2.7vw, 38px); }
+.home .welcome-copy { max-width: 780px; }
+.home .welcome-title { font-size: clamp(2.8rem, 10.5vw, 6.25rem); }
+.home .tile.big .tile-name { font-size: clamp(1.85rem, 7.4vw, 3rem); }
+@media (min-width: 760px) and (pointer: fine) {
+  .home .tile { min-height: 103px; }
+  .home .collection-title .tile { min-height: 125px; }
+  .home .tile:not(.big) .tile-name { font-size: 1.83rem; }
+  .home .tile-note, .home .tile.big .tile-note { font-size: 1.27rem; }
+}
