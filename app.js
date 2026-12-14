@@ -1,7 +1,7 @@
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
-  const isPrayers = (p) => p?.id === "PLQlw6hDS0Huo";
+  const hasOffline = (p) => Offline?.supports(p?.id);
   const $ = (s) => document.querySelector(s);
   const view = $("#view");
   const CACHE_MS = (C.cacheMinutes ?? 60) * 60e3;
@@ -46,6 +46,7 @@
 
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>Download playlist</a><span class="tile-stats" data-offline-saved="${p.id}" hidden></span>`:"";
   const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
 
@@ -217,7 +218,7 @@
     if (h === "all") return renderList(null);
     if (bySlug[h]) {
       const p = bySlug[h];
-      if (isPrayers(p) && Offline && (buttonsOnly || !navigator.onLine)) return renderPlaylist(p, autoplay);
+      if (hasOffline(p) && Offline && (buttonsOnly || !navigator.onLine)) return renderPlaylist(p, autoplay);
       return renderList(p, autoplay);
     }
     renderHome();
@@ -226,9 +227,11 @@
   for (const event of ["online","offline"]) window.addEventListener(event, () => {
     const root = view.querySelector("#prayers-downloads");
     if (root?.querySelector("audio") && !root.querySelector("audio").paused) return;
-    if (isPrayers(bySlug[location.hash.replace(/^#\/?/, "")])) route();
+    if (hasOffline(bySlug[location.hash.replace(/^#\/?/, "")])) route();
   });
+  let jumpToDownloads=false;
   view.addEventListener("click", (e) => {
+    if(e.target.closest("[data-download-menu]")&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)jumpToDownloads=true;
     if (!buttonsOnly || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (!document.body.classList.contains("home")) return;
     const tile = e.target.closest("a.tile[href^='#/']");
@@ -319,18 +322,17 @@
           </a></h2>` : `<h2>${esc(s.heading)}</h2>`}
           ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
           ${library || lists.length ? `<div class="grid">
-            ${library ? `<a class="tile library-tile" href="#/${library.slug}" aria-label="All Tracks: ${esc(s.heading)}" ${Number.isFinite(library.seconds) ? `aria-describedby="stats-${library.slug}"` : ""}>
+            ${library ? `${hasOffline(library)?'<div class="offline-menu-tile">':""}<a class="tile library-tile" href="#/${library.slug}" aria-label="All Tracks: ${esc(s.heading)}" ${Number.isFinite(library.seconds) ? `aria-describedby="stats-${library.slug}"` : ""}>
               <span class="tile-name">All Tracks</span>
               <span class="tile-note">Play the full library</span>
               ${playlistStats(library)}
-            </a>` : ""}
+            </a>${offlineMenu(library)}${hasOffline(library)?"</div>":""}` : ""}
             ${lists.map((p) => `
-              <a class="tile" href="#/${p.slug}">
+              ${hasOffline(p)?'<div class="offline-menu-tile">':""}<a class="tile" href="#/${p.slug}">
                 <span class="tile-name">${esc(p.name)}</span>
                 ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
                 ${playlistStats(p)}
-                ${isPrayers(p) ? '<span class="tile-stats" data-prayers-saved hidden></span>' : ""}
-              </a>`).join("")}
+              </a>${offlineMenu(p)}${hasOffline(p)?"</div>":""}`).join("")}
           </div>` : ""}
         </section>`;
       }).join("")}
@@ -352,11 +354,11 @@
         <h3>Music stopped when your screen went dark?</h3>
         <p>Wake your phone, return to this page, and tap <strong>Play</strong>. This player can try to keep your screen awake while music plays, but it can’t keep playing reliably once your phone locks.</p>
         <p>Want to listen with the screen off? While a song is playing, tap <strong>Open in YouTube</strong>. Use the YouTube app while signed in with YouTube Premium.</p>
-        <p>Saved Prayers audio can play without internet. Playing with the screen off also depends on your phone and browser. If it stops when you lock your phone, use the YouTube app with Premium for screen-off listening.</p>
+        <p>Saved audio can play without internet. Playing with the screen off also depends on your phone and browser. If it stops when you lock your phone, use the YouTube app with Premium for screen-off listening.</p>
         <h3>How do I listen without internet?</h3>
         <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
-        <p><strong>Download Prayers here.</strong> Open <strong>Prayers</strong> and tap <strong>Download playlist</strong> to save all three songs (about 11 MB), or tap <strong>Download song</strong> next to a track. Once it says <strong>Saved offline</strong>, you can play it from Prayers in this same browser, even without internet.</p>
-        <p>These are audio copies, separate from YouTube Downloads. Only Prayers has this option today.</p>
+        <p><strong>Download Prayers or Narrow Road here.</strong> Open either playlist and tap <strong>Download playlist</strong> to save it all, or tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
+        <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads. Other playlists are not yet available to save here.</p>
         <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
       </section>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
@@ -478,7 +480,7 @@
   // ── Simple mode: one playlist, played whole by YouTube's player ──
   function renderPlaylist(p, autoplay = false) {
     const playlistUrl = `https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}`;
-    const hasDownloads = isPrayers(p) && !!Offline;
+    const hasDownloads = hasOffline(p) && !!Offline;
     const offlinePrayers = hasDownloads && !navigator.onLine;
     const youtubeLink = (extraClass = "") => `<a class="pill ${extraClass}" data-youtube-handoff href="${playlistUrl}" target="_blank" rel="noopener">Open in YouTube ↗</a>`;
     setHeader(p.featured ? `${p.section} · All Tracks` : p.name, true);
@@ -493,6 +495,7 @@
           <button id="pl-play" class="pill primary" disabled>▶ Play</button>
           <button id="pl-next" class="pill" disabled>Next ›</button>
           <button id="pl-screen" class="pill screen-toggle" aria-pressed="false">Full screen</button>
+          ${hasDownloads?'<button type="button" class="pill" data-current-offline hidden>Download song</button>':""}
         </div>
         <div class="pl-full-handoff"><button id="pl-full-shuffle" class="pill" disabled>⤮ Shuffle</button>${youtubeLink()}</div>
       </section>
@@ -500,13 +503,14 @@
         <button id="pl-shuffle" class="pill" disabled>⤮ Shuffle</button>
         ${youtubeLink()}
       </div>
-      ${hasDownloads ? Offline.markup() : ""}`;
+      ${hasDownloads ? Offline.markup(p.id) : ""}`;
     window.scrollTo(0, 0);
     if (hasDownloads) {
       Offline.mount(view.querySelector("#prayers-downloads"), {
-        offline: offlinePrayers,
+        playlistId:p.id,offline: offlinePrayers,
         pauseYouTube: () => { try { state.playlistPlayer?.pauseVideo(); } catch {} },
       });
+      if(jumpToDownloads){jumpToDownloads=false;requestAnimationFrame(()=>view.querySelector("#prayers-downloads")?.scrollIntoView({block:"start"}));}
       if (offlinePrayers) return;
     }
     let pl, ready = false, started = false, autoExpanded = false;
@@ -537,6 +541,7 @@
           onStateChange: (e) => {
             if (!panel.isConnected) return;
             playerWakeState(e.data);
+            if(e.data===YT.PlayerState.BUFFERING)Offline?.setCurrent(panel.querySelector("[data-current-offline]"),null);
             const playing = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING;
             if (e.data === YT.PlayerState.PLAYING) {
               started = true;
@@ -551,7 +556,7 @@
       });
     };
     function updateHandoff() {
-      let url = playlistUrl, exact = false;
+      let url = playlistUrl, exact = false, currentVideo=null;
       if (ready && started) {
         try {
           const current = new URL(pl.getVideoUrl(), "https://www.youtube.com");
@@ -564,10 +569,12 @@
             if (Number.isFinite(elapsed) && elapsed >= 1) watch.searchParams.set("t", `${Math.floor(elapsed)}s`);
             url = watch.href;
             exact = true;
+            currentVideo=id;
           }
         } catch { /* Playlist link is the fallback. */ }
       }
       view.querySelectorAll("[data-youtube-handoff]").forEach(a => a.href = url);
+      Offline?.setCurrent(panel.querySelector("[data-current-offline]"),currentVideo);
       return exact;
     }
     view.querySelectorAll("[data-youtube-handoff]").forEach(a => {

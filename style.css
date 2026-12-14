@@ -444,3 +444,5 @@ body.home {
 .full-fallback .prayers-downloads { display:none; }
 
 .pl-panel[hidden], .pl-actions[hidden] { display:none !important; }
+
+.offline-menu-tile{display:grid;gap:.42rem;align-content:start}.offline-menu-tile>.tile{width:100%}.offline-menu-tile>.playlist-download{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:44px}
