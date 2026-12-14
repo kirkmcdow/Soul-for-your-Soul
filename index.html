@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Music</title>
+  <meta name="theme-color" content="#121016">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.jpg">
+  <link rel="apple-touch-icon" href="icon.jpg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="back" class="back" hidden aria-label="Back">‹</button>
+    <h1 id="title"></h1>
+  </header>
+
+  <section id="player-wrap" hidden>
+    <div class="frame"><div id="player"></div></div>
+    <div class="now">
+      <div class="now-text">
+        <div id="now-title"></div>
+        <div id="now-sub"></div>
+      </div>
+      <div class="controls">
+        <button id="prev" aria-label="Previous">⏮</button>
+        <button id="next" aria-label="Next">⏭</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="view"></main>
+  <div id="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="https://www.youtube.com/iframe_api" async></script>
+</body>
+</html>

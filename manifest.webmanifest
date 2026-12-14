@@ -1,0 +1,9 @@
+{
+  "name": "Soul for Your Soul · What the Funk",
+  "short_name": "Music",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#121016",
+  "theme_color": "#121016",
+  "icons": [{ "src": "icon.jpg", "sizes": "1280x1280", "type": "image/jpeg" }]
+}

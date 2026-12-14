@@ -1,0 +1,303 @@
+(() => {
+  const C = window.MUSIC_CONFIG;
+  const $ = (s) => document.querySelector(s);
+  const view = $("#view");
+  const CACHE_MS = (C.cacheMinutes ?? 60) * 60e3;
+  const SORTS = { newest: "Newest", oldest: "Oldest", az: "A–Z", za: "Z–A", list: "Playlist order" };
+
+  const state = {
+    sort: SORTS[localStorage.getItem("sort")] ? localStorage.getItem("sort") : "newest",
+    q: "",
+    songs: [],     // songs in the open view
+    shown: [],     // after search + sort
+    queue: [],
+    qi: -1,
+    player: null,
+    playerReady: false,
+    apiReady: false,
+    errors: 0,
+  };
+
+  // ── Config ────────────────────────────────────────────────
+  const idFrom = (v) => {
+    const s = String(v || "").trim();
+    const m = s.match(/[?&]list=([\w-]+)/);
+    return m ? m[1] : s;
+  };
+  const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
+  const demo = !C.apiKey;
+
+  const sections = C.sections
+    .map((s) => ({
+      ...s,
+      playlists: s.playlists
+        .map((p) => ({ ...p, id: idFrom(p.url || p.id), section: s.heading, slug: slug(`${s.heading} ${p.name}`) }))
+        .filter((p) => demo || p.id),
+    }))
+    .filter((s) => s.playlists.length);
+  const playlists = sections.flatMap((s) => s.playlists);
+  const bySlug = Object.fromEntries(playlists.map((p) => [p.slug, p]));
+
+  // ── Helpers ───────────────────────────────────────────────
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
+
+  // "Song — Band — Official Audio" → name "Song", rest "Band · Official Audio"
+  function splitTitle(t) {
+    const parts = t.split(/\s+[—–|]\s+|\s+-\s+/);
+    return { name: parts[0], rest: parts.slice(1).join(" · ") };
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), 3500);
+  }
+
+  // ── Data ──────────────────────────────────────────────────
+  const inflight = {};
+  function load(p) {
+    if (demo) return Promise.resolve(demoSongs(p));
+    const key = "pl:" + p.id;
+    try {
+      const c = JSON.parse(localStorage.getItem(key));
+      if (c && Date.now() - c.t < CACHE_MS) return Promise.resolve(c.items);
+    } catch {}
+    return (inflight[p.id] ||= fetchPlaylist(p.id).then((items) => {
+      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items })); } catch {}
+      delete inflight[p.id];
+      return items;
+    }, (e) => { delete inflight[p.id]; throw e; }));
+  }
+
+  async function fetchPlaylist(id) {
+    const items = [];
+    let page = "";
+    do {
+      const u = new URL("https://www.googleapis.com/youtube/v3/playlistItems");
+      u.search = new URLSearchParams({ part: "snippet,contentDetails", maxResults: 50, playlistId: id, key: C.apiKey, ...(page && { pageToken: page }) });
+      const j = await (await fetch(u)).json();
+      if (j.error) throw new Error(j.error.message);
+      for (const it of j.items || []) {
+        const s = it.snippet;
+        if (!it.contentDetails.videoPublishedAt && /^(Private|Deleted) video$/.test(s.title)) continue;
+        const th = s.thumbnails || {};
+        items.push({
+          videoId: it.contentDetails.videoId,
+          title: s.title,
+          date: it.contentDetails.videoPublishedAt || s.publishedAt,
+          thumb: (th.medium || th.default || {}).url || "",
+          pos: s.position,
+        });
+      }
+      page = j.nextPageToken;
+    } while (page);
+    return items;
+  }
+
+  function demoSongs(p) {
+    const words = ["Morning", "Grace", "River", "Light", "Groove", "Mercy", "Fire", "Home", "Rise", "Still", "Water", "Golden", "Shine", "Deep", "Free", "Love"];
+    const seed = [...p.slug].reduce((a, c) => a + c.charCodeAt(0), 0);
+    return Array.from({ length: 14 }, (_, i) => {
+      const a = words[(seed + i * 7) % words.length], b = words[(seed + i * 3 + 5) % words.length];
+      return {
+        demo: true,
+        videoId: `${p.slug}-${i}`,
+        title: `${a} ${b} — ${p.section} — Official Audio`,
+        date: new Date(2022, 0, 1 + ((seed * (i + 3)) % 1000)).toISOString(),
+        thumb: "icon.jpg",
+        pos: i,
+      };
+    });
+  }
+
+  // ── Router ────────────────────────────────────────────────
+  function route() {
+    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    if (h === "all") return renderList(null);
+    if (bySlug[h]) return renderList(bySlug[h]);
+    renderHome();
+  }
+  window.addEventListener("hashchange", route);
+  $("#back").onclick = () => (state.cameFromHome ? history.back() : (location.hash = ""));
+
+  function setHeader(title, back) {
+    $("#title").textContent = title;
+    $("#back").hidden = !back;
+    document.title = title;
+  }
+
+  // ── Home ──────────────────────────────────────────────────
+  function renderHome() {
+    state.cameFromHome = true;
+    setHeader(C.title, false);
+    view.innerHTML = `
+      ${demo ? `<p class="banner">Preview mode — showing sample songs. Add your API key and playlist links in <b>config.js</b>.</p>` : ""}
+      ${C.tagline ? `<p class="tagline">${esc(C.tagline)}</p>` : ""}
+      <form class="search-row" id="home-search">
+        <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
+      </form>
+      ${sections.map((s) => `
+        <h2>${esc(s.heading)}</h2>
+        <div class="grid">
+          ${s.playlists.map((p) => `
+            <a class="tile${p.featured ? " big" : ""}" href="#/${p.slug}">
+              <span class="tile-name">${esc(p.name)}</span>
+              ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
+            </a>`).join("")}
+        </div>`).join("")}
+      <a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>
+    `;
+    $("#home-search").onsubmit = (e) => {
+      e.preventDefault();
+      state.q = $("#hq").value.trim();
+      location.hash = "#/all";
+    };
+    window.scrollTo(0, 0);
+  }
+
+  // ── List ──────────────────────────────────────────────────
+  async function renderList(p) {
+    setHeader(p ? p.name : "All songs", true);
+    const q = p ? "" : state.q;
+    state.q = "";
+    view.innerHTML = `
+      ${p && p.featured ? "" : p ? `<p class="crumb">${esc(p.section)}</p>` : ""}
+      <div class="search-row">
+        <input id="q" type="search" placeholder="Search by title…" value="${esc(q)}" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div class="sorts" role="group" aria-label="Sort">
+        ${Object.entries(SORTS).map(([k, v]) => `<button data-sort="${k}" class="${k === state.sort ? "on" : ""}">${v}</button>`).join("")}
+      </div>
+      <div class="list-bar"><span id="count"></span>
+        <span><button id="play-all" class="pill">▶ Play</button> <button id="shuffle" class="pill">⤮ Shuffle</button></span>
+      </div>
+      <ol id="songs" class="songs"><li class="msg">Loading…</li></ol>
+    `;
+    window.scrollTo(0, 0);
+    if (!p) view.querySelector(".sorts [data-sort=list]").hidden = true;
+
+    const qi = $("#q");
+    let t;
+    qi.oninput = () => { clearTimeout(t); t = setTimeout(draw, 120); };
+    qi.onkeydown = (e) => e.key === "Enter" && qi.blur();
+    view.querySelector(".sorts").onclick = (e) => {
+      const k = e.target.dataset.sort;
+      if (!k) return;
+      state.sort = k;
+      localStorage.setItem("sort", k);
+      view.querySelectorAll(".sorts button").forEach((b) => b.classList.toggle("on", b.dataset.sort === k));
+      draw();
+    };
+    $("#play-all").onclick = () => startQueue(state.shown, 0);
+    $("#shuffle").onclick = () => startQueue(shuffle([...state.shown]), 0);
+    $("#songs").onclick = (e) => {
+      const li = e.target.closest("[data-i]");
+      if (li) startQueue(state.shown, +li.dataset.i);
+    };
+
+    const token = (state.token = {});
+    try {
+      const lists = await Promise.all((p ? [p] : playlists).map(load));
+      if (token !== state.token) return;
+      const seen = new Set();
+      state.songs = lists.flat().filter((s) => !seen.has(s.videoId) && seen.add(s.videoId));
+      if (!p && state.sort === "list") state.sort = "newest";
+      draw();
+    } catch (e) {
+      if (token !== state.token) return;
+      $("#songs").innerHTML = `<li class="msg">Couldn't load from YouTube: ${esc(e.message)}</li>`;
+    }
+  }
+
+  function draw() {
+    const words = norm($("#q")?.value || "").split(/\s+/).filter(Boolean);
+    let list = state.songs.filter((s) => { const t = norm(s.title); return words.every((w) => t.includes(w)); });
+    const name = (s) => norm(splitTitle(s.title).name);
+    const cmp = {
+      newest: (a, b) => (b.date || "").localeCompare(a.date || ""),
+      oldest: (a, b) => (a.date || "").localeCompare(b.date || ""),
+      az: (a, b) => name(a).localeCompare(name(b)),
+      za: (a, b) => name(b).localeCompare(name(a)),
+      list: (a, b) => a.pos - b.pos,
+    }[state.sort];
+    list = [...list].sort(cmp);
+    state.shown = list;
+    $("#count").textContent = `${list.length} song${list.length === 1 ? "" : "s"}`;
+    const cur = state.queue[state.qi]?.videoId;
+    $("#songs").innerHTML = list.length
+      ? list.map((s, i) => {
+          const { name, rest } = splitTitle(s.title);
+          return `<li data-i="${i}" data-v="${esc(s.videoId)}" class="${s.videoId === cur ? "playing" : ""}">
+            <img src="${esc(s.thumb)}" alt="" loading="lazy">
+            <div class="meta"><div class="name">${esc(name)}</div><div class="sub">${esc(rest)}</div></div>
+            <div class="date">${fmtDate(s.date)}</div>
+          </li>`;
+        }).join("")
+      : `<li class="msg">No songs match.</li>`;
+  }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  // ── Player ────────────────────────────────────────────────
+  function startQueue(list, i) {
+    if (!list.length) return;
+    if (list[i].demo) return toast("Preview mode — add your API key in config.js to play real songs.");
+    state.queue = list;
+    state.errors = 0;
+    play(i);
+  }
+
+  function play(i) {
+    const s = state.queue[i];
+    if (!s) return;
+    state.qi = i;
+    const { name, rest } = splitTitle(s.title);
+    $("#now-title").textContent = name;
+    $("#now-sub").textContent = rest;
+    $("#player-wrap").hidden = false;
+    document.querySelectorAll(".songs li").forEach((li) => li.classList.toggle("playing", li.dataset.v === s.videoId));
+    if (state.playerReady) state.player.loadVideoById(s.videoId);
+    else ensurePlayer();
+  }
+
+  function ensurePlayer() {
+    if (state.player || !state.apiReady || state.qi < 0) return;
+    state.player = new YT.Player("player", {
+      videoId: state.queue[state.qi].videoId,
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+      events: {
+        onReady: (e) => {
+          state.playerReady = true;
+          const v = state.queue[state.qi]?.videoId;
+          if (v && e.target.getVideoData?.().video_id !== v) e.target.loadVideoById(v);
+          else e.target.playVideo();
+        },
+        onStateChange: (e) => {
+          if (e.data === YT.PlayerState.PLAYING) state.errors = 0;
+          if (e.data === YT.PlayerState.ENDED) next();
+        },
+        onError: () => {
+          if (++state.errors < 5) { toast("That song can't play here — skipping."); next(); }
+        },
+      },
+    });
+  }
+  window.onYouTubeIframeAPIReady = () => { state.apiReady = true; ensurePlayer(); };
+
+  function next() { if (state.qi < state.queue.length - 1) play(state.qi + 1); }
+  $("#next").onclick = next;
+  $("#prev").onclick = () => {
+    if (state.playerReady && state.player.getCurrentTime() > 4) state.player.seekTo(0);
+    else if (state.qi > 0) play(state.qi - 1);
+  };
+
+  route();
+})();
