@@ -229,3 +229,33 @@ html:fullscreen, html:-webkit-full-screen { background: var(--bg); }
   .welcome-copy { padding-top: 0; }
   .home-fullscreen { right: 18px; top: 18px; }
 }
+
+
+/* Listening room: warm colors, generous type, and no need to fit it all at once. */
+body.home {
+  --bg: #382131; --card: #513447; --card2: #674458; --text: #fff4e7; --muted: #f2dcd9;
+  background: radial-gradient(ellipse at 65% 0%, #78495b 0%, #492c43 55%, #392334 100%) fixed;
+}
+.home main { max-width: 1080px; padding-bottom: 44px; }
+.home .welcome {
+  padding: 28px clamp(22px, 5vw, 54px);
+  background: linear-gradient(120deg, #57344b, #824d54 72%, #a46648);
+  border-color: #ffd8a557;
+}
+.home .welcome-title { font-size: clamp(2.45rem, 8.7vw, 5rem); }
+.home .welcome-note, .home .section-intro { font-size: 1.1rem; line-height: 1.55; }
+.home .collection { margin-top: 30px; }
+.home .collection-title .tile { min-height: 103px; }
+.home .tile { padding-left: 20px; min-height: 78px; border-color: #f6d5cf34; }
+.home .tile.big .tile-name { font-size: clamp(1.7rem, 5vw, 2.25rem); }
+.home .tile:not(.big) .tile-name { font-size: 1.24rem; }
+.home .tile-note { font-size: 1rem; }
+.home .library-tile { background: #664254; border-color: #ffcf8c8a; }
+.home .library-tile:hover { background: #744c61; }
+.home .grid { gap: 11px; }
+.home .pill { min-height: 48px; font-size: .96rem; }
+@media (max-width: 599px) {
+  .home .grid { grid-template-columns: minmax(0, 1fr); }
+  .home .welcome-copy { padding-top: 43px; }
+}
+.autoplay-note { text-align: center; margin: 5px 0 0; color: var(--accent); font-size: .92rem; }

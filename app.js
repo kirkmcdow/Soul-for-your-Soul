@@ -171,17 +171,28 @@
   }
 
   // ── Router ────────────────────────────────────────────────
-  function route() {
+  function route({ autoplay = false } = {}) {
     closeScreen(view.querySelector(".player-panel"));
     if (state.playlistPlayer) state.playlistPlayer.destroy();
     state.playlistPlayer = null;
     state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     if (h === "all") return renderList(null);
-    if (bySlug[h]) return renderList(bySlug[h]);
+    if (bySlug[h]) return renderList(bySlug[h], autoplay);
     renderHome();
   }
   window.addEventListener("hashchange", route);
+  view.addEventListener("click", (e) => {
+    if (!buttonsOnly || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!document.body.classList.contains("home")) return;
+    const tile = e.target.closest("a.tile[href^='#/']");
+    if (!tile) return;
+    const target = tile.getAttribute("href");
+    if (!bySlug[target.slice(2)]) return;
+    e.preventDefault();
+    history.pushState(null, "", target);
+    route({ autoplay: true });
+  });
   $("#back").onclick = () => (state.cameFromHome ? history.back() : (location.hash = ""));
 
   function setHeader(title, back) {
@@ -328,8 +339,8 @@
   }
 
   // ── List ──────────────────────────────────────────────────
-  async function renderList(p) {
-    if (buttonsOnly) return p ? renderPlaylist(p) : (location.hash = "");
+  async function renderList(p, autoplay = false) {
+    if (buttonsOnly) return p ? renderPlaylist(p, autoplay) : (location.hash = "");
     setHeader(p ? p.name : "All songs", true);
     const q = p ? "" : state.q;
     state.q = "";
@@ -383,13 +394,14 @@
   }
 
   // ── Simple mode: one playlist, played whole by YouTube's player ──
-  function renderPlaylist(p) {
+  function renderPlaylist(p, autoplay = false) {
     setHeader(p.featured ? `${p.section} · All Tracks` : p.name, true);
     view.innerHTML = `
       <p class="crumb">${esc(p.section)}</p>
       ${p.note ? `<p class="section-intro">${esc(p.note)}</p>` : ""}
       <section class="player-panel pl-panel" aria-label="${esc(p.name)} player">
         <div class="pl-frame"><div id="pl-player"></div></div>
+        <p class="autoplay-note" id="autoplay-note" role="status" hidden>Tap Play to start listening.</p>
         <div class="transport" role="group" aria-label="Playback controls">
           <button id="pl-prev" class="pill" disabled>‹ Prev</button>
           <button id="pl-play" class="pill primary" disabled>▶ Play</button>
@@ -410,21 +422,29 @@
     };
     const panel = view.querySelector(".pl-panel");
     const playButton = $("#pl-play");
+    const autoplayNote = $("#autoplay-note");
     const make = () => {
       if (!panel.isConnected) return;
       pl = state.playlistPlayer = new YT.Player("pl-player", {
-        playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin },
+        playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin, autoplay: autoplay ? 1 : 0 },
         events: {
-          onReady: () => {
+          onReady: (e) => {
             ready = true;
             panel.querySelectorAll("button").forEach(b => b.disabled = false);
             $("#pl-shuffle").disabled = false;
+            if (autoplay && e.target.getPlayerState() !== YT.PlayerState.PLAYING) e.target.playVideo();
+          },
+          onAutoplayBlocked: () => {
+            if (!panel.isConnected) return;
+            playButton.textContent = "▶ Play";
+            autoplayNote.hidden = false;
           },
           onStateChange: (e) => {
             if (!panel.isConnected) return;
             const playing = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING;
             if (e.data === YT.PlayerState.PLAYING) {
               started = true;
+              autoplayNote.hidden = true;
               autoExpand();
             }
             playButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
@@ -434,11 +454,13 @@
       });
     };
     state.apiReady ? make() : (state.onApi = make);
+    if (autoplay) autoExpand();
     $("#pl-screen").onclick = () => { autoExpanded = true; toggleScreen(panel); };
     $("#pl-prev").onclick = () => { if (ready) pl.previousVideo(); };
     $("#pl-next").onclick = () => { if (ready) pl.nextVideo(); };
     playButton.onclick = () => {
       if (!ready) return;
+      autoplayNote.hidden = true;
       const phase = pl.getPlayerState();
       if (phase === YT.PlayerState.PLAYING || phase === YT.PlayerState.BUFFERING) return pl.pauseVideo();
       if (!started) { started = true; autoExpand(); pl.playVideoAt(0); }
