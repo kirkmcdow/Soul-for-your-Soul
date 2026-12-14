@@ -104,6 +104,40 @@
     if (e.key === "Escape") closeScreen(document.querySelector(".player-panel.theater"));
   });
 
+  // Keep the phone display awake only while visible music is actually playing.
+  const onPhone = matchMedia("(pointer: coarse)").matches || /android|iphone|ipad|ipod/i.test(navigator.userAgent || "");
+  let listening = false, screenLock = null, wakePending = false;
+  const shouldStayAwake = () => onPhone && listening && document.visibilityState === "visible";
+  async function syncWakeLock() {
+    if (!shouldStayAwake()) {
+      const old = screenLock;
+      screenLock = null;
+      if (old && !old.released) await old.release().catch(() => {});
+      return;
+    }
+    if (!navigator.wakeLock || wakePending || (screenLock && !screenLock.released)) return;
+    wakePending = true;
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      if (!shouldStayAwake()) { await lock.release(); return; }
+      screenLock = lock;
+      lock.addEventListener("release", () => { if (screenLock === lock) screenLock = null; }, { once: true });
+    } catch {
+      // Browser or battery settings may disallow keeping the display awake.
+    } finally { wakePending = false; }
+  }
+  function updateListening(value) {
+    if (listening === value) return;
+    listening = value;
+    void syncWakeLock();
+  }
+  function playerWakeState(code) {
+    if (code === YT.PlayerState.PLAYING) updateListening(true);
+    else if (code !== YT.PlayerState.BUFFERING) updateListening(false);
+  }
+  document.addEventListener("visibilitychange", () => { void syncWakeLock(); });
+  window.addEventListener("pagehide", () => updateListening(false));
+
   let toastTimer;
   function toast(msg) {
     const t = $("#toast");
@@ -173,7 +207,7 @@
   // ── Router ────────────────────────────────────────────────
   function route({ autoplay = false } = {}) {
     closeScreen(view.querySelector(".player-panel"));
-    if (state.playlistPlayer) state.playlistPlayer.destroy();
+    if (state.playlistPlayer) { updateListening(false); state.playlistPlayer.destroy(); }
     state.playlistPlayer = null;
     state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
@@ -441,6 +475,7 @@
           },
           onStateChange: (e) => {
             if (!panel.isConnected) return;
+            playerWakeState(e.data);
             const playing = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING;
             if (e.data === YT.PlayerState.PLAYING) {
               started = true;
@@ -449,7 +484,7 @@
             }
             playButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
           },
-          onError: () => toast("Can't play this song here. Try Next or Open in YouTube."),
+          onError: () => { updateListening(false); toast("Can't play this song here. Try Next or Open in YouTube."); },
         },
       });
     };
@@ -543,10 +578,12 @@
           else e.target.playVideo();
         },
         onStateChange: (e) => {
+          playerWakeState(e.data);
           if (e.data === YT.PlayerState.PLAYING) state.errors = 0;
           if (e.data === YT.PlayerState.ENDED) next();
         },
         onError: () => {
+          updateListening(false);
           if (++state.errors < 5) { toast("That song can't play here — skipping."); next(); }
         },
       },
