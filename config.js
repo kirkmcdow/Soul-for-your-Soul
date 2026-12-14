@@ -8,7 +8,7 @@ window.MUSIC_CONFIG = {
   // YouTube Data API key (see README.md, step 1). Leave empty for live YouTube playlist playback without search.
   apiKey: "",
 
-  title: "Soul for Your Soul · What the Funk",
+  title: "Music for the Spirit",
   tagline: "Music to lift your spirit and move your feet.",
 
   // How long a visitor's browser keeps a playlist before re-checking YouTube.
@@ -17,7 +17,7 @@ window.MUSIC_CONFIG = {
   sections: [
     {
       heading: "Soul for Your Soul",
-      intro: "Scripture, prayer, and soul. Come as you are.",
+      intro: "Scripture, prayer, and soul. Come as you are. Every song is rooted in the teachings of Jesus.",
       playlists: [
         { name: "Soul for Your Soul", note: "The full collection · Christian soul", featured: true, url: "PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z" },
         { name: "Prayers", note: "The prayers of Jesus set to music", url: "PLQlw6hDS0Huo" },
@@ -25,7 +25,7 @@ window.MUSIC_CONFIG = {
     },
     {
       heading: "What the Funk",
-      intro: "Find the groove you came for, or stumble into a new one.",
+      intro: "Funk, soul, and more, with songs about personal transformation and Christian faith.",
       playlists: [
         { name: "All Songs", note: "The complete What the Funk collection", featured: true, url: "PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3" },
         { name: "Funk", url: "PLktQ9F8zYxodpzfsmCIwr4g6dTeVyrVQQ" },

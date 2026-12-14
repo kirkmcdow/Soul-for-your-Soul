@@ -187,7 +187,7 @@
       ${demo ? `<p class="banner">Preview mode — showing sample songs. Add your API key and playlist links in <b>config.js</b>.</p>` : ""}
       <section class="welcome" aria-label="Welcome">
         <div class="welcome-copy">
-          <p class="eyebrow">Kirk McDow’s music room</p>
+          <p class="eyebrow">Music for the Spirit</p>
           <p class="welcome-title">${esc(C.tagline)}</p>
           <p class="welcome-note">Choose a playlist. Stay for a song.</p>
         </div>
@@ -196,16 +196,29 @@
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
       </form>`}
-      ${sections.map((s) => `
-        <h2>${esc(s.heading)}</h2>
-        ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
-        <div class="grid">
-          ${s.playlists.map((p) => `
-            <a class="tile${p.featured ? " big" : ""}" href="#/${p.slug}">
-              <span class="tile-name">${esc(p.name)}</span>
-              ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
-            </a>`).join("")}
-        </div>`).join("")}
+      ${sections.map((s) => {
+        const library = s.playlists.find(p => p.featured);
+        const lists = library ? s.playlists.filter(p => p !== library) : s.playlists;
+        return `
+        <section class="collection" aria-label="${esc(s.heading)}">
+          ${library ? `<h2 class="collection-title"><a class="tile big" href="#/${library.slug}">
+            <span class="tile-name">${esc(s.heading)}</span>
+            <span class="tile-note">Full library</span>
+          </a></h2>` : `<h2>${esc(s.heading)}</h2>`}
+          ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
+          <div class="grid">
+            ${library ? `<a class="tile library-tile" href="#/${library.slug}" aria-label="All Tracks: ${esc(s.heading)}">
+              <span class="tile-name">All Tracks</span>
+              <span class="tile-note">Play the full library</span>
+            </a>` : ""}
+            ${lists.map((p) => `
+              <a class="tile" href="#/${p.slug}">
+                <span class="tile-name">${esc(p.name)}</span>
+                ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
+              </a>`).join("")}
+          </div>
+        </section>`;
+      }).join("")}
       ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}
     `;
     if (!buttonsOnly) $("#home-search").onsubmit = (e) => {
@@ -273,7 +286,7 @@
 
   // ── Simple mode: one playlist, played whole by YouTube's player ──
   function renderPlaylist(p) {
-    setHeader(p.name, true);
+    setHeader(p.featured ? `${p.section} · All Tracks` : p.name, true);
     view.innerHTML = `
       <p class="crumb">${esc(p.section)}</p>
       ${p.note ? `<p class="section-intro">${esc(p.note)}</p>` : ""}
@@ -291,7 +304,12 @@
         <a class="pill" href="https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Open in YouTube ↗</a>
       </div>`;
     window.scrollTo(0, 0);
-    let pl, ready = false, started = false;
+    let pl, ready = false, started = false, autoExpanded = false;
+    const autoExpand = () => {
+      if (autoExpanded) return;
+      autoExpanded = true;
+      goFull(panel);
+    };
     const panel = view.querySelector(".pl-panel");
     const playButton = $("#pl-play");
     const make = () => {
@@ -307,7 +325,10 @@
           onStateChange: (e) => {
             if (!panel.isConnected) return;
             const playing = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING;
-            if (playing) started = true;
+            if (e.data === YT.PlayerState.PLAYING) {
+              started = true;
+              autoExpand();
+            }
             playButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
           },
           onError: () => toast("Can't play this song here. Try Next or Open in YouTube."),
@@ -315,20 +336,20 @@
       });
     };
     state.apiReady ? make() : (state.onApi = make);
-    $("#pl-screen").onclick = () => toggleScreen(panel);
+    $("#pl-screen").onclick = () => { autoExpanded = true; toggleScreen(panel); };
     $("#pl-prev").onclick = () => { if (ready) pl.previousVideo(); };
     $("#pl-next").onclick = () => { if (ready) pl.nextVideo(); };
     playButton.onclick = () => {
       if (!ready) return;
       const phase = pl.getPlayerState();
       if (phase === YT.PlayerState.PLAYING || phase === YT.PlayerState.BUFFERING) return pl.pauseVideo();
-      if (!started) { started = true; goFull(panel); pl.playVideoAt(0); }
+      if (!started) { started = true; autoExpand(); pl.playVideoAt(0); }
       else pl.playVideo();
     };
     $("#pl-shuffle").onclick = () => {
       if (!ready) return;
       started = true;
-      goFull(panel);
+      autoExpand();
       pl.setShuffle(true);
       pl.playVideoAt(0);
     };

@@ -143,3 +143,14 @@ h2 { margin-bottom:5px; }
 .player-panel:is(:fullscreen,.theater) .transport { flex:0 0 auto; }
 @media(max-width:375px) { .grid { gap:7px; } .tile { padding-left:12px; } .transport .pill { padding-inline:7px; } }
 @media(prefers-reduced-motion:reduce) { .tile { transition:none; } }
+
+/* Identical collection navigation, with a distinct full-library row. */
+.home .top h1 { visibility:hidden; }
+.home .top { display:none; }
+.collection { margin-top:24px; }
+.collection-title { margin:0 0 10px; text-transform:none; letter-spacing:normal; }
+.collection-title .tile { min-height:80px; }
+.collection-title .tile-note { font-size:.9rem; }
+.library-tile { grid-column:1/-1; min-height:62px; background:#392b3a; border-color:#e9bc7773; }
+.library-tile .tile-name { color:var(--accent); }
+.tile::after { content:"›" / ""; }
