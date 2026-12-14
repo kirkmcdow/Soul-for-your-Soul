@@ -329,3 +329,29 @@ body.home {
   display:flex; justify-content:center; flex-wrap:wrap; gap: 6px 10px;
 }
 .pl-full-handoff .pill { padding-inline: 13px; }
+
+.shortcut-video-links {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px;
+  margin-top: 16px;
+}
+.shortcut-video-links a {
+  display: flex; align-items: center; min-height: 62px; padding: 10px 14px;
+  border-radius: 12px; border: 2px solid #744663; background: #fffdf9;
+  color: #4d2441; font-size: 1.13rem; font-weight: 700; line-height: 1.25;
+  text-decoration: underline; text-underline-offset: .16em;
+}
+.shortcut-video-links a:hover { background: #f6e1ec; }
+@media(max-width: 599px) { .shortcut-video-links { grid-template-columns: minmax(0,1fr); } }
+
+/* This is a help area, not another music collection. */
+.home .home-help {
+  margin-top: 44px; padding: clamp(20px,4vw,34px);
+  border: 2px solid #84618d; border-radius: 20px; background: #eee3f6;
+}
+.home .home-help h2 {
+  margin: 0 0 12px; color: #3a2147; font-size: clamp(1.75rem,6vw,2.35rem);
+  text-transform: none; letter-spacing: 0; line-height: 1.12;
+}
+.home .home-help p { color: #472e53; margin-top: 11px; font-size: 1.14rem; }
+.home .home-help > button { background: #4d2c60; }
+.shortcut-video-links a { border-color: #745080; color: #3d2450; }

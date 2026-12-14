@@ -243,7 +243,7 @@
     const homeHelp = $("#home-help");
     if (!homeHelp) return;
     const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-    if (standalone) { homeHelp.closest(".home-help").hidden = true; return; }
+    if (standalone) homeHelp.hidden = true;
     const help = $("#home-help-dialog");
     const link = new URL(location.pathname, location.origin).href;
     $("#home-link").value = link;
@@ -308,9 +308,16 @@
         </section>`;
       }).join("")}
       ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}
-      <footer class="home-help">
+      <footer class="home-help" aria-labelledby="shortcut-section-title">
+        <h2 id="shortcut-section-title">Save a shortcut</h2>
         <button type="button" class="pill" id="home-help" aria-haspopup="dialog">Add to Home Screen</button>
         <p>Save a shortcut for next time.</p>
+        <nav class="shortcut-video-links" aria-label="Short videos about saving a shortcut">
+          <a href="shortcut-guide.html?device=android">Watch: Android phone</a>
+          <a href="shortcut-guide.html?device=iphone">Watch: iPhone</a>
+          <a href="shortcut-guide.html?device=windows">Watch: Windows computer</a>
+          <a href="shortcut-guide.html?device=mac">Watch: Mac computer</a>
+        </nav>
       </footer>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
         <h2 id="home-help-title">Keep the music a tap away</h2>
@@ -320,7 +327,7 @@
           <ol>
             <li>If you came from a message, open this page in <strong>Chrome</strong> first.</li>
             <li>Tap the <strong>three dots ⋮</strong> at the top of Chrome.</li>
-            <li>Tap <strong>Add to Home screen</strong>. If you see a choice, pick <strong>Create shortcut</strong>, then tap <strong>Add</strong>.</li>
+            <li>Tap <strong>Add to Home screen</strong> or <strong>Install and create shortcut</strong>. If you see a choice, pick <strong>Create shortcut</strong>, then tap <strong>Add</strong>.</li>
           </ol>
         </details>
         <details data-home-guide="apple">

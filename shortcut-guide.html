@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Save a shortcut · Music for the Spirit</title>
+  <meta name="theme-color" content="#fff8ed">
+  <link rel="icon" href="icon.jpg">
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; color:#281521; background:#fff8ed; font: 1.18rem/1.48 system-ui,sans-serif; }
+    main { width:min(100%, 1040px); margin:auto; padding:clamp(14px,3vw,34px); }
+    h1 { font: bold clamp(2.1rem,7vw,3.75rem)/1.12 Georgia,serif; margin:22px 0 10px; }
+    h2 { font-size:1.42rem; margin:22px 0 10px; }
+    p { margin:0 0 14px; }
+    video { display:block; width:100%; max-height:73vh; background:#201322; border-radius:12px; }
+    nav { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    a, button { font:inherit; }
+    a, button { display:inline-flex; align-items:center; min-height:52px; border-radius:10px; padding:9px 14px; border:2px solid #6e3a58; }
+    a { color:#572547; background:#fffdfa; font-weight:700; text-decoration:underline; text-underline-offset:.15em; }
+    button { background:#54263f; color:#fff7e9; font-weight:700; cursor:pointer; }
+    :focus-visible { outline:3px solid #78405d; outline-offset:3px; }
+    li { margin: 8px 0; }
+    input { width:min(100%,630px); margin: 0 0 10px; padding:10px; border:2px solid #6e3a58; background:#fffdfa; font:inherit; color:inherit; }
+    #copy-status { min-height:1.5em; margin-top:8px; }
+  </style>
+</head>
+<body>
+<main>
+  <a href="./">‹ Back to Music for the Spirit</a>
+  <h1 id="guide-title">Save a shortcut</h1>
+  <p>One click or tap to get back to the music. No app installation needed.</p>
+  <video id="guide-video" controls playsinline preload="metadata" aria-labelledby="guide-title"></video>
+  <h2>Steps you can read</h2>
+  <ol id="guide-steps"></ol>
+  <label for="music-address">The music page link</label><br>
+  <input id="music-address" type="url" value="https://kirkmcdow.github.io/Soul-for-your-Soul/" readonly>
+  <button id="copy-guide-link" type="button">Copy link</button>
+  <p id="copy-status" role="status"></p>
+  <nav aria-label="Other devices">
+    <a href="?device=android">Android</a><a href="?device=iphone">iPhone</a>
+    <a href="?device=windows">Windows</a><a href="?device=mac">Mac</a>
+  </nav>
+</main>
+<script>
+const guides = {
+  android: ["Android phone", "android-shortcut.mp4", [
+    "Open Music for the Spirit in Chrome.", "Tap the three dots (⋮). Look for Add to Home screen, or Install and create shortcut.",
+    "Choose Create shortcut, not Install, and tap Add."]],
+  iphone: ["iPhone", "iphone-shortcut.mp4", [
+    "Open Music for the Spirit in Safari.", "Tap Share (the square with an up arrow). If you don’t see it, tap More (⋯) first.",
+    "Tap Add to Home Screen. If you see Open as Web App, turn it off, then tap Add."]],
+  windows: ["Windows computer", "windows-shortcut.mp4", [
+    "Copy the music page link below.", "Right-click a blank spot on the desktop. Select New, then Shortcut.",
+    "Paste the link and click Next. Type Music for the Spirit, then click Finish."]],
+  mac: ["Mac computer", "mac-shortcut.mp4", [
+    "Open Music for the Spirit in Safari. Leave a bit of the Desktop visible beside the window.",
+    "Press Command + L to highlight the website address. Drag the highlighted link onto the Desktop.",
+    "Double-click the new shortcut whenever you want to listen."]]
+};
+const key = new URLSearchParams(location.search).get("device");
+const [device,file,steps] = Object.hasOwn(guides,key) ? guides[key] : guides.android;
+document.querySelector("#guide-title").textContent = "Save a shortcut: " + device;
+document.title = device + " shortcut · Music for the Spirit";
+document.querySelector("#guide-video").src = file;
+for (const step of steps) {
+  const li = document.createElement("li");
+  li.textContent = step;
+  document.querySelector("#guide-steps").append(li);
+}
+document.querySelector("#copy-guide-link").onclick = async () => {
+  const address = document.querySelector("#music-address");
+  try { await navigator.clipboard.writeText(address.value); document.querySelector("#copy-status").textContent = "Link copied."; }
+  catch { address.focus(); address.select(); document.querySelector("#copy-status").textContent = "The link is selected. Choose Copy."; }
+};
+</script>
+</body>
+</html>
