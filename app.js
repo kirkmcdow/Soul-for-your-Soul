@@ -53,6 +53,15 @@
     return { name: parts[0], rest: parts.slice(1).join(" · ") };
   }
 
+  // Full screen on play. Browsers only allow this right after a tap, so it is
+  // tried on our Play/Shuffle/song taps and when a tap inside YouTube's player starts playback.
+  function goFull(el) {
+    if (!el || document.fullscreenElement || document.webkitFullscreenElement) return;
+    const f = el.requestFullscreen || el.webkitRequestFullscreen;
+    try { f && Promise.resolve(f.call(el, { navigationUI: "hide" })).catch(() => {}); } catch {}
+  }
+  const onPlayingFull = (el) => (e) => { if (e.data === YT.PlayerState.PLAYING) goFull(el()); };
+
   let toastTimer;
   function toast(msg) {
     const t = $("#toast");
@@ -234,11 +243,15 @@
     let pl;
     const make = () => {
       if (!document.getElementById("pl-player")) return;
-      pl = new YT.Player("pl-player", { playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0 } });
+      pl = new YT.Player("pl-player", {
+        playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0 },
+        events: { onStateChange: onPlayingFull(() => view.querySelector(".pl-frame")) },
+      });
     };
     state.apiReady ? make() : (state.onApi = make);
-    $("#pl-play").onclick = () => { pl?.setShuffle(false); pl?.playVideoAt(0); };
-    $("#pl-shuffle").onclick = () => { pl?.setShuffle(true); pl?.playVideoAt(0); };
+    const frame = view.querySelector(".pl-frame");
+    $("#pl-play").onclick = () => { goFull(frame); pl?.setShuffle(false); pl?.playVideoAt(0); };
+    $("#pl-shuffle").onclick = () => { goFull(frame); pl?.setShuffle(true); pl?.playVideoAt(0); };
   }
 
   function draw() {
@@ -280,6 +293,7 @@
     state.queue = list;
     state.errors = 0;
     play(i);
+    goFull($("#player-wrap .frame"));
   }
 
   function play(i) {
@@ -308,7 +322,7 @@
           else e.target.playVideo();
         },
         onStateChange: (e) => {
-          if (e.data === YT.PlayerState.PLAYING) state.errors = 0;
+          if (e.data === YT.PlayerState.PLAYING) { state.errors = 0; goFull($("#player-wrap .frame")); }
           if (e.data === YT.PlayerState.ENDED) next();
         },
         onError: () => {

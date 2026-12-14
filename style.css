@@ -95,3 +95,7 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .1em; color: 
 a.pill { color: var(--text); text-decoration: none; }
 .pl-actions { display: flex; gap: 8px; }
 .pl-actions .pill { flex: 1; text-align: center; padding: 12px; font-size: .95rem; }
+
+/* Full screen: fill the screen in portrait or landscape */
+.pl-frame:fullscreen, .frame:fullscreen { aspect-ratio: auto; max-height: none; width: 100vw; height: 100vh; border-radius: 0; background: #000; }
+.pl-frame:-webkit-full-screen, .frame:-webkit-full-screen { aspect-ratio: auto; max-height: none; width: 100vw; height: 100vh; border-radius: 0; background: #000; }
