@@ -427,3 +427,20 @@ body.home {
 .listening-help h3 { margin: 1.3rem 0 .35rem; font-size: 1.12em; color: inherit; }
 .listening-help p { margin: .45rem 0 .8rem; }
 .listening-help-link { display: inline-block; padding: .35rem 0; color: #6f330f; text-decoration: underline; font-weight: 700; }
+
+.prayers-downloads { margin:1rem 0 2rem; padding:clamp(1rem,3vw,1.65rem); border:2px solid #d4aa76; border-radius:1rem; background:#fff8ed; color:#2d1b21; }
+.prayers-downloads h2 { margin:0 0 .25rem; color:#2d1b21; }
+.prayers-downloads p { margin:.45rem 0 .7rem; color:#4c303b; }
+.prayers-downloads ol { padding:0; margin:1rem 0; list-style:none; }
+.prayers-downloads li { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; margin:.65rem 0; padding:.85rem; border:1px solid #dccba9; border-radius:.7rem; background:#fffdf8; }
+.prayers-downloads li strong { flex:1 0 100%; }
+.prayers-downloads .pill { min-height:48px; color:#341d2b; background:#f4e8cf; border:1px solid #b18a5b; font-size:1rem; white-space:normal; }
+.prayers-downloads .pill.primary { background:#ffcb64; font-weight:800; }
+.prayers-downloads .pill:disabled { opacity:.75; }
+.prayers-downloads audio { display:block; width:100%; margin:.6rem 0 1rem; }
+.prayers-downloads audio[hidden], .prayers-downloads [hidden], [data-prayers-saved][hidden] { display:none !important; }
+.prayers-downloads .prayers-status { min-height:1.6em; font-weight:650; }
+[data-prayers-saved] { color:inherit; font-weight:750; }
+.full-fallback .prayers-downloads { display:none; }
+
+.pl-panel[hidden], .pl-actions[hidden] { display:none !important; }

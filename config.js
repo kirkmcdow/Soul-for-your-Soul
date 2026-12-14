@@ -22,7 +22,7 @@ window.MUSIC_CONFIG = {
       intro: "Scripture, prayer, and soul. Come as you are. Every song is rooted in the teachings of Jesus.",
       playlists: [
         { name: "Soul for Your Soul", note: "The full collection · Christian soul", featured: true, url: "PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z", tracks: 106, seconds: 25261 },
-        { name: "Prayers", note: "The prayers of Jesus set to music", url: "PLQlw6hDS0Huo", tracks: 2, seconds: 526 },
+        { name: "Prayers", note: "The prayers of Jesus set to music", url: "PLQlw6hDS0Huo", tracks: 3, seconds: 706 },
       ],
     },
     {

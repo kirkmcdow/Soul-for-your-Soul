@@ -1,5 +1,7 @@
 (() => {
   const C = window.MUSIC_CONFIG;
+  const Offline = window.SPIRIT_PRAYERS_OFFLINE;
+  const isPrayers = (p) => p?.id === "PLQlw6hDS0Huo";
   const $ = (s) => document.querySelector(s);
   const view = $("#view");
   const CACHE_MS = (C.cacheMinutes ?? 60) * 60e3;
@@ -207,15 +209,25 @@
   // ── Router ────────────────────────────────────────────────
   function route({ autoplay = false } = {}) {
     closeScreen(view.querySelector(".player-panel"));
+    Offline?.stop();
     if (state.playlistPlayer) { updateListening(false); state.playlistPlayer.destroy(); }
     state.playlistPlayer = null;
     state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     if (h === "all") return renderList(null);
-    if (bySlug[h]) return renderList(bySlug[h], autoplay);
+    if (bySlug[h]) {
+      const p = bySlug[h];
+      if (isPrayers(p) && Offline && (buttonsOnly || !navigator.onLine)) return renderPlaylist(p, autoplay);
+      return renderList(p, autoplay);
+    }
     renderHome();
   }
   window.addEventListener("hashchange", route);
+  for (const event of ["online","offline"]) window.addEventListener(event, () => {
+    const root = view.querySelector("#prayers-downloads");
+    if (root?.querySelector("audio") && !root.querySelector("audio").paused) return;
+    if (isPrayers(bySlug[location.hash.replace(/^#\/?/, "")])) route();
+  });
   view.addEventListener("click", (e) => {
     if (!buttonsOnly || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (!document.body.classList.contains("home")) return;
@@ -317,6 +329,7 @@
                 <span class="tile-name">${esc(p.name)}</span>
                 ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
                 ${playlistStats(p)}
+                ${isPrayers(p) ? '<span class="tile-stats" data-prayers-saved hidden></span>' : ""}
               </a>`).join("")}
           </div>` : ""}
         </section>`;
@@ -339,11 +352,11 @@
         <h3>Music stopped when your screen went dark?</h3>
         <p>Wake your phone, return to this page, and tap <strong>Play</strong>. This player can try to keep your screen awake while music plays, but it can’t keep playing reliably once your phone locks.</p>
         <p>Want to listen with the screen off? While a song is playing, tap <strong>Open in YouTube</strong>. Use the YouTube app while signed in with YouTube Premium.</p>
-        <p>Saving a song or playlist can keep the music going if your internet drops. We’ve tested that with saved Prayers audio, but we haven’t confirmed playback with the screen off. For now, use the YouTube app with Premium for screen-off listening.</p>
+        <p>Saved Prayers audio can play without internet. Playing with the screen off also depends on your phone and browser. If it stops when you lock your phone, use the YouTube app with Premium for screen-off listening.</p>
         <h3>How do I listen without internet?</h3>
-        <p><strong>Today: use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
-        <p><strong>What we’ve tested:</strong> Saving all three songs in <strong>Prayers</strong> in one tap (about 11 MB, audio only) and playing them without a connection. It works in a separate test, but it isn’t available on this page yet.</p>
-        <p><strong>What we’re planning:</strong> Look for <strong>Download playlist</strong> on the playlist screen and <strong>Download song</strong> next to individual tracks. We’ll show the size before you save a playlist. These copies will play here, not in YouTube.</p>
+        <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
+        <p><strong>Download Prayers here.</strong> Open <strong>Prayers</strong> and tap <strong>Download playlist</strong> to save all three songs (about 11 MB), or tap <strong>Download song</strong> next to a track. Once it says <strong>Saved offline</strong>, you can play it from Prayers in this same browser, even without internet.</p>
+        <p>These are audio copies, separate from YouTube Downloads. Only Prayers has this option today.</p>
         <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
       </section>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
@@ -379,6 +392,7 @@
         <form method="dialog"><button class="pill primary" type="submit">Done</button></form>
       </dialog>
     `;
+    Offline?.refreshBadge(view);
     setupHomeHelp();
     syncScreen();
     $("#home-fullscreen").onclick = async () => {
@@ -464,12 +478,14 @@
   // ── Simple mode: one playlist, played whole by YouTube's player ──
   function renderPlaylist(p, autoplay = false) {
     const playlistUrl = `https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}`;
+    const hasDownloads = isPrayers(p) && !!Offline;
+    const offlinePrayers = hasDownloads && !navigator.onLine;
     const youtubeLink = (extraClass = "") => `<a class="pill ${extraClass}" data-youtube-handoff href="${playlistUrl}" target="_blank" rel="noopener">Open in YouTube ↗</a>`;
     setHeader(p.featured ? `${p.section} · All Tracks` : p.name, true);
     view.innerHTML = `
       <p class="crumb">${esc(p.section)}</p>
       ${p.note ? `<p class="section-intro">${esc(p.note)}</p>` : ""}
-      <section class="player-panel pl-panel" aria-label="${esc(p.name)} player">
+      <section class="player-panel pl-panel" aria-label="${esc(p.name)} player" ${offlinePrayers ? "hidden" : ""}>
         <div class="pl-frame"><div id="pl-player"></div></div>
         <p class="autoplay-note" id="autoplay-note" role="status" hidden>Tap Play to start listening.</p>
         <div class="transport" role="group" aria-label="Playback controls">
@@ -480,11 +496,19 @@
         </div>
         <div class="pl-full-handoff"><button id="pl-full-shuffle" class="pill" disabled>⤮ Shuffle</button>${youtubeLink()}</div>
       </section>
-      <div class="pl-actions">
+      <div class="pl-actions" ${offlinePrayers ? "hidden" : ""}>
         <button id="pl-shuffle" class="pill" disabled>⤮ Shuffle</button>
         ${youtubeLink()}
-      </div>`;
+      </div>
+      ${hasDownloads ? Offline.markup() : ""}`;
     window.scrollTo(0, 0);
+    if (hasDownloads) {
+      Offline.mount(view.querySelector("#prayers-downloads"), {
+        offline: offlinePrayers,
+        pauseYouTube: () => { try { state.playlistPlayer?.pauseVideo(); } catch {} },
+      });
+      if (offlinePrayers) return;
+    }
     let pl, ready = false, started = false, autoExpanded = false;
     const autoExpand = () => {
       if (autoExpanded) return;
