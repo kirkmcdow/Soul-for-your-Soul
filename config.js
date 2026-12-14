@@ -59,5 +59,12 @@ window.MUSIC_CONFIG = {
         { name: "Rooted", note: "Christian worship", featured: true, legacySlug: "what-the-funk-rooted", url: "PLktQ9F8zYxoevcI_wE4M3K0DthJ9MSTWk" },
       ],
     },
+    {
+      heading: "Sanctified",
+      intro: "Christian New Orleans second-line funk.",
+      playlists: [
+        { name: "Sanctified", note: "Christian New Orleans second-line funk", featured: true, url: "PLK4BVnSdL3T8" },
+      ],
+    },
   ],
 };
