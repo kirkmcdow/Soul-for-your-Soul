@@ -64,6 +64,12 @@
       btn.setAttribute("aria-pressed", String(open));
     });
     document.body.classList.toggle("theater-open", Boolean(document.querySelector(".player-panel.theater")));
+    const appScreen = $("#home-fullscreen");
+    if (appScreen) {
+      const full = fullscreen() === document.documentElement;
+      appScreen.textContent = full ? "Exit full screen" : "Full screen";
+      appScreen.setAttribute("aria-pressed", String(full));
+    }
   }
   function closeScreen(el) {
     ++screenOp;
@@ -75,7 +81,13 @@
     syncScreen();
   }
   async function goFull(el) {
-    if (!el || fullscreen() || expanded(el)) return;
+    if (!el || expanded(el)) return;
+    if (fullscreen() === document.documentElement) {
+      el.classList.add("theater");
+      syncScreen();
+      return;
+    }
+    if (fullscreen()) return;
     const op = ++screenOp;
     const request = el.requestFullscreen || el.webkitRequestFullscreen;
     if (request) {
@@ -222,6 +234,7 @@
           <p class="welcome-note">Choose a playlist. Stay for a song.</p>
         </div>
         <div class="record" aria-hidden="true"></div>
+        <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-pressed="false">Full screen</button>
       </section>
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
@@ -288,6 +301,24 @@
       </dialog>
     `;
     setupHomeHelp();
+    syncScreen();
+    $("#home-fullscreen").onclick = async () => {
+      const root = document.documentElement;
+      try {
+        if (fullscreen() === root) {
+          const exitFull = document.exitFullscreen || document.webkitExitFullscreen;
+          if (!exitFull) throw Error("unsupported");
+          await exitFull.call(document);
+        } else {
+          const request = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (!request) throw Error("unsupported");
+          await request.call(root);
+        }
+        syncScreen();
+      } catch {
+        toast("Your browser limits full screen here. The player still expands when you press Play.");
+      }
+    };
     if (!buttonsOnly) $("#home-search").onsubmit = (e) => {
       e.preventDefault();
       state.q = $("#hq").value.trim();

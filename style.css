@@ -213,3 +213,19 @@ h2 { margin-bottom:5px; }
 #home-link { width: 100%; margin-bottom: 8px; padding: 10px; border: 1px solid #ffffff45; border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
 #copy-home-status:empty { display: none; }
 #copy-home-status { margin: 8px 0 0 !important; }
+
+/* Keep the welcome and the two collections easy to read, even on a wide screen. */
+.home-fullscreen {
+  position: absolute; right: 12px; top: 12px;
+  background: #201721c9; border: 1px solid #f7d8b242; z-index: 2;
+  padding-inline: 11px; font-size: .82rem;
+}
+.welcome-copy { padding-top: 35px; }
+.home-fullscreen:hover { background: #392835; }
+html:fullscreen, html:-webkit-full-screen { background: var(--bg); }
+@media (min-width: 760px) and (pointer: fine) {
+  .home main { max-width: 1080px; }
+  .home .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome-copy { padding-top: 0; }
+  .home-fullscreen { right: 18px; top: 18px; }
+}
