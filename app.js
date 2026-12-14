@@ -339,6 +339,7 @@
         <h3>Music stopped when your screen went dark?</h3>
         <p>Wake your phone, return to this page, and tap <strong>Play</strong>. This player can try to keep your screen awake while music plays, but it can’t keep playing reliably once your phone locks.</p>
         <p>Want to listen with the screen off? While a song is playing, tap <strong>Open in YouTube</strong>. Use the YouTube app while signed in with YouTube Premium.</p>
+        <p>Saving a song or playlist can keep the music going if your internet drops. We’ve tested that with saved Prayers audio, but we haven’t confirmed playback with the screen off. For now, use the YouTube app with Premium for screen-off listening.</p>
         <h3>How do I listen without internet?</h3>
         <p><strong>Today: use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
         <p><strong>What we’ve tested:</strong> Saving all three songs in <strong>Prayers</strong> in one tap (about 11 MB, audio only) and playing them without a connection. It works in a separate test, but it isn’t available on this page yet.</p>
