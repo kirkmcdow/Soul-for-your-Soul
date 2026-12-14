@@ -339,9 +339,10 @@
         <h3>Music stopped when your screen went dark?</h3>
         <p>Wake your phone, return to this page, and tap <strong>Play</strong>. This player can try to keep your screen awake while music plays, but it can’t keep playing reliably once your phone locks.</p>
         <p>Want to listen with the screen off? While a song is playing, tap <strong>Open in YouTube</strong>. Use the YouTube app while signed in with YouTube Premium.</p>
-        <h3>Can I download the music?</h3>
-        <p>This site streams from YouTube. It doesn’t download song files. If you have YouTube Premium, open the song or playlist in the YouTube app and tap <strong>Download</strong> if you see it. You’ll find it under <strong>Downloads</strong> in YouTube, not in your phone’s music files.</p>
-        <p><strong>Looking ahead:</strong> We’d like to offer music files you can save and play without YouTube. That option isn’t available yet.</p>
+        <h3>How do I listen without internet?</h3>
+        <p><strong>Today: use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
+        <p><strong>What we’ve tested:</strong> Saving all three songs in <strong>Prayers</strong> in one tap (about 11 MB, audio only) and playing them without a connection. It works in a separate test, but it isn’t available on this page yet.</p>
+        <p><strong>What we’re planning:</strong> Look for <strong>Download playlist</strong> on the playlist screen and <strong>Download song</strong> next to individual tracks. We’ll show the size before you save a playlist. These copies will play here, not in YouTube.</p>
         <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
       </section>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
