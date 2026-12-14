@@ -180,6 +180,36 @@
   }
 
   // ── Home ──────────────────────────────────────────────────
+
+  // A browser shortcut is enough; do not send visitors into an install flow.
+  function setupHomeHelp() {
+    const homeHelp = $("#home-help");
+    if (!homeHelp) return;
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    if (standalone) { homeHelp.closest(".home-help").hidden = true; return; }
+    const help = $("#home-help-dialog");
+    const link = new URL(location.pathname, location.origin).href;
+    $("#home-link").value = link;
+    const ua = navigator.userAgent || "";
+    const preferred = /android/i.test(ua) ? "android"
+      : /iphone|ipad|ipod/i.test(ua) || (/mac/i.test(ua) && navigator.maxTouchPoints > 1) ? "apple"
+      : "desktop";
+    help.querySelector(`[data-home-guide="${preferred}"]`).open = true;
+    homeHelp.onclick = () => {
+      if (typeof help.showModal === "function") help.showModal();
+      else help.setAttribute("open", "");
+    };
+    $("#copy-home-link").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        $("#copy-home-status").textContent = "Link copied.";
+      } catch {
+        $("#home-link").focus();
+        $("#home-link").select();
+        $("#copy-home-status").textContent = "The link is selected. Choose Copy to save it.";
+      }
+    };
+  }
   function renderHome() {
     state.cameFromHome = true;
     setHeader(C.title, false);
@@ -220,7 +250,44 @@
         </section>`;
       }).join("")}
       ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}
+      <footer class="home-help">
+        <button type="button" class="pill" id="home-help" aria-haspopup="dialog">Add to Home Screen</button>
+        <p>Save a shortcut for next time.</p>
+      </footer>
+      <dialog id="home-help-dialog" aria-labelledby="home-help-title">
+        <h2 id="home-help-title">Keep the music a tap away</h2>
+        <p>Save a shortcut. You don’t need to download anything.</p>
+        <details data-home-guide="android">
+          <summary>Android phone</summary>
+          <ol>
+            <li>If you came from a message, open this page in <strong>Chrome</strong> first.</li>
+            <li>Tap the <strong>three dots ⋮</strong> at the top of Chrome.</li>
+            <li>Tap <strong>Add to Home screen</strong>. If you see a choice, pick <strong>Create shortcut</strong>, then tap <strong>Add</strong>.</li>
+          </ol>
+        </details>
+        <details data-home-guide="apple">
+          <summary>iPhone or iPad</summary>
+          <ol>
+            <li>Open this page in <strong>Safari</strong>.</li>
+            <li>Tap <strong>Share</strong> (the square with an upward arrow). If you don’t see it, tap <strong>More ⋯</strong> first.</li>
+            <li>Scroll to <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, you can turn it off to keep opening in Safari.</li>
+          </ol>
+        </details>
+        <details data-home-guide="desktop">
+          <summary>Computer</summary>
+          <p>To bookmark this page, press <strong>Ctrl + D</strong> on Windows or <strong>⌘ + D</strong> on a Mac.</p>
+        </details>
+        <details>
+          <summary>Need to open it in another browser?</summary>
+          <p>Copy this link and paste it into Chrome or Safari.</p>
+          <input type="url" id="home-link" aria-label="Music for the Spirit link" readonly>
+          <button type="button" class="pill" id="copy-home-link">Copy link</button>
+          <p id="copy-home-status" role="status"></p>
+        </details>
+        <form method="dialog"><button class="pill primary" type="submit">Done</button></form>
+      </dialog>
     `;
+    setupHomeHelp();
     if (!buttonsOnly) $("#home-search").onsubmit = (e) => {
       e.preventDefault();
       state.q = $("#hq").value.trim();
