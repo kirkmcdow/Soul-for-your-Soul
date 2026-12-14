@@ -9,7 +9,7 @@ window.MUSIC_CONFIG = {
   apiKey: "",
 
   title: "Soul for Your Soul · What the Funk",
-  tagline: "Tap a list, search, sort, and play.",
+  tagline: "Pick a playlist and find your groove.",
 
   // How long a visitor's browser keeps a playlist before re-checking YouTube.
   cacheMinutes: 60,
@@ -18,24 +18,24 @@ window.MUSIC_CONFIG = {
     {
       heading: "Soul for Your Soul",
       playlists: [
-        { name: "Soul for Your Soul", note: "The full collection", featured: true, url: "" },
+        { name: "Soul for Your Soul", note: "The full collection", featured: true, url: "PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z" },
       ],
     },
     {
       heading: "What the Funk",
       playlists: [
-        { name: "Play Everything", note: "The master list", featured: true, url: "" },
-        // Rename these to your genre playlists and paste their links:
-        { name: "Genre 1", url: "" },
-        { name: "Genre 2", url: "" },
-        { name: "Genre 3", url: "" },
-        { name: "Genre 4", url: "" },
-        { name: "Genre 5", url: "" },
-        { name: "Genre 6", url: "" },
-        { name: "Genre 7", url: "" },
-        { name: "Genre 8", url: "" },
-        { name: "Genre 9", url: "" },
-        { name: "Genre 10", url: "" },
+        { name: "All Songs", note: "The master list", featured: true, url: "PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3" },
+        { name: "Funk", url: "PLktQ9F8zYxodpzfsmCIwr4g6dTeVyrVQQ" },
+        { name: "Soul", url: "PLktQ9F8zYxofsYdBRx0z2HOuqr8Rlqa9s" },
+        { name: "Dance", url: "PLktQ9F8zYxodEyUMlIf2G6P0RfEFpYgkk" },
+        { name: "Chill", url: "PLktQ9F8zYxofNwG9ZPfD1u5_aiZfzk8Zc" },
+        { name: "Pop", url: "PLktQ9F8zYxodXGnMgwvmTrh0IRl4ow2CK" },
+        { name: "Christian", url: "PLktQ9F8zYxocjwQWtaTUBEt_vy8bFtg26" },
+        { name: "World Beat", url: "PLktQ9F8zYxoeFmLqBMT14uhUZkrfzK_L4" },
+        { name: "Latin Funk", url: "PLktQ9F8zYxocihazuv0VIVoZz2224iXI5" },
+        { name: "Rock", url: "PLktQ9F8zYxoftXx-hZjGMnKXQbqo9M5KF" },
+        { name: "Blues", url: "PLktQ9F8zYxodBxPFwvTjWNtsdmVL3GxNF" },
+        { name: "Ballads", url: "PLktQ9F8zYxocL4HBJPNvRYbbeqszZa9c4" },
       ],
     },
   ],
