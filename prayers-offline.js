@@ -119,6 +119,79 @@ const mb=n=>Math.round(n/1e5)/10+" MB";
 const total=c=>c.tracks.every(t=>t.bytes)?mb(c.tracks.reduce((sum,t)=>sum+t.bytes,0)):"about 11 MB";
 const LABEL = "Downloads for offline listening";
 let mounted=null, saving=false;
+const changes=typeof BroadcastChannel==="function"?new BroadcastChannel("spirit-offline-downloads"):null;
+const locked=work=>navigator.locks?navigator.locks.request("spirit-offline-write",work):work();
+const isSavedKey=key=>typeof key==="string"&&(key==="prayers-v1"||key.startsWith("recording:"));
+async function savedCopies(){
+ const d=await openDb();
+ return new Promise((resolve,reject)=>{
+  const r=d.transaction("audio","readonly").objectStore("audio").getAllKeys();
+  r.onsuccess=()=>resolve(r.result.some(isSavedKey));r.onerror=()=>reject(r.error);
+ });
+}
+function clearCopies(){
+ return access("readwrite",s=>{
+  const r=s.openKeyCursor();
+  r.onsuccess=()=>{
+   const cursor=r.result;if(!cursor)return;
+   if(isSavedKey(cursor.primaryKey))s.delete(cursor.primaryKey);
+   cursor.continue();
+  };
+  return ()=>true;
+ });
+}
+function resetPlayback(m){
+ if(!m)return;
+ m.audio.pause();m.audio.removeAttribute("src");m.audio.load();
+ m.audio.hidden=true;m.now.hidden=true;
+ if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=-1;
+ if(m.mediaSessionOwned&&navigator.mediaSession){
+  try{navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
+  m.mediaSessionOwned=false;
+ }
+}
+async function refreshDevice(){
+ const root=document.querySelector("[data-off-device]");
+ if(!root)return;
+ const button=root.querySelector("[data-off-clear]");
+ try{button.disabled=saving||!await savedCopies();}
+ catch{button.disabled=true;root.querySelector("[data-off-device-status]").textContent="Saved music storage isn’t available in this browser.";}
+}
+function mountDevice(root){
+ if(!root)return;
+ const button=root.querySelector("[data-off-clear]");
+ const group=root.querySelector("[data-off-confirm]");
+ const cancel=root.querySelector("[data-off-cancel]");
+ const yes=root.querySelector("[data-off-clear-yes]");
+ const status=root.querySelector("[data-off-device-status]");
+ const close=()=>{group.hidden=true;button.hidden=false;yes.disabled=false;cancel.disabled=false;};
+ button.onclick=()=>{if(saving)return;status.textContent="";group.hidden=false;button.hidden=true;cancel.focus();};
+ cancel.onclick=()=>{close();button.focus();};
+ yes.onclick=async()=>{
+  if(saving){status.textContent="A download is in progress. Wait for it to finish, then try again.";return;}
+  saving=true;yes.disabled=true;cancel.disabled=true;status.textContent="Removing downloads…";
+  try{
+   await locked(clearCopies);
+   resetPlayback(mounted);
+   if(mounted){mounted.files={};render(mounted);}
+   refreshBadge(document);
+   changes?.postMessage("cleared");
+   close();
+   status.textContent="All music downloads were removed from this device.";
+   status.focus();
+  }catch{
+   status.textContent="Couldn’t remove the downloads. Try again.";
+   yes.disabled=false;cancel.disabled=false;
+  }finally{saving=false;void refreshDevice();}
+ };
+ void refreshDevice();
+}
+if(changes)changes.onmessage=async e=>{
+ if(e.data==="cleared")resetPlayback(mounted);
+ const m=mounted;
+ if(m)try{m.files=await read(m.catalog);render(m);}catch{}
+ refreshBadge(document);void refreshDevice();
+};
 let db;
 function openDb(){
  if(db)return db;
@@ -261,6 +334,7 @@ async function save(m,keys){
  saving=true;render(m,"Getting ready to save…");
  let outcome;
  try{
+  await locked(async()=>{
   await readyWorker();
   const c=m.catalog, files=await read(c), missing=c.tracks.filter(t=>keys.includes(t.key)&&!(files[t.key] instanceof Blob));
   for(const [i,t] of missing.entries()){
@@ -270,6 +344,7 @@ async function save(m,keys){
    const blob=await r.blob();if(!blob.size||(t.bytes&&blob.size!==t.bytes))throw Error("Incomplete audio download.");
    await putRow("recording:"+t.key,blob);files[t.key]=blob;
   }
+  });
   if(navigator.storage?.persist)void navigator.storage.persist().catch(()=>{});
  }catch(e){
   outcome=e?.name==="QuotaExceededError"?"Not enough free space. Make some room and try again.":"Couldn’t download. Check your connection and try again.";
@@ -277,7 +352,7 @@ async function save(m,keys){
   saving=false;
   const active=mounted;
   if(active){try{active.files=await read(active.catalog);}catch{}render(active,outcome);}
-  refreshBadge(document);
+  refreshBadge(document);void refreshDevice();changes?.postMessage("updated");
  }
 }
 function mount(root,{playlistId,offline,pauseYouTube}){
@@ -299,10 +374,10 @@ function mount(root,{playlistId,offline,pauseYouTube}){
    try{
     m.audio.pause();m.audio.removeAttribute("src");m.audio.load();m.audio.hidden=true;m.now.hidden=true;
     if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=-1;
-    await del(catalog);m.files=await read(catalog);render(m,catalog.tracks.some(t=>t.sharedPrayer)?"Saved copies removed. Prayer downloads were kept.":"Saved copies removed from this browser.");refreshBadge(document);
+    await locked(()=>del(catalog));m.files=await read(catalog);render(m,catalog.tracks.some(t=>t.sharedPrayer)?"Saved copies removed. Prayer downloads were kept.":"Saved copies removed from this browser.");refreshBadge(document);
    }catch{render(m,"Couldn’t remove the saved copies.");}
   }
  });
 }
-window.SPIRIT_PRAYERS_OFFLINE={markup,mount,stop,refreshBadge,supports,partial,setCurrent};
+window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent};
 })();

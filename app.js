@@ -435,6 +435,17 @@
         <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
         <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> or <strong>Download available songs</strong>, depending on the playlist. Tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
         <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads, and selected tracks are available from Soul for Your Soul and Sanctified.</p>
+        <div data-off-device>
+          <h3>Manage downloads</h3>
+          <p>Free up space by removing all music saved by this app on this device. Your playlists and YouTube downloads won’t change.</p>
+          <button class="pill" type="button" data-off-clear disabled>Remove all downloads</button>
+          <div data-off-confirm role="group" aria-label="Confirm removal of all downloads" hidden>
+            <p><strong>Remove all music downloads from this device?</strong> You can download the songs again when you’re online.</p>
+            <button class="pill" type="button" data-off-cancel>Keep downloads</button>
+            <button class="pill" type="button" data-off-clear-yes>Yes, remove all downloads</button>
+          </div>
+          <p data-off-device-status role="status" tabindex="-1"></p>
+        </div>
         <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
       </section>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
@@ -471,6 +482,7 @@
       </dialog>
     `;
     Offline?.refreshBadge(view);
+    Offline?.mountDevice(view.querySelector("[data-off-device]"));
     setupHomeHelp();
     refreshReleaseNote();
     syncScreen();
