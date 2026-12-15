@@ -1,9 +1,9 @@
 "use strict";
 const root=new URL("./",self.location.href);
 const PREFIX="music-for-the-spirit-shell-";
-const CACHE=PREFIX+"offline-v7";
+const CACHE=PREFIX+"offline-v8";
 const rootIndex=new URL("index.html",root).href;
-const assets=["style.css?v=25","config.js?v=23","prayers-offline.js?v=3","app.js?v=28"].map(x=>new URL(x,root).href);
+const assets=["style.css?v=25","config.js?v=24","prayers-offline.js?v=3","app.js?v=28"].map(x=>new URL(x,root).href);
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  for(const url of [root.href,...assets]){
