@@ -2,6 +2,15 @@
 "use strict";
 const catalogs = {
  PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z:{title:"Soul for Your Soul",artist:"Soul for Your Soul",partial:true,tracks:[
+  {"key":"sfys-turn-it-into-a-prayer","name":"Turn It Into a Prayer","id":"COpq5zlcyjA","aliases":[],"time":"4:26","bytes":5324992,"file":"sfys-turn-it-into-a-prayer.mp3"},
+  {"key":"sfys-one-step-of-light","name":"One Step of Light","id":"GrIJMtqIBxg","aliases":[],"time":"4:19","bytes":5238282,"file":"sfys-one-step-of-light.mp3"},
+  {"key":"sfys-unshaken","name":"Unshaken","id":"rK0dDO9GMvI","aliases":[],"time":"3:56","bytes":4817561,"file":"sfys-unshaken.mp3"},
+  {"key":"sfys-stay-near-to-me","name":"Stay Near to Me","id":"7G-U9PfM18c","aliases":[],"time":"3:28","bytes":4422319,"file":"sfys-stay-near-to-me.mp3"},
+  {"key":"sfys-rest-in-him","name":"Rest in Him","id":"3sGduGriXp8","aliases":[],"time":"3:15","bytes":3957776,"file":"sfys-rest-in-him.mp3"},
+  {"key":"sfys-step-by-step","name":"Step by Step","id":"090gbd1Ljec","aliases":[],"time":"3:34","bytes":4509250,"file":"sfys-step-by-step.mp3"},
+  {"key":"sfys-tomorrow-can-wait","name":"Tomorrow Can Wait","id":"4Nr1zUVuq9o","aliases":[],"time":"3:10","bytes":3881858,"file":"sfys-tomorrow-can-wait.mp3"},
+  {"key":"sfys-always-before-me","name":"Always Before Me","id":"wYUvWEVIXQg","aliases":[],"time":"3:28","bytes":4171044,"file":"sfys-always-before-me.mp3"},
+  {"key":"sfys-wait-with-me","name":"Wait With Me","id":"65NxQn48Z9M","aliases":[],"time":"3:53","bytes":4755085,"file":"sfys-wait-with-me.mp3"},
   {"key":"sfys-bread-of-life","name":"Bread of Life","id":"m6S9e9EAfgM","aliases":[],"time":"4:24","bytes":5645624,"file":"sfys-bread-of-life.mp3"},
   {"key":"sfys-living-water","name":"Living Water","id":"i3ntujKSaHI","aliases":[],"time":"4:34","bytes":5616610,"file":"sfys-living-water.mp3"},
   {"key":"sfys-new-wine","name":"New Wine","id":"dp0jJvTi9F0","aliases":[],"time":"4:39","bytes":6066823,"file":"sfys-new-wine.mp3"},
@@ -47,7 +56,7 @@ const catalogs = {
   {"key":"sfys-trust-in-me","name":"Trust In Me","id":"lgsBmZwdetw","aliases":["B5rXHA9sXKw"],"time":"3:09","bytes":4118739,"file":"sfys-trust-in-me.mp3"},
   {"key":"sfys-weary-and-welcome","name":"Weary and Welcome","id":"Th6oqxcv8zw","aliases":[],"time":"3:59","bytes":5484719,"file":"sfys-weary-and-welcome.mp3"},
   {"key":"sfys-hold-my-hand-and-walk","name":"Hold My Hand and Walk","id":"P-BwDUV-p8c","aliases":[],"time":"4:50","bytes":6697867,"file":"sfys-hold-my-hand-and-walk.mp3"},
-  {"key":"sfys-sit-quietly-with-me","name":"Sit Quietly With Me","id":"493h5aI81xw","aliases":[],"time":"3:31","bytes":4895836,"file":"sfys-sit-quietly-with-me.mp3"},
+  {"key":"sfys-sit-quietly-with-me","name":"Sit Quietly With Me","id":"493h5aI81xw","aliases":["vkeRpCDHWv8"],"time":"3:31","bytes":4895836,"file":"sfys-sit-quietly-with-me.mp3"},
   {"key":"sfys-take-it-to-the-father","name":"Take It to the Father","id":"KMxv0CElpm0","aliases":[],"time":"4:09","bytes":5646771,"file":"sfys-take-it-to-the-father.mp3"},
   {"key":"sfys-you-are-enough","name":"You Are Enough","id":"5TQEj03y_7M","aliases":[],"time":"5:17","bytes":7144388,"file":"sfys-you-are-enough.mp3"},
   {"key":"sfys-lift-my-eyes","name":"Lift My Eyes","id":"Xq2xXCXYqDw","aliases":["GjDSNNZMyG0"],"time":"4:46","bytes":6514241,"file":"sfys-lift-my-eyes.mp3"},
@@ -63,7 +72,7 @@ const catalogs = {
   {"key":"sfys-the-unexpected-door","name":"The Unexpected Door","id":"bU3iMZAzOhg","aliases":[],"time":"3:31","bytes":4631312,"file":"sfys-the-unexpected-door.mp3"},
   {"key":"sfys-more-than-a-feeling","name":"More Than a Feeling","id":"daOa7aSxTOk","aliases":[],"time":"3:32","bytes":4718812,"file":"sfys-more-than-a-feeling.mp3"},
   {"key":"sfys-gods-timing","name":"God’s Timing","id":"2grm1Ao0S0M","aliases":[],"time":"3:31","bytes":4723211,"file":"sfys-gods-timing.mp3"},
-  {"key":"sfys-one-day-at-a-time","name":"One Day at a Time","id":"k4Hw_5Ej2z4","aliases":[],"time":"4:39","bytes":6258002,"file":"sfys-one-day-at-a-time.mp3"},
+  {"key":"sfys-one-day-at-a-time","name":"One Day at a Time","id":"k4Hw_5Ej2z4","aliases":["yjoY-iAvqr4"],"time":"4:39","bytes":6258002,"file":"sfys-one-day-at-a-time.mp3"},
   {"key":"sfys-peace-is-a-gift","name":"Peace Is a Gift","id":"wcQfwhQZSII","aliases":[],"time":"3:37","bytes":4973461,"file":"sfys-peace-is-a-gift.mp3"},
   {"key":"sfys-right-here-today","name":"Right Here Today","id":"1ypddp4HuWw","aliases":[],"time":"3:33","bytes":4894907,"file":"sfys-right-here-today.mp3"},
   {"key":"sfys-nothing-can-separate","name":"Nothing Can Separate","id":"pVZTF6HwEao","aliases":[],"time":"3:48","bytes":5523805,"file":"sfys-nothing-can-separate.mp3"},
