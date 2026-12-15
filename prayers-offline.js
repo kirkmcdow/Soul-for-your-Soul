@@ -37,7 +37,21 @@ const catalogs = {
   {"key":"sfys-perfect-love","name":"Perfect Love","id":"btkFMU8J2xc","aliases":[],"time":"4:13","bytes":5690064,"file":"sfys-perfect-love.mp3"},
   {"key":"sfys-presence-over-pressure","name":"Presence Over Pressure","id":"QzXgxrQcClE","aliases":[],"time":"3:37","bytes":4874901,"file":"sfys-presence-over-pressure.mp3"},
   {"key":"sfys-stay-here","name":"Stay Here","id":"H8yaN6UpEOQ","aliases":[],"time":"3:49","bytes":5221205,"file":"sfys-stay-here.mp3"},
-  {"key":"sfys-the-crucible","name":"The Crucible","id":"3QBl5q08hH0","aliases":[],"time":"4:55","bytes":6654584,"file":"sfys-the-crucible.mp3"}
+  {"key":"sfys-the-crucible","name":"The Crucible","id":"3QBl5q08hH0","aliases":[],"time":"4:55","bytes":6654584,"file":"sfys-the-crucible.mp3"},
+  {"key":"sfys-the-narrow-way","name":"The Narrow Way","id":"kU3GKiyWk0s","aliases":["eVNWjh4LXh0"],"time":"4:35","bytes":6358029,"file":"sfys-the-narrow-way.mp3"},
+  {"key":"sfys-forgive-seventy-times","name":"Forgive Seventy Times","id":"851xwdLURKY","aliases":["RtTdqyB0yXY"],"time":"3:50","bytes":5212407,"file":"sfys-forgive-seventy-times.mp3"},
+  {"key":"sfys-seek-first","name":"Seek First","id":"Za1Uv35t1QU","aliases":["hJ4M5DB4yjM"],"time":"3:49","bytes":5027486,"file":"sfys-seek-first.mp3"},
+  {"key":"sfys-born-again","name":"Born Again","id":"DC9iwnunb7k","aliases":["bhQ-qkylncw"],"time":"5:00","bytes":6835592,"file":"sfys-born-again.mp3"},
+  {"key":"sfys-the-two-foundations","name":"The Two Foundations","id":"3EB9u2OUb5E","aliases":[],"time":"4:17","bytes":5584204,"file":"sfys-the-two-foundations.mp3"},
+  {"key":"sfys-borrowed-troubles","name":"Borrowed Troubles","id":"l2zPNTD33T0","aliases":[],"time":"4:57","bytes":6715706,"file":"sfys-borrowed-troubles.mp3"},
+  {"key":"sfys-let-it-rest","name":"Let It Rest","id":"kddF8-dM0zI","aliases":["kG5-RQJUBbM"],"time":"4:26","bytes":5329546,"file":"sfys-let-it-rest.mp3"},
+  {"key":"sfys-ordinary-moments","name":"Ordinary Moments","id":"AvqfX-52Vlo","aliases":[],"time":"3:27","bytes":4765142,"file":"sfys-ordinary-moments.mp3"},
+  {"key":"sfys-you-hold-what-i-cant","name":"You Hold What I Can’t","id":"O3pDTypqcaQ","aliases":[],"time":"3:40","bytes":5114709,"file":"sfys-you-hold-what-i-cant.mp3"},
+  {"key":"sfys-laughter-i-didnt-see-coming","name":"Laughter I Didn’t See Coming","id":"W1kwd2OsUoo","aliases":[],"time":"3:44","bytes":5225751,"file":"sfys-laughter-i-didnt-see-coming.mp3"},
+  {"key":"sfys-one-step-is-enough","name":"One Step Is Enough","id":"Jsjm6ctVpmc","aliases":[],"time":"3:03","bytes":4190906,"file":"sfys-one-step-is-enough.mp3"},
+  {"key":"lord","name":"The Lord’s Prayer","id":"aLn48NjNYTU","aliases":["JJ2dcTIIwdY"],"time":"2:48","bytes":2676367,"file":"prayers-lord.mp3","sharedPrayer":true},
+  {"key":"not-my-will","name":"Not My Will","id":"f1A8dSod2nI","aliases":[],"time":"3:00","bytes":2878384,"file":"prayers-not-my-will.mp3","sharedPrayer":true},
+  {"key":"high-priestly","name":"The High Priestly Prayer","id":"3TG3doR0aAA","aliases":["xNtfXLSxVYY"],"time":"5:58","bytes":5716609,"file":"prayers-high-priestly.mp3","sharedPrayer":true}
  ]},
  PLQlw6hDS0Huo:{title:"Prayers",artist:"Soul For Your Soul",tracks:[
   {key:"lord",name:"The Lord’s Prayer",id:"aLn48NjNYTU",time:"2:48",bytes:0,file:"prayers-lord.mp3"},
@@ -85,12 +99,12 @@ async function access(mode,act){
 const readRow=key=>access("readonly",s=>{const req=s.get(key);return ()=>req.result;});
 const putRow=(key,blob)=>access("readwrite",s=>{const req=s.put(blob,key);return ()=>req.result;});
 async function read(c){
- const old=c.title==="Prayers"?(await readRow("prayers-v1"))||{}:{};
+ const old=(c.title==="Prayers"||c.tracks.some(t=>t.sharedPrayer))?(await readRow("prayers-v1"))||{}:{};
  const entries=await Promise.all(c.tracks.map(async t=>[t.key,await readRow("recording:"+t.key)||old[t.key]]));
  return Object.fromEntries(entries);
 }
 const del=c=>access("readwrite",s=>{
- for(const t of c.tracks)s.delete("recording:"+t.key);
+ for(const t of c.tracks)if(!t.sharedPrayer)s.delete("recording:"+t.key);
  if(c.title==="Prayers")s.delete("prayers-v1");
  return ()=>true;
 });
@@ -108,7 +122,7 @@ function markup(playlistId){
    <button type="button" class="pill primary" data-off-action="play" data-track="${t.key}" aria-label="Play saved audio: ${t.name}" hidden>Play saved song</button>
    <button type="button" class="pill" data-off-action="song" data-track="${t.key}" aria-label="Download song: ${t.name}" disabled>Download song${t.bytes?" · "+mb(t.bytes):""}</button>
  </li>`).join("")}</ol>
- <details data-off-manage hidden><summary>Manage saved audio</summary><p>This removes the copies stored in this browser, not the songs on YouTube.</p><button type="button" class="pill" data-off-action="remove">Remove saved audio</button></details>
+ <details data-off-manage hidden><summary>Manage saved audio</summary><p>This removes the copies stored in this browser, not the songs on YouTube.${c.tracks.some(t=>t.sharedPrayer)?" Shared prayer downloads stay saved; manage those in Prayers.":""}</p><button type="button" class="pill" data-off-action="remove">Remove saved audio</button></details>
  </section>`;
 }
 async function readyWorker(){
@@ -147,7 +161,7 @@ function render(m,message){
   d.setAttribute("aria-label",(already?"Saved offline: ":"Download song: ")+t.name);
   m.root.querySelector(`[data-off-action="play"][data-track="${t.key}"]`).hidden=!already;
  }
- m.root.querySelector("[data-off-manage]").hidden=!n;
+ m.root.querySelector("[data-off-manage]").hidden=!c.tracks.some(t=>!t.sharedPrayer&&m.files[t.key] instanceof Blob);
  m.root.querySelector("[data-off-status]").textContent=message||(n===c.tracks.length?(c.partial?"All available songs are saved on this device.":"All songs are saved on this device."):n?`${n} of ${c.tracks.length} songs saved on this device.`:online?"No songs saved yet.":"Nothing saved here yet. Reconnect, then download the songs you want.");
  if(m.currentButton){
   const t=forVideo(c,m.currentVideo);
@@ -243,7 +257,7 @@ function mount(root,{playlistId,offline,pauseYouTube}){
    try{
     m.audio.pause();m.audio.removeAttribute("src");m.audio.load();m.audio.hidden=true;m.now.hidden=true;
     if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=-1;
-    await del(catalog);m.files={};render(m,"Saved copies removed from this browser.");
+    await del(catalog);m.files=await read(catalog);render(m,catalog.tracks.some(t=>t.sharedPrayer)?"Saved copies removed. Prayer downloads were kept.":"Saved copies removed from this browser.");refreshBadge(document);
    }catch{render(m,"Couldn’t remove the saved copies.");}
   }
  });
