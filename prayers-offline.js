@@ -2,6 +2,21 @@
 "use strict";
 const catalogs = {
  PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z:{title:"Soul for Your Soul",artist:"Soul for Your Soul",partial:true,tracks:[
+  {"key":"sfys-ease-your-grip","name":"Ease Your Grip","id":"GohKomqkwo8","aliases":[],"time":"3:34","bytes":4366133,"file":"sfys-ease-your-grip.mp3"},
+  {"key":"sfys-a-city-on-a-hill","name":"A City on a Hill","id":"f7HAn98FiBY","aliases":[],"time":"4:40","bytes":6092214,"file":"sfys-a-city-on-a-hill.mp3"},
+  {"key":"sfys-closer-than-my-breath","name":"Closer Than My Breath","id":"lfUl-PwbZU4","aliases":[],"time":"3:42","bytes":4401474,"file":"sfys-closer-than-my-breath.mp3"},
+  {"key":"sfys-dont-be-afraid","name":"Don't Be Afraid","id":"aKew9TAMmxY","aliases":[],"time":"3:37","bytes":4390824,"file":"sfys-dont-be-afraid.mp3"},
+  {"key":"sfys-transformation","name":"Transformation","id":"I3VDnvDO0WY","aliases":[],"time":"3:00","bytes":4001451,"file":"sfys-transformation.mp3"},
+  {"key":"sfys-the-true-vine","name":"The True Vine","id":"QtFbojerRPY","aliases":[],"time":"4:00","bytes":4801355,"file":"sfys-the-true-vine.mp3"},
+  {"key":"sfys-beyond-understanding","name":"Beyond Understanding","id":"Jz5m4UMcw6U","aliases":[],"time":"3:18","bytes":4001369,"file":"sfys-beyond-understanding.mp3"},
+  {"key":"sfys-the-quiet-place","name":"The Quiet Place","id":"uipzAzsLNl4","aliases":[],"time":"5:04","bytes":6351998,"file":"sfys-the-quiet-place.mp3"},
+  {"key":"sfys-you-never-change","name":"You Never Change","id":"GQL41yRjyAo","aliases":[],"time":"4:15","bytes":5719574,"file":"sfys-you-never-change.mp3"},
+  {"key":"sfys-in-your-time","name":"In Your Time","id":"hRRHJXuvun8","aliases":[],"time":"4:22","bytes":5475383,"file":"sfys-in-your-time.mp3"},
+  {"key":"sfys-whisper-my-name","name":"Whisper My Name","id":"yqvEA-MC-6o","aliases":[],"time":"4:19","bytes":5266603,"file":"sfys-whisper-my-name.mp3"},
+  {"key":"sfys-be-with-me","name":"Be With Me","id":"sCLUrqBtNRc","aliases":[],"time":"4:26","bytes":5473746,"file":"sfys-be-with-me.mp3"},
+  {"key":"sfys-lean-into-me","name":"Lean Into Me","id":"pZ7MLV-NGLM","aliases":[],"time":"4:27","bytes":5688840,"file":"sfys-lean-into-me.mp3"},
+  {"key":"sfys-walk-with-me","name":"Walk With Me","id":"XDKGwnSj6nE","aliases":[],"time":"4:13","bytes":5548363,"file":"sfys-walk-with-me.mp3"},
+  {"key":"sfys-open-hands","name":"Open Hands","id":"EX6wsCL6Mrs","aliases":[],"time":"4:24","bytes":5403948,"file":"sfys-open-hands.mp3"},
   {"key":"sfys-the-good-soil","name":"The Good Soil","id":"1ikdxacK-7g","aliases":[],"time":"4:15","bytes":5562097,"file":"sfys-the-good-soil.mp3"},
   {"key":"sfys-ask-seek-knock","name":"Ask, Seek, Knock","id":"1psAsnqBbF0","aliases":[],"time":"5:05","bytes":6074792,"file":"sfys-ask-seek-knock.mp3"},
   {"key":"sfys-thank-you-god","name":"Thank You God","id":"aI6eHcK92fE","aliases":[],"time":"4:08","bytes":5638169,"file":"sfys-thank-you-god.mp3"},
