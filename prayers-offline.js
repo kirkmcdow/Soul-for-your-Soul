@@ -9,7 +9,35 @@ const catalogs = {
   {"key":"sfys-can-you-hear-it","name":"Can You Hear It?","id":"ibBkT-aUACE","aliases":["PzjYxJHGMRo"],"time":"3:41","bytes":4922927,"file":"sfys-can-you-hear-it.mp3"},
   {"key":"sfys-beneath-the-soil","name":"Beneath the Soil","id":"4fbny7gamTg","aliases":["d2jzX2tG0fQ"],"time":"3:27","bytes":4741338,"file":"sfys-beneath-the-soil.mp3"},
   {"key":"sfys-lean-not-on-my-own","name":"Lean Not On My Own","id":"djIz2e3PMi0","aliases":["cECIqcR2fHA"],"time":"3:18","bytes":4463673,"file":"sfys-lean-not-on-my-own.mp3"},
-  {"key":"sfys-salt-of-the-earth","name":"Salt of the Earth","id":"fNpP5CRyLbY","aliases":["MtSES1Bbybo"],"time":"3:23","bytes":4430847,"file":"sfys-salt-of-the-earth.mp3"}
+  {"key":"sfys-salt-of-the-earth","name":"Salt of the Earth","id":"fNpP5CRyLbY","aliases":["MtSES1Bbybo"],"time":"3:23","bytes":4430847,"file":"sfys-salt-of-the-earth.mp3"},
+  {"key":"sfys-rooted-in-love","name":"Rooted In Love","id":"Vmi53swam6s","aliases":["D57tHit5lNk"],"time":"3:41","bytes":4869079,"file":"sfys-rooted-in-love.mp3"},
+  {"key":"sfys-trust-in-me","name":"Trust In Me","id":"lgsBmZwdetw","aliases":["B5rXHA9sXKw"],"time":"3:09","bytes":4118739,"file":"sfys-trust-in-me.mp3"},
+  {"key":"sfys-weary-and-welcome","name":"Weary and Welcome","id":"Th6oqxcv8zw","aliases":[],"time":"3:59","bytes":5484719,"file":"sfys-weary-and-welcome.mp3"},
+  {"key":"sfys-hold-my-hand-and-walk","name":"Hold My Hand and Walk","id":"P-BwDUV-p8c","aliases":[],"time":"4:50","bytes":6697867,"file":"sfys-hold-my-hand-and-walk.mp3"},
+  {"key":"sfys-sit-quietly-with-me","name":"Sit Quietly With Me","id":"493h5aI81xw","aliases":[],"time":"3:31","bytes":4895836,"file":"sfys-sit-quietly-with-me.mp3"},
+  {"key":"sfys-take-it-to-the-father","name":"Take It to the Father","id":"KMxv0CElpm0","aliases":[],"time":"4:09","bytes":5646771,"file":"sfys-take-it-to-the-father.mp3"},
+  {"key":"sfys-you-are-enough","name":"You Are Enough","id":"5TQEj03y_7M","aliases":[],"time":"5:17","bytes":7144388,"file":"sfys-you-are-enough.mp3"},
+  {"key":"sfys-lift-my-eyes","name":"Lift My Eyes","id":"GjDSNNZMyG0","aliases":[],"time":"4:46","bytes":6514241,"file":"sfys-lift-my-eyes.mp3"},
+  {"key":"sfys-rise-on-new-wings","name":"Rise on New Wings","id":"ua81ggEIs5s","aliases":[],"time":"4:41","bytes":6277630,"file":"sfys-rise-on-new-wings.mp3"},
+  {"key":"sfys-keep-your-eyes-on-me","name":"Keep Your Eyes on Me","id":"Cbgt6IWSyZ8","aliases":[],"time":"3:51","bytes":5500981,"file":"sfys-keep-your-eyes-on-me.mp3"},
+  {"key":"sfys-stay-with-me","name":"Stay With Me","id":"vGGsLikffS8","aliases":[],"time":"3:37","bytes":4916170,"file":"sfys-stay-with-me.mp3"},
+  {"key":"sfys-hold-my-hand","name":"Hold My Hand","id":"v4ySXIYo0Vk","aliases":[],"time":"3:35","bytes":4838681,"file":"sfys-hold-my-hand.mp3"},
+  {"key":"sfys-thank-you-lord","name":"Thank You, Lord","id":"tMx9Sdj5aX4","aliases":[],"time":"3:40","bytes":4918704,"file":"sfys-thank-you-lord.mp3"},
+  {"key":"sfys-thank-you-for-today","name":"Thank You for Today","id":"rMnwAB35oJg","aliases":[],"time":"3:38","bytes":4703905,"file":"sfys-thank-you-for-today.mp3"},
+  {"key":"sfys-stronger-than-me","name":"Stronger Than Me","id":"Aw_ZG1uBuK0","aliases":[],"time":"3:04","bytes":4098051,"file":"sfys-stronger-than-me.mp3"},
+  {"key":"sfys-loved-like-this","name":"Loved Like This","id":"vHMbSCccI3A","aliases":[],"time":"3:23","bytes":4509957,"file":"sfys-loved-like-this.mp3"},
+  {"key":"sfys-right-here-with-me","name":"Right Here With Me","id":"n1oioMLizls","aliases":[],"time":"3:28","bytes":4719354,"file":"sfys-right-here-with-me.mp3"},
+  {"key":"sfys-the-unexpected-door","name":"The Unexpected Door","id":"bU3iMZAzOhg","aliases":[],"time":"3:31","bytes":4631312,"file":"sfys-the-unexpected-door.mp3"},
+  {"key":"sfys-more-than-a-feeling","name":"More Than a Feeling","id":"daOa7aSxTOk","aliases":[],"time":"3:32","bytes":4718812,"file":"sfys-more-than-a-feeling.mp3"},
+  {"key":"sfys-gods-timing","name":"God’s Timing","id":"2grm1Ao0S0M","aliases":[],"time":"3:31","bytes":4723211,"file":"sfys-gods-timing.mp3"},
+  {"key":"sfys-one-day-at-a-time","name":"One Day at a Time","id":"k4Hw_5Ej2z4","aliases":[],"time":"4:39","bytes":6258002,"file":"sfys-one-day-at-a-time.mp3"},
+  {"key":"sfys-peace-is-a-gift","name":"Peace Is a Gift","id":"wcQfwhQZSII","aliases":[],"time":"3:37","bytes":4973461,"file":"sfys-peace-is-a-gift.mp3"},
+  {"key":"sfys-right-here-today","name":"Right Here Today","id":"1ypddp4HuWw","aliases":[],"time":"3:33","bytes":4894907,"file":"sfys-right-here-today.mp3"},
+  {"key":"sfys-nothing-can-separate","name":"Nothing Can Separate","id":"pVZTF6HwEao","aliases":[],"time":"3:48","bytes":5523805,"file":"sfys-nothing-can-separate.mp3"},
+  {"key":"sfys-perfect-love","name":"Perfect Love","id":"btkFMU8J2xc","aliases":[],"time":"4:13","bytes":5690064,"file":"sfys-perfect-love.mp3"},
+  {"key":"sfys-presence-over-pressure","name":"Presence Over Pressure","id":"QzXgxrQcClE","aliases":[],"time":"3:37","bytes":4874901,"file":"sfys-presence-over-pressure.mp3"},
+  {"key":"sfys-stay-here","name":"Stay Here","id":"H8yaN6UpEOQ","aliases":[],"time":"3:49","bytes":5221205,"file":"sfys-stay-here.mp3"},
+  {"key":"sfys-the-crucible","name":"The Crucible","id":"3QBl5q08hH0","aliases":[],"time":"4:55","bytes":6654584,"file":"sfys-the-crucible.mp3"}
  ]},
  PLQlw6hDS0Huo:{title:"Prayers",artist:"Soul For Your Soul",tracks:[
   {key:"lord",name:"The Lord’s Prayer",id:"aLn48NjNYTU",time:"2:48",bytes:0,file:"prayers-lord.mp3"},
@@ -26,6 +54,11 @@ const supports=id=>Boolean(catalogs[id]);
 const partial=id=>Boolean(catalogs[id]?.partial);
 const forVideo=(c,id)=>id?c.tracks.find(t=>t.id===id||t.aliases?.includes(id)):undefined;
 const batchLabel=c=>c.partial?"Download available songs":"Download playlist";
+const remainingLabel=(c,files,n)=>{
+ if(!n || !c.partial)return `${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}`;
+ const missing=c.tracks.filter(t=>!(files[t.key] instanceof Blob));
+ return `Download remaining ${missing.length} ${missing.length===1?"song":"songs"} · ${mb(missing.reduce((sum,t)=>sum+t.bytes,0))}`;
+};
 const mb=n=>Math.round(n/1e5)/10+" MB";
 const total=c=>c.tracks.every(t=>t.bytes)?mb(c.tracks.reduce((sum,t)=>sum+t.bytes,0)):"about 11 MB";
 const LABEL = "Downloads for offline listening";
@@ -66,7 +99,7 @@ function markup(playlistId){
  const c=catalogs[playlistId];if(!c)return "";
  return `<section id="prayers-downloads" class="prayers-downloads" aria-label="${LABEL}">
  <h2>Listen offline</h2>
- <p>${c.partial?`${c.tracks.length} songs are available to download now. The rest of the playlist still plays through YouTube.`:"Save audio here while you’re online. It will play in this browser without YouTube or an internet connection."}</p>
+ <p>${c.partial?`${c.tracks.length} songs are available to download now. The rest of the playlist still plays through YouTube.${c.tracks.length>=20?" Use Wi‑Fi if you’re downloading the whole batch.":""}`:"Save audio here while you’re online. It will play in this browser without YouTube or an internet connection."}</p>
  <button type="button" class="pill primary" data-off-action="album" disabled>${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}</button>
  <button type="button" class="pill primary" data-off-action="play-all" hidden>Play saved songs</button>
  <p class="prayers-status" data-off-status role="status" aria-live="polite">Checking for saved songs…</p>
@@ -104,7 +137,7 @@ function render(m,message){
  const {catalog:c}=m;const n=count(c,m.files),online=navigator.onLine;
  const all=m.root.querySelector('[data-off-action="album"]');
  all.disabled=saving||n===c.tracks.length||!online;
- all.textContent=n===c.tracks.length?(c.partial?"✓ Available songs saved offline":"✓ Playlist saved offline"):`${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}`;
+ all.textContent=n===c.tracks.length?(c.partial?"✓ Available songs saved offline":"✓ Playlist saved offline"):remainingLabel(c,m.files,n);
  m.root.querySelector('[data-off-action="play-all"]').hidden=!n;
  for(const t of c.tracks){
   const already=m.files[t.key] instanceof Blob;
