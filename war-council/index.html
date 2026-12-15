@@ -138,12 +138,12 @@ body.battle-focus{overflow:hidden}
 .branch .mastery-lane:disabled{opacity:.64}
 
 #orders{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}#orders[hidden]{display:none}#orders button{flex:1 1 84px;min-height:50px;font-size:16px}#orders #oPause{background:#efca8c;color:#1b2522;border-color:#efca8c}#orders #oPause.paused{background:#a0d7df;border-color:#a0d7df}.field:not([data-mode="plan"]) #tools{display:none}.field:is(:fullscreen,.focus-mode) #orders{margin:4px 0}.field:is(:fullscreen,.focus-mode) #orders button{min-height:44px;font-size:14px}
-.capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.6}\n#muster{background:#13201f;border:1px solid #3b4a42;border-radius:8px;padding:10px;margin:8px 0;display:grid;gap:6px}#muster[hidden]{display:none}.muster-head{margin:0 0 4px;color:var(--muted);font-size:14px}.muster-row{display:grid;grid-template-columns:28px 1fr 48px 34px 48px;align-items:center;gap:6px}.muster-row .troop-icon{width:26px;height:26px;color:var(--blue)}.muster-row button{min-height:44px;font-size:20px;padding:0}.muster-row output{text-align:center;font-weight:700;font-size:18px}.muster-reset{justify-self:stretch;min-height:44px;font-weight:700;border-color:#efca8c!important}#mixBtn.on{background:#2f4a46;border-color:var(--gold)}
+.capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.72}.capstone.locked{border-style:dashed!important}.troop-icon[data-t=infantry]{color:#e9e4d6}.troop-icon[data-t=archer]{color:#9fe58c}.troop-icon[data-t=cavalry]{color:#ffcf5a}.troop-icon[data-t=artillery]{color:#ff9a55}[aria-pressed=true] .troop-icon{color:inherit}.mastery-head{margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#efca8c}\n#muster{background:#13201f;border:1px solid #3b4a42;border-radius:8px;padding:10px;margin:8px 0;display:grid;gap:6px}#muster[hidden]{display:none}.muster-head{margin:0 0 4px;color:var(--muted);font-size:14px}.muster-row{display:grid;grid-template-columns:28px 1fr 48px 34px 48px;align-items:center;gap:6px}.muster-row .troop-icon{width:26px;height:26px;color:var(--blue)}.muster-row button{min-height:44px;font-size:20px;padding:0}.muster-row output{text-align:center;font-weight:700;font-size:18px}.muster-reset{justify-self:stretch;min-height:44px;font-weight:700;border-color:#efca8c!important}#mixBtn.on{background:#2f4a46;border-color:var(--gold)}
 </style></head>
-<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 16</span></header>
+<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 17</span></header>
 <div id="playtest-bar"><span>Choose any battlefield</span><div class="audio-controls" aria-label="Audio"><button id="musicToggle" type="button">Music</button><button id="soundToggle" type="button">Battle sounds</button></div></div><div id="campaign"></div><div id="layout"><section class="field" id="battlefield"><div class="bar"><div><div class="kicker" id="stage"></div><h2 id="place"></h2></div><div class="battle-setup"><div class="red-size"><label for="redSize">Red army <output id="redTotal" for="redSize"></output></label><input id="redSize" aria-label="Red army size" type="range" min="100" max="300" step="25" value="100"></div><div class="red-size"><label for="redIntel">Red intelligence <output id="redIQ" for="redIntel"></output></label><input id="redIntel" aria-label="Red tactical intelligence" type="range" min="0" max="100" step="5" value="0"></div></div><div class="field-header"><div class="state" id="phase">Planning</div><button id="fullscreen" type="button" aria-pressed="false" title="Make the battlefield full screen">⛶ <span>Full screen</span></button></div></div><p id="brief"></p><p id="challenge" class="challenge"></p>
 <div class="boardbox"><canvas id="board" width="900" height="540" aria-label="Battle map. Tap a Blue troop to pick it up, then tap an open spot in the Blue zone. Drag from a troop to draw its route." tabindex="0"></canvas><div id="overlay" role="region" aria-label="Battle result" hidden></div></div>
-<div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button">Deselect</button></div><div id="muster" hidden></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mixBtn" type="button" aria-expanded="false">Army mix</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
+<div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oUndo" type="button">Undo order</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button">Deselect</button></div><div id="muster" hidden></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mixBtn" type="button" aria-expanded="false">Army mix</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
 <aside><div class="kicker">THE UPGRADE TREE</div><h2>Drill yard</h2><p>Spend battle points on Attack, Movement, Defense, or Intelligence. Each perk opens two specialties you can keep ranking up.</p><div id="renown"></div><p class="point-rules">Wins earn points for surviving troops, speed, and challenge, even on a replay. A first clear earns a bonus. Unspent points carry into the next battle.</p><div id="tree"></div><div class="reset-tools"><button id="resetUpgrades" type="button">Reset upgrades</button><p id="upgradeResetStatus" role="status">Clear all abilities and ranks. Keep your maps and refund the points.</p><button id="reset" type="button">Reset entire playtest</button></div></aside></div><footer>A separate experiment. The original Field Command and Dominion are unchanged.</footer></main><script>
 'use strict';
 
@@ -621,7 +621,7 @@ const GLYPHS={
 };
 const NS='http://www.w3.org/2000/svg';
 function troopIcon(k){
- const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','-1 0 58 54');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','troop-icon');
+ const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','-1 0 58 54');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','troop-icon');svg.dataset.t=k;
  GLYPHS[k].forEach((d,i)=>{const path=document.createElementNS(NS,'path');path.setAttribute('d',d);path.setAttribute('fill',i?'none':'currentColor');if(i){path.setAttribute('stroke',i===2?'currentColor':'#192729');path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round')}svg.append(path)});
  return svg;
 }
@@ -643,7 +643,7 @@ const CAPSTONE_COST=70, CAPSTONE_RANKS=3;
 const CAPSTONES=[
  ['aa','aaX','Massed volleys','Archers reach 20% further, guns fire canister out to 190, and missile hits shake morale 40% more.'],
  ['ab','abX','Couched lances','Cavalry charges hit 1.9× and braced spears hurt them half as much; infantry flank attacks +15%. Cost: all troops −8% health.'],
- ['ma','maX','Outriders','Cavalry +15% speed and need half the run-up to charge.'],
+ ['ma','maX','Outriders','Cavalry +15% speed, half the run-up to charge, and they ride past foot soldiers on a drawn route instead of stopping to fight.'],
  ['mb','mbX','Pathfinders','Blue troops keep 80% speed in marsh (Red 55%) and cross fords at full speed.'],
  ['da','daX','Shield wall','Holding infantry take 35% less frontal melee damage and brace against charges from the flank too. Cost: infantry −10% speed.'],
  ['db','dbX','Pavises','Archers and guns take 30% less damage from arrows and guns, and +10 morale.'],
@@ -928,6 +928,11 @@ function step(g,dt){
     if(!near||bd<150||g.time-u.lastHit<.25){o.phase='back';u.lure=g.time+10;g.redAdvance=true;note(g,u,'FALLING BACK','#c9efff')}else travel(g,u,near,dt,all,ai)}
    else if(travel(g,u,o.home,dt,all,ai,1.15)<8)u.order={kind:'hold',x:o.home.x,y:o.home.y};
    continue}
+  if(o?.kind==='move'||o?.kind==='path'){
+   // Troops on the march must deal with any enemy that blocks or strikes them. Outriders let cavalry ride past slower foes.
+   const outride=u.type==='cavalry'&&u.side==='blue'&&g.owned.includes('maX');let c=null,cb=34;
+   for(const v of foes){if(outride&&v.type!=='cavalry')continue;const dv=dist(u,v);if(dv<cb){cb=dv;c=v}}
+   if(c){if(!(u.engaged>g.time))note(g,u,'ENGAGED','#ffd27a');u.engaged=g.time+.6;u.target=c;const ang=Math.atan2(c.y-u.y,c.x-u.x);turnTo(u,ang,dt);if(cb<=u.range){if(u.cd<=0&&Math.abs(angDiff(u.face,ang))<1)strike(g,u,c)}else travel(g,u,c,dt,all,ai);continue}}
   if(o?.kind==='move'){if(travel(g,u,o,dt,all,ai)<6)u.order={kind:'hold',x:o.x,y:o.y};continue}
   if(o?.kind==='path'){while(o.pts.length&&dist(u,o.pts[0])<7)o.pts.shift();if(!o.pts.length)u.order=o.then&&o.then.hp>0&&!o.then.gone?{kind:'attack',t:o.then}:{kind:'hold',x:u.x,y:u.y};else travel(g,u,o.pts[0],dt,all,ai);continue}
   let t;
@@ -981,6 +986,9 @@ function boot(){
   field.classList.add('focus-mode');syncFocus();
  };
  document.addEventListener('fullscreenchange',syncFocus);
+ const portrait=matchMedia('(orientation: portrait)');
+ const leaveOnPortrait=()=>{if(!portrait.matches||!inFocus())return;if(document.fullscreenElement===field)document.exitFullscreen().catch(()=>{});field.classList.remove('focus-mode');syncFocus();requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}))};
+ portrait.addEventListener?.('change',leaveOnPortrait);window.addEventListener('orientationchange',()=>setTimeout(leaveOnPortrait,250));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&field.classList.contains('focus-mode')){field.classList.remove('focus-mode');syncFocus();expand.focus();}});
  let save=blank();try{const s=JSON.parse(localStorage.getItem('war-council-01'));save=restoreSave(s)}catch{}
  const persist=()=>{try{localStorage.setItem('war-council-01',JSON.stringify(save))}catch{}};
@@ -1013,6 +1021,9 @@ function boot(){
   box.replaceChildren(head,reset,...rows);
  }
  $('mixBtn').onclick=()=>{mixOpen=!mixOpen;refresh(mixOpen?'Trade regiment types within your muster points. Your mix is saved for this battlefield.':undefined)};
+ let orderHist=[];
+ const snapOrders=us=>{us=us.filter(fighting);if(!us.length)return;orderHist.push(us.map(u=>({u,o:u.order?{...u.order,pts:u.order.pts?.map(q=>({...q}))}:null,route:u.route,routeAt:u.routeAt})));if(orderHist.length>40)orderHist.shift()};
+ function undoOrder(){if(mode!=='fight')return;const last=orderHist.pop();if(!last){refresh('No orders to undo yet.');return}let n=0;for(const e of last)if(fighting(e.u)){e.u.order=e.o;e.u.route=e.route;e.u.routeAt=e.routeAt;n++}selected=new Set(last.map(e=>e.u).filter(fighting));refresh(n?'Order undone for '+n+' regiment'+(n>1?'s':'')+'. They return to their previous orders.':'Those regiments are no longer fighting.')}
  let tapMsg,selected=new Set(),paused=false,cmd=null,lastTapT=0,lastTapType='';
  const canAdvance=()=>level+1<MAPS.length;
  const map=()=>MAPS[level]; const mk=(txt,act)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=act;return b};
@@ -1024,17 +1035,18 @@ function boot(){
   $('preset').disabled=!plan;$('mixBtn').hidden=!plan;renderMuster();$('undo').disabled=!plan||(!hist.length&&!held);$('clear').disabled=!plan||!placed.size;
   $('go').hidden=mode==='done';$('go').disabled=!plan||!placed.size||!!held;$('go').textContent=plan?'Start battle':'Fighting…';
   const nextGame=$('nextGame');nextGame.hidden=mode!=='done'||level+1===MAPS.length;nextGame.disabled=!canAdvance();nextGame.title='Continue to the next battlefield';
-  $('speed').hidden=mode!=='fight';$('orders').hidden=mode!=='fight';$('oPause').textContent=paused?'Resume':'Pause';$('oPause').classList.toggle('paused',paused);$('speed').textContent='Speed ×'+speed;
+  $('speed').hidden=mode!=='fight';$('orders').hidden=mode!=='fight';$('oPause').textContent=paused?'Resume':'Pause';$('oUndo').disabled=!orderHist.length;$('oPause').classList.toggle('paused',paused);$('speed').textContent='Speed ×'+speed;
   $('renown').textContent=save.renown+' battle points available';$('reset').disabled=mode==='fight';$('resetUpgrades').disabled=mode==='fight'||(!save.owned.length&&!Object.values(save.ranks).some(n=>n>0));
   const node=(id,name,desc,cost,root)=>{const b=mk(name,()=>{save.owned.push(id);save.renown-=cost;persist();refresh()});const d=document.createElement('small');d.textContent=desc+' '+(save.owned.includes(id)?'Learned':'· '+cost+(cost===1?' point':' points'));b.append(d);b.disabled=mode==='fight'||save.owned.includes(id)||save.renown<cost||(root&&!save.owned.includes(root));if(save.owned.includes(id))b.className='owned';return b};
   $('tree').replaceChildren(...BRANCHES.map(([name,id,base,d0,x,n1,d1,y,n2,d2])=>{const box=document.createElement('div');box.className='branch';const title=document.createElement('strong');const sb=styleBonus(id,save.owned,save.ranks);title.textContent=name+(id==='i'?' · '+intelligence(save.owned).percent+'%':'')+' · army +'+(id==='i'?sb+' '+STYLE[id][0]:sb+'% '+STYLE[id][0]);title.title='Every 25 points spent in this branch adds 1, up to 20.';const fork=document.createElement('div');fork.className='fork';fork.append(node(x,n1,d1,PERK_COST,id),node(y,n2,d2,PERK_COST,id));box.append(title,node(id,base,d0,FOUNDATION_COST),fork);
    WarMastery.render(box,{branch:id,ranks:save.ranks,owned:save.owned,points:save.renown,disabled:mode==='fight',onBuy:buyRank});
-   const caps=CAPSTONES.filter(([p])=>p[0]===id&&save.owned.includes(p));
-   if(caps.length){const row=document.createElement('div');row.className='capstones';
-    for(const [p,cid,cname,cdesc] of caps){const have=(Number(save.ranks[p+'1'])||0)+(Number(save.ranks[p+'2'])||0),ready=have>=CAPSTONE_RANKS;
-     const b=node(cid,'★ '+cname,ready||save.owned.includes(cid)?cdesc:cdesc+' Needs '+CAPSTONE_RANKS+' ranks in this specialty ('+Math.min(have,CAPSTONE_RANKS)+'/'+CAPSTONE_RANKS+').',CAPSTONE_COST,p);
-     if(!ready&&!save.owned.includes(cid))b.disabled=true;b.classList.add('capstone');row.append(b)}
-    box.append(row)}
+   const caps=CAPSTONES.filter(([p])=>p[0]===id),specName={[x]:n1,[y]:n2};
+   {const head=document.createElement('div');head.className='mastery-head';head.textContent='Masteries · top tier';const row=document.createElement('div');row.className='capstones';
+    for(const [p,cid,cname,cdesc] of caps){const have=(Number(save.ranks[p+'1'])||0)+(Number(save.ranks[p+'2'])||0),spec=save.owned.includes(p),ready=spec&&have>=CAPSTONE_RANKS,own=save.owned.includes(cid);
+     const need=!spec?'🔒 Learn '+specName[p]+', then put '+CAPSTONE_RANKS+' ranks into its upgrades.':'🔒 Put '+CAPSTONE_RANKS+' ranks into '+specName[p]+' upgrades ('+Math.min(have,CAPSTONE_RANKS)+'/'+CAPSTONE_RANKS+').';
+     const b=node(cid,'★ '+cname,ready||own?cdesc:cdesc+' '+need,CAPSTONE_COST);
+     if(!ready&&!own){b.disabled=true;b.classList.add('locked')}b.classList.add('capstone');row.append(b)}
+    box.append(head,row)}
    return box}));
   paint();
  }
@@ -1158,7 +1170,7 @@ function boot(){
   $('upgradeResetStatus').textContent='Upgrades are at zero. '+(save.renown-before)+' points refunded.';
  };
  $('reset').onclick=()=>{if(confirm('Reset this playtest and its saved upgrades?')){save=blank();persist();select(0)}};
- $('go').onclick=()=>{if(mode!=='plan'||!placed.size||held||drag)return;sim=battle([...placed.values()],map(),save.owned,redPlan,redIntel,save.ranks);mode='fight';speed=1;acc=0;paused=true;selected=new Set();refresh('Battle paused. Select regiments and give your opening orders, then tap Resume.')};
+ $('go').onclick=()=>{if(mode!=='plan'||!placed.size||held||drag)return;sim=battle([...placed.values()],map(),save.owned,redPlan,redIntel,save.ranks);orderHist=[];mode='fight';speed=1;acc=0;paused=true;selected=new Set();refresh('Battle paused. Select regiments and give your opening orders, then tap Resume.')};
  const liveBlue=()=>sim?sim.units.filter(u=>u.side==='blue'&&fighting(u)):[];
  const tapRadius=()=>30*canvas.width/canvas.getBoundingClientRect().width/view.z;
  function pick(p,side){let best=null,bd=tapRadius();for(const u of sim.units)if(u.side===side&&u.hp>0&&!u.gone&&(side==='red'||!u.rout)){const d=dist(u,p);if(d<bd){bd=d;best=u}}return best}
@@ -1171,14 +1183,14 @@ function boot(){
    else selected=new Set([own]);
    lastTapT=now;lastTapType=own.type;return}
   const foe=pick(p,'red');
-  if(selected.size&&foe){for(const u of selected)u.order={kind:'attack',t:foe};sim.notes.push({u:foe,text:'ATTACK',color:'#ff9b85',until:sim.time+1});return}
+  if(selected.size&&foe){snapOrders([...selected]);for(const u of selected)u.order={kind:'attack',t:foe};sim.notes.push({u:foe,text:'ATTACK',color:'#ff9b85',until:sim.time+1});return}
   if(selected.size)fightOrder(p);else{selected.clear();tapMsg='Tap one of your regiments first, or use All troops.'}
  }
  function fightOrder(p){
   const us=[...selected].filter(fighting);if(!us.length||!sim||sim.result)return;
   const cx=us.reduce((s,u)=>s+u.x,0)/us.length,cy=us.reduce((s,u)=>s+u.y,0)/us.length;
   const spread=Math.max(1,...us.map(u=>Math.hypot(u.x-cx,u.y-cy))),k=Math.min(1,150/spread),{w,h}=world(map());
-  for(const u of us)u.order={kind:'move',x:clamp(p.x+(u.x-cx)*k,16,w-16),y:clamp(p.y+(u.y-cy)*k,18,h-18)};
+  snapOrders(us);for(const u of us)u.order={kind:'move',x:clamp(p.x+(u.x-cx)*k,16,w-16),y:clamp(p.y+(u.y-cy)*k,18,h-18)};
   sim.notes.push({x:p.x,y:p.y,text:'MOVE',color:'#c9efff',until:sim.time+.9});
  }
  function lassoSelect(loop,add){
@@ -1190,19 +1202,19 @@ function boot(){
   const group=selected.has(lead)&&selected.size>1?[...selected].filter(fighting):[lead];
   const end=trail.at(-1),foe=pick(end,'red'),{w,h}=world(map());
   const spread=Math.max(1,...group.map(u=>Math.hypot(u.x-lead.x,u.y-lead.y))),k=Math.min(1,150/spread);
-  for(const u of group){const ox=(u.x-lead.x)*k,oy=(u.y-lead.y)*k;u.order={kind:'path',pts:trail.map(q=>({x:clamp(q.x+ox,14,w-14),y:clamp(q.y+oy,16,h-16)})),then:foe}}
+  snapOrders(group);for(const u of group){const ox=(u.x-lead.x)*k,oy=(u.y-lead.y)*k;u.order={kind:'path',pts:trail.map(q=>({x:clamp(q.x+ox,14,w-14),y:clamp(q.y+oy,16,h-16)})),then:foe}}
   selected=new Set(group);
   return (group.length>1?group.length+' regiments':'Regiment')+(foe?' will march along your line and attack.':' will march along your line and hold there.')+(paused?' Tap Resume when ready.':'');
  }
  function boxSelect(a,b,add){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);if(!add)selected=new Set();for(const u of liveBlue())if(u.x>=x0-8&&u.x<=x1+8&&u.y>=y0-8&&u.y<=y1+8)selected.add(u)}
- function orderAll(kind){if(mode!=='fight')return;if(!selected.size){refresh('Select regiments first, or tap All troops.');return}for(const u of selected){if(!fighting(u))continue;if(kind==='hold')u.order={kind:'hold',x:u.x,y:u.y};else if(kind==='bait')u.order={kind:'bait',phase:'go',home:{x:u.x,y:u.y}};else{u.order=null;u.route=[];u.routeAt=0}}refresh(kind==='hold'?'Holding ground: they fight only what comes to them.':kind==='bait'?'Bait sent: they will close until Red notices, then fall back here and pull Red after them. Have your trap ready.':'Charge! They will pick their own targets.')}
+ function orderAll(kind){if(mode!=='fight')return;if(!selected.size){refresh('Select regiments first, or tap All troops.');return}snapOrders([...selected]);for(const u of selected){if(!fighting(u))continue;if(kind==='hold')u.order={kind:'hold',x:u.x,y:u.y};else if(kind==='bait')u.order={kind:'bait',phase:'go',home:{x:u.x,y:u.y}};else{u.order=null;u.route=[];u.routeAt=0}}refresh(kind==='hold'?'Holding ground: they fight only what comes to them.':kind==='bait'?'Bait sent: they will close until Red notices, then fall back here and pull Red after them. Have your trap ready.':'Charge! They will pick their own targets.')}
  $('oPause').onclick=()=>{if(mode==='fight'){paused=!paused;refresh(paused?'Paused. You can still select and give orders.':undefined)}};
  $('oAll').onclick=()=>{selected=new Set(liveBlue());refresh(selected.size+' regiments selected. Tap ground to move them all.')};
  $('oHold').onclick=()=>orderAll('hold');$('oBait').onclick=()=>orderAll('bait');$('oCharge').onclick=()=>orderAll('charge');
- $('oClear').onclick=()=>{selected.clear();refresh()};
+ $('oClear').onclick=()=>{selected.clear();refresh()};$('oUndo').onclick=undoOrder;
  canvas.addEventListener('contextmenu',e=>{if(mode==='fight')e.preventDefault()});
  document.addEventListener('keydown',e=>{if(mode!=='fight'||e.target.closest?.('input,select,textarea'))return;const k=e.key.toLowerCase();
-  if(k===' '){e.preventDefault();$('oPause').click()}else if(k==='h')orderAll('hold');else if(k==='c')orderAll('charge');else if(k==='b')orderAll('bait');else if(k==='a'){$('oAll').click()}else if(k==='escape'&&selected.size){selected.clear();refresh()}});
+  if(k===' '){e.preventDefault();$('oPause').click()}else if(k==='h')orderAll('hold');else if(k==='c')orderAll('charge');else if(k==='b')orderAll('bait');else if(k==='a'){$('oAll').click()}else if(k==='z'||k==='u'){e.preventDefault();undoOrder()}else if(k==='escape'&&selected.size){selected.clear();refresh()}});
  function advance(){if(mode!=='done'||!canAdvance())return;save.unlocked=Math.max(save.unlocked,level+1);select(level+1);canvas.focus({preventScroll:true});}
  $('nextGame').onclick=advance;
  function finish(){
@@ -1239,18 +1251,30 @@ function boot(){
   if(sel){c.fillStyle='#fff4c41f';c.strokeStyle='#fff1b8';c.lineWidth=2.4;c.beginPath();c.arc(0,0,25,0,7);c.fill();c.stroke()}
   if(u.highlighted){c.fillStyle='#ffe69450';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.strokeStyle='#ffe58e';c.lineWidth=3;c.stroke()}
   c.save();c.rotate(face);
-  const files={infantry:8,archer:7,cavalry:5,artillery:3}[u.type],gap=u.type==='cavalry'?6:u.type==='artillery'?8:4.4,dots=Math.ceil(men/4),depth=u.type==='cavalry'?7:4.6;
-  c.fillStyle='#0e171866';c.beginPath();c.ellipse(4-Math.ceil(dots/files)*depth/2+3,1.5,Math.ceil(dots/files)*depth/2+5,files*gap/2+4,0,0,7);c.fill();
+  // Each arm has its own formation: a dense block of foot, a loose double line of bowmen, a wedge of horse, a battery of guns.
+  const T=u.type,typeCol={infantry:'#e9e4d6',archer:'#9fe58c',cavalry:'#ffcf5a',artillery:'#ff9a55'}[T];
+  const files={infantry:8,archer:10,cavalry:5,artillery:3}[T],gap={infantry:4.2,archer:5.4,cavalry:6.4,artillery:9}[T],dots=Math.ceil(men/(T==='archer'?3:4)),depth={infantry:4.4,archer:5.6,cavalry:7,artillery:10}[T];
+  const rows=Math.ceil(dots/files);
+  c.fillStyle='#0e171866';c.beginPath();c.ellipse(4-rows*depth/2+3,1.5,rows*depth/2+5,files*gap/2+4,0,0,7);c.fill();
   c.strokeStyle=dark;c.lineWidth=.9;c.fillStyle=man;
-  for(let i=0;i<dots;i++){const r=Math.floor(i/files),inRow=Math.min(files,dots-r*files),y=(i%files-(inRow-1)/2)*gap,x=9-r*depth;
-   c.beginPath();if(u.type==='cavalry')c.ellipse(x,y,3,1.7,0,0,7);else if(u.type==='artillery'){c.rect(x-4,y-1.6,8,3.2)}else c.arc(x,y,1.8,0,7);c.fill();c.stroke()}
+  for(let i=0;i<dots;i++){const r=Math.floor(i/files),inRow=Math.min(files,dots-r*files);let y=(i%files-(inRow-1)/2)*gap,x=9-r*depth;
+   if(T==='cavalry')x+=-Math.abs(y)*.55+4; // wedge: the point leads
+   if(T==='archer'&&r%2)y+=gap/2; // staggered skirmish line
+   c.beginPath();
+   if(T==='cavalry'){c.ellipse(x,y,4,1.9,0,0,7);c.fill();c.stroke();c.beginPath();c.arc(x+3.4,y,1.2,0,7);c.fillStyle=typeCol;c.fill();c.fillStyle=man}
+   else if(T==='artillery'){c.rect(x-6,y-1.3,11,2.6);c.fill();c.stroke();c.beginPath();c.arc(x-3,y-2.6,1.8,0,7);c.arc(x-3,y+2.6,1.8,0,7);c.fillStyle='#3a2a1c';c.fill();c.fillStyle=man}
+   else if(T==='archer'){c.arc(x,y,1.4,0,7);c.fill();c.beginPath();c.strokeStyle=typeCol;c.lineWidth=.8;c.arc(x+.6,y,2.4,-1.1,1.1);c.stroke();c.strokeStyle=dark;c.lineWidth=.9}
+   else{c.rect(x-1.8,y-1.8,3.6,3.6);c.fill();c.stroke()}}
   c.restore();
-  c.save();c.translate(Math.cos(face)*-9,Math.sin(face)*-9);c.scale(.7,.7);
-  c.fillStyle='#0e1718aa';c.beginPath();c.ellipse(1,5,19,15,0,0,7);c.fill();
-  c.fillStyle=dark;c.strokeStyle=rim;c.lineWidth=1.6;c.beginPath();c.ellipse(0,0,17.5,16,0,0,7);c.fill();c.stroke();
-  c.save();c.translate(-14.6,-13.7);c.scale(.51,.51);c.lineCap='round';c.lineJoin='round';
+  // Type badge: shape tells the arm at a glance (square foot, round bows, diamond horse, hexagon guns), ringed in its own colour.
+  c.save();c.translate(Math.cos(face)*-9,Math.sin(face)*-9);c.scale(.84,.84);
+  const badge=(r)=>{c.beginPath();if(T==='infantry'){c.roundRect?c.roundRect(-r,-r,2*r,2*r,3):c.rect(-r,-r,2*r,2*r)}else if(T==='archer')c.arc(0,0,r,0,7);else if(T==='cavalry'){const q=r*1.3;c.moveTo(0,-q);c.lineTo(q,0);c.lineTo(0,q);c.lineTo(-q,0);c.closePath()}else{for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6;k?c.lineTo(Math.cos(a)*r*1.12,Math.sin(a)*r*1.12):c.moveTo(Math.cos(a)*r*1.12,Math.sin(a)*r*1.12)}c.closePath()}};
+  c.fillStyle='#0e1718aa';c.save();c.translate(1,4);badge(17);c.fill();c.restore();
+  badge(16);c.fillStyle=dark;c.fill();c.strokeStyle=rim;c.lineWidth=2.4;c.stroke();
+  badge(12.6);c.strokeStyle=typeCol;c.lineWidth=2;c.stroke();
+  c.save();c.translate(-13.2,-12.4);c.scale(.46,.46);c.lineCap='round';c.lineJoin='round';
   c.strokeStyle=dark;c.lineWidth=4;c.stroke(shape);c.fillStyle=blue?'#d0eef0':'#f8c9ae';c.fill(shape);
-  c.strokeStyle=dark;c.lineWidth=2;c.stroke(detail);if(accent){c.strokeStyle='#f9d99a';c.lineWidth=2.5;c.stroke(accent)}c.restore();
+  c.strokeStyle=dark;c.lineWidth=2;c.stroke(detail);if(accent){c.strokeStyle=typeCol;c.lineWidth=2.5;c.stroke(accent)}c.restore();
   c.restore();
   if(u.hp!=null&&u.max){
    c.fillStyle='#112021';c.fillRect(-14,15,28,7);c.fillStyle=rim;c.fillRect(-14,15,28*Math.max(0,u.hp/u.max),3);
