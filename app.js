@@ -46,7 +46,7 @@
 
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>Download playlist</a><span class="tile-stats" data-offline-saved="${p.id}" hidden></span>`:"";
+  const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>${Offline.partial(p.id)?"Download available songs":"Download playlist"}</a><span class="tile-stats" data-offline-saved="${p.id}" hidden></span>`:"";
   const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
 
@@ -433,8 +433,8 @@
         <p>Saved audio can play without internet. Playing with the screen off also depends on your phone and browser. If it stops when you lock your phone, use the YouTube app with Premium for screen-off listening.</p>
         <h3>How do I listen without internet?</h3>
         <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
-        <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> to save it all, or tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
-        <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads. Other playlists are not yet available to save here.</p>
+        <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> or <strong>Download available songs</strong>, depending on the playlist. Tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
+        <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads, and selected tracks are available from Soul for Your Soul and Sanctified.</p>
         <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
       </section>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">

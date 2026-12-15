@@ -1,6 +1,16 @@
 (() => {
 "use strict";
 const catalogs = {
+ PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z:{title:"Soul for Your Soul",artist:"Soul for Your Soul",partial:true,tracks:[
+  {"key":"sfys-first-things-first","name":"First Things First","id":"BG35GmXYIm4","aliases":["xXUsAa2PcNA"],"time":"3:18","bytes":4478750,"file":"sfys-first-things-first.mp3"},
+  {"key":"sfys-even-when-i-dont-feel-it","name":"Even When I Don’t Feel It","id":"d47vwKtcqaE","aliases":["oCTir4-N53I"],"time":"4:02","bytes":5384025,"file":"sfys-even-when-i-dont-feel-it.mp3"},
+  {"key":"sfys-come-and-drink","name":"Come and Drink","id":"0ei8zRF1OC0","aliases":["jO3AlW08R1k"],"time":"3:18","bytes":4421311,"file":"sfys-come-and-drink.mp3"},
+  {"key":"sfys-come-back-again","name":"Come Back Again","id":"jfAEQ_vkEzY","aliases":["S5tFVURMBXw"],"time":"3:35","bytes":4865553,"file":"sfys-come-back-again.mp3"},
+  {"key":"sfys-can-you-hear-it","name":"Can You Hear It?","id":"ibBkT-aUACE","aliases":["PzjYxJHGMRo"],"time":"3:41","bytes":4922927,"file":"sfys-can-you-hear-it.mp3"},
+  {"key":"sfys-beneath-the-soil","name":"Beneath the Soil","id":"4fbny7gamTg","aliases":["d2jzX2tG0fQ"],"time":"3:27","bytes":4741338,"file":"sfys-beneath-the-soil.mp3"},
+  {"key":"sfys-lean-not-on-my-own","name":"Lean Not On My Own","id":"djIz2e3PMi0","aliases":["cECIqcR2fHA"],"time":"3:18","bytes":4463673,"file":"sfys-lean-not-on-my-own.mp3"},
+  {"key":"sfys-salt-of-the-earth","name":"Salt of the Earth","id":"fNpP5CRyLbY","aliases":["MtSES1Bbybo"],"time":"3:23","bytes":4430847,"file":"sfys-salt-of-the-earth.mp3"}
+ ]},
  PLQlw6hDS0Huo:{title:"Prayers",artist:"Soul For Your Soul",tracks:[
   {key:"lord",name:"The Lord’s Prayer",id:"aLn48NjNYTU",time:"2:48",bytes:0,file:"prayers-lord.mp3"},
   {key:"not-my-will",name:"Not My Will",id:"f1A8dSod2nI",time:"3:00",bytes:0,file:"prayers-not-my-will.mp3"},
@@ -8,11 +18,14 @@ const catalogs = {
  PLNqA2f3JRVo4:{title:"Narrow Road",artist:"The Narrow Road",tracks:[
   {key:"narrow-road-lead-me-to-the-water",name:"Lead Me to the Water",id:"KjQy2LMupRA",time:"4:58",bytes:6830498,file:"lead-me-to-the-water.mp3"},
   {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]},
- PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",tracks:[
+ PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",partial:true,tracks:[
   {key:"sanctified-father-father",name:"Father, Father",id:"YIXNI07T9ic",time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
   {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"}]}
 };
 const supports=id=>Boolean(catalogs[id]);
+const partial=id=>Boolean(catalogs[id]?.partial);
+const forVideo=(c,id)=>id?c.tracks.find(t=>t.id===id||t.aliases?.includes(id)):undefined;
+const batchLabel=c=>c.partial?"Download available songs":"Download playlist";
 const mb=n=>Math.round(n/1e5)/10+" MB";
 const total=c=>c.tracks.every(t=>t.bytes)?mb(c.tracks.reduce((sum,t)=>sum+t.bytes,0)):"about 11 MB";
 const LABEL = "Downloads for offline listening";
@@ -53,8 +66,9 @@ function markup(playlistId){
  const c=catalogs[playlistId];if(!c)return "";
  return `<section id="prayers-downloads" class="prayers-downloads" aria-label="${LABEL}">
  <h2>Listen offline</h2>
- <p>Save audio here while you’re online. It will play in this browser without YouTube or an internet connection.</p>
- <button type="button" class="pill primary" data-off-action="album" disabled>Download playlist · ${c.tracks.length} songs · ${total(c)}</button>
+ <p>${c.partial?`${c.tracks.length} songs are available to download now. The rest of the playlist still plays through YouTube.`:"Save audio here while you’re online. It will play in this browser without YouTube or an internet connection."}</p>
+ <button type="button" class="pill primary" data-off-action="album" disabled>${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}</button>
+ <button type="button" class="pill primary" data-off-action="play-all" hidden>Play saved songs</button>
  <p class="prayers-status" data-off-status role="status" aria-live="polite">Checking for saved songs…</p>
  <p data-off-now hidden></p><audio data-off-audio controls preload="none" aria-label="Saved audio" hidden></audio>
  <ol aria-label="Downloadable tracks">${c.tracks.map(t=>`<li><strong>${t.name} · ${t.time}</strong>
@@ -81,7 +95,7 @@ function refreshBadge(view){
    if(!node.isConnected)return;
    const num=count(c,files);
    node.hidden=!num;
-   node.textContent=num===c.tracks.length?"✓ Saved offline":`${num} of ${c.tracks.length} saved offline`;
+   node.textContent=num===c.tracks.length?(c.partial?`✓ ${num} songs saved offline`:"✓ Saved offline"):`${num} of ${c.tracks.length} saved offline`;
   }).catch(()=>{});
  }
 }
@@ -90,7 +104,8 @@ function render(m,message){
  const {catalog:c}=m;const n=count(c,m.files),online=navigator.onLine;
  const all=m.root.querySelector('[data-off-action="album"]');
  all.disabled=saving||n===c.tracks.length||!online;
- all.textContent=n===c.tracks.length?"✓ Playlist saved offline":`Download playlist · ${c.tracks.length} songs · ${total(c)}`;
+ all.textContent=n===c.tracks.length?(c.partial?"✓ Available songs saved offline":"✓ Playlist saved offline"):`${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}`;
+ m.root.querySelector('[data-off-action="play-all"]').hidden=!n;
  for(const t of c.tracks){
   const already=m.files[t.key] instanceof Blob;
   const d=m.root.querySelector(`[data-off-action="song"][data-track="${t.key}"]`);
@@ -100,9 +115,9 @@ function render(m,message){
   m.root.querySelector(`[data-off-action="play"][data-track="${t.key}"]`).hidden=!already;
  }
  m.root.querySelector("[data-off-manage]").hidden=!n;
- m.root.querySelector("[data-off-status]").textContent=message||(n===c.tracks.length?"All songs are saved on this device.":n?`${n} of ${c.tracks.length} songs saved on this device.`:online?"No songs saved yet.":"Nothing saved here yet. Reconnect, then download this playlist.");
+ m.root.querySelector("[data-off-status]").textContent=message||(n===c.tracks.length?(c.partial?"All available songs are saved on this device.":"All songs are saved on this device."):n?`${n} of ${c.tracks.length} songs saved on this device.`:online?"No songs saved yet.":"Nothing saved here yet. Reconnect, then download the songs you want.");
  if(m.currentButton){
-  const t=c.tracks.find(x=>x.id===m.currentVideo);
+  const t=forVideo(c,m.currentVideo);
   const saved=t&&m.files[t.key] instanceof Blob;
   m.currentButton.hidden=!t;
   m.currentButton.disabled=saving||Boolean(saved)||!online;
@@ -113,7 +128,7 @@ function render(m,message){
 function setCurrent(button,videoId){
  const m=mounted;if(!m||!button)return;
  m.currentButton=button;m.currentVideo=videoId;
- button.onclick=()=>{const t=m.catalog.tracks.find(x=>x.id===m.currentVideo);if(t)void save(m,[t.key]);};
+ button.onclick=()=>{const t=forVideo(m.catalog,m.currentVideo);if(t)void save(m,[t.key]);};
  render(m);
 }
 function stop(){
@@ -188,6 +203,7 @@ function mount(root,{playlistId,offline,pauseYouTube}){
   const b=e.target.closest("[data-off-action]");if(!b||b.disabled)return;
   const {offAction,track}=b.dataset;
   if(offAction==="play")return play(m,track);
+  if(offAction==="play-all"){const first=catalog.tracks.find(t=>m.files[t.key] instanceof Blob);if(first)return play(m,first.key);return;}
   if(offAction==="song")return save(m,[track]);
   if(offAction==="album")return save(m,catalog.tracks.map(t=>t.key));
   if(offAction==="remove"&&!saving){
@@ -199,5 +215,5 @@ function mount(root,{playlistId,offline,pauseYouTube}){
   }
  });
 }
-window.SPIRIT_PRAYERS_OFFLINE={markup,mount,stop,refreshBadge,supports,setCurrent};
+window.SPIRIT_PRAYERS_OFFLINE={markup,mount,stop,refreshBadge,supports,partial,setCurrent};
 })();
