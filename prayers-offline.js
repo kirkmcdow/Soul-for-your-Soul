@@ -2,6 +2,21 @@
 "use strict";
 const catalogs = {
  PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z:{title:"Soul for Your Soul",artist:"Soul for Your Soul",partial:true,tracks:[
+  {"key":"sfys-bread-of-life","name":"Bread of Life","id":"m6S9e9EAfgM","aliases":[],"time":"4:24","bytes":5645624,"file":"sfys-bread-of-life.mp3"},
+  {"key":"sfys-living-water","name":"Living Water","id":"i3ntujKSaHI","aliases":[],"time":"4:34","bytes":5616610,"file":"sfys-living-water.mp3"},
+  {"key":"sfys-new-wine","name":"New Wine","id":"dp0jJvTi9F0","aliases":[],"time":"4:39","bytes":6066823,"file":"sfys-new-wine.mp3"},
+  {"key":"sfys-pearl-of-great-price","name":"Pearl of Great Price","id":"kSQ6slDFdDw","aliases":[],"time":"4:54","bytes":6190856,"file":"sfys-pearl-of-great-price.mp3"},
+  {"key":"sfys-light-of-the-world","name":"Light of the World","id":"SCVLQPHB2AE","aliases":[],"time":"4:30","bytes":5383780,"file":"sfys-light-of-the-world.mp3"},
+  {"key":"sfys-the-hidden-treasure","name":"The Hidden Treasure","id":"8r6_0Uckk5s","aliases":[],"time":"4:37","bytes":5950950,"file":"sfys-the-hidden-treasure.mp3"},
+  {"key":"sfys-the-lost-sheep","name":"The Lost Sheep","id":"qXo-M8Z9-Oc","aliases":[],"time":"4:20","bytes":5487100,"file":"sfys-the-lost-sheep.mp3"},
+  {"key":"sfys-the-good-samaritan","name":"The Good Samaritan","id":"8yQVJtq6IGM","aliases":[],"time":"3:54","bytes":4727189,"file":"sfys-the-good-samaritan.mp3"},
+  {"key":"sfys-faith-like-a-seed","name":"Faith Like a Seed","id":"IIlGB4u8Q9o","aliases":[],"time":"4:32","bytes":5536213,"file":"sfys-faith-like-a-seed.mp3"},
+  {"key":"sfys-go-the-second-mile","name":"Go the Second Mile","id":"FTgCCmnLaJo","aliases":[],"time":"4:00","bytes":4902651,"file":"sfys-go-the-second-mile.mp3"},
+  {"key":"sfys-come-back-to-peace","name":"Come Back to Peace","id":"yqRwQDiG2r8","aliases":[],"time":"4:08","bytes":5132146,"file":"sfys-come-back-to-peace.mp3"},
+  {"key":"sfys-just-the-next-step","name":"Just the Next Step","id":"KkMCluI-frI","aliases":[],"time":"3:21","bytes":3961666,"file":"sfys-just-the-next-step.mp3"},
+  {"key":"sfys-i-get-to-walk-with-you","name":"I Get to Walk With You","id":"9Kq00fcJe9Y","aliases":[],"time":"3:21","bytes":4001572,"file":"sfys-i-get-to-walk-with-you.mp3"},
+  {"key":"sfys-steady-ground","name":"Steady Ground","id":"BuphoV3WxZU","aliases":[],"time":"3:02","bytes":3587571,"file":"sfys-steady-ground.mp3"},
+  {"key":"sfys-todays-grace","name":"Today's Grace","id":"_CCfnd_4iKc","aliases":[],"time":"3:44","bytes":4523287,"file":"sfys-todays-grace.mp3"},
   {"key":"sfys-ease-your-grip","name":"Ease Your Grip","id":"GohKomqkwo8","aliases":[],"time":"3:34","bytes":4366133,"file":"sfys-ease-your-grip.mp3"},
   {"key":"sfys-a-city-on-a-hill","name":"A City on a Hill","id":"f7HAn98FiBY","aliases":[],"time":"4:40","bytes":6092214,"file":"sfys-a-city-on-a-hill.mp3"},
   {"key":"sfys-closer-than-my-breath","name":"Closer Than My Breath","id":"lfUl-PwbZU4","aliases":[],"time":"3:42","bytes":4401474,"file":"sfys-closer-than-my-breath.mp3"},
