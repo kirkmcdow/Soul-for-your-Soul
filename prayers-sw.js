@@ -1,7 +1,7 @@
 "use strict";
 const root=new URL("./",self.location.href);
 const PREFIX="music-for-the-spirit-shell-";
-const CACHE=PREFIX+"offline-v5";
+const CACHE=PREFIX+"offline-v6";
 const rootIndex=new URL("index.html",root).href;
 const assets=["style.css?v=25","config.js?v=22","prayers-offline.js?v=3","app.js?v=28"].map(x=>new URL(x,root).href);
 self.addEventListener("install",event=>event.waitUntil((async()=>{
@@ -22,6 +22,22 @@ self.addEventListener("fetch",event=>{
  if(req.method!=="GET"||u.origin!==root.origin)return;
  if(req.mode==="navigate"&&(u.pathname===root.pathname||u.pathname===new URL(rootIndex).pathname)){
   event.respondWith(fetch(req).catch(()=>caches.open(CACHE).then(c=>c.match(root.href))));return;
+ }
+ // Prefer the current playlist menu online, while keeping an offline fallback.
+ if(u.pathname===new URL("config.js",root).pathname){
+  event.respondWith((async()=>{
+   const cache=await caches.open(CACHE);
+   try{
+    const fresh=await fetch(req,{cache:"no-cache"});
+    if(!fresh.ok)throw Error("Playlist menu unavailable");
+    await cache.put(u.href,fresh.clone());
+    return fresh;
+   }catch(err){
+    const saved=await cache.match(u.href);
+    if(saved)return saved;
+    throw err;
+   }
+  })());return;
  }
  if(assets.includes(u.href))event.respondWith(caches.open(CACHE).then(c=>c.match(u.href)).then(r=>r||fetch(req)));
 });
