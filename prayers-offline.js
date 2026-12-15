@@ -144,7 +144,7 @@ function resetPlayback(m){
  if(!m)return;
  m.audio.pause();m.audio.removeAttribute("src");m.audio.load();
  m.audio.hidden=true;m.now.hidden=true;
- if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=-1;
+ if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=null;m.order=[];
  if(m.mediaSessionOwned&&navigator.mediaSession){
   try{navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
   m.mediaSessionOwned=false;
@@ -231,6 +231,7 @@ function markup(playlistId){
  <p>${c.partial?`${c.tracks.length} songs are available to download now. The rest of the playlist still plays through YouTube.${c.tracks.length>=20?" Use Wi‑Fi if you’re downloading the whole batch.":""}`:"Save audio here while you’re online. It will play in this browser without YouTube or an internet connection."}</p>
  <button type="button" class="pill primary" data-off-action="album" disabled>${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}</button>
  <button type="button" class="pill primary" data-off-action="play-all" hidden>Play saved songs</button>
+ <button type="button" class="pill" data-off-action="shuffle" hidden>Shuffle saved songs</button>
  <p class="prayers-status" data-off-status role="status" aria-live="polite">Checking for saved songs…</p>
  <p data-off-now hidden></p><audio data-off-audio controls preload="none" aria-label="Saved audio" hidden></audio>
  <ol aria-label="Downloadable tracks">${c.tracks.map(t=>`<li><strong>${t.name} · ${t.time}</strong>
@@ -268,6 +269,9 @@ function render(m,message){
  all.disabled=saving||n===c.tracks.length||!online;
  all.textContent=n===c.tracks.length?(c.partial?"✓ Available songs saved offline":"✓ Playlist saved offline"):remainingLabel(c,m.files,n);
  m.root.querySelector('[data-off-action="play-all"]').hidden=!n;
+ const shuffleButton=m.root.querySelector('[data-off-action="shuffle"]');
+ shuffleButton.hidden=!n;shuffleButton.disabled=n<2;
+ shuffleButton.title=n===1?"Save at least two songs to shuffle.":"";
  for(const t of c.tracks){
   const already=m.files[t.key] instanceof Blob;
   const d=m.root.querySelector(`[data-off-action="song"][data-track="${t.key}"]`);
@@ -308,7 +312,7 @@ function play(m,key){
  m.pauseYouTube?.();
  m.audio.pause();if(m.url)URL.revokeObjectURL(m.url);
  const t=tracks[i];
- m.current=i;m.url=URL.createObjectURL(m.files[key]);
+ m.current=key;m.url=URL.createObjectURL(m.files[key]);
  m.audio.src=m.url;m.audio.hidden=false;
  m.now.hidden=false;m.now.textContent="Playing saved audio: "+t.name;
  m.audio.play().catch(()=>{m.now.textContent="Tap Play to hear "+t.name+".";});
@@ -322,12 +326,31 @@ function play(m,key){
   }catch{}
  }
 }
-function step(m,d){
- const {tracks}=m.catalog;
- for(let i=m.current+d;i>=0 && i<tracks.length;i+=d){
-  if(m.files[tracks[i].key] instanceof Blob){play(m,tracks[i].key);return;}
+function startSaved(m,{shuffle=false,key}={}){
+ const order=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
+ if(!order.length||shuffle&&order.length<2)return;
+ if(shuffle){
+  for(let i=order.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [order[i],order[j]]=[order[j],order[i]];
+  }
+  const avoid=key||m.current||m.catalog.tracks.find(t=>m.files[t.key] instanceof Blob)?.key;
+  if(order[0]===avoid){
+   const j=1+Math.floor(Math.random()*(order.length-1));
+   [order[0],order[j]]=[order[j],order[0]];
+  }
  }
- if(d===1){m.now.textContent="End of saved songs.";}
+ m.order=order;
+ play(m,key||order[0]);
+}
+function step(m,d){
+ const position=m.order.indexOf(m.current);
+ if(position<0)return;
+ for(let i=position+d;i>=0&&i<m.order.length;i+=d){
+  const key=m.order[i];
+  if(m.files[key] instanceof Blob){play(m,key);return;}
+ }
+ if(d===1)m.now.textContent="End of saved songs.";
 }
 async function save(m,keys){
  if(saving)return;
@@ -358,7 +381,7 @@ async function save(m,keys){
 function mount(root,{playlistId,offline,pauseYouTube}){
  const catalog=catalogs[playlistId];if(!root||!catalog)return;
  const audio=root.querySelector("[data-off-audio]"),now=root.querySelector("[data-off-now]");
- const m=mounted={root,catalog,audio,now,pauseYouTube,files:{},current:-1,url:null};
+ const m=mounted={root,catalog,audio,now,pauseYouTube,files:{},order:[],current:null,url:null};
  if(offline)root.querySelector("h2").textContent="Play saved "+catalog.title;
  audio.addEventListener("ended",()=>step(m,1));
  audio.addEventListener("error",()=>{if(audio.getAttribute("src"))now.textContent="Couldn’t play that saved copy. Try downloading it again while online.";});
@@ -366,14 +389,15 @@ function mount(root,{playlistId,offline,pauseYouTube}){
  root.addEventListener("click",async e=>{
   const b=e.target.closest("[data-off-action]");if(!b||b.disabled)return;
   const {offAction,track}=b.dataset;
-  if(offAction==="play")return play(m,track);
-  if(offAction==="play-all"){const first=catalog.tracks.find(t=>m.files[t.key] instanceof Blob);if(first)return play(m,first.key);return;}
+  if(offAction==="play")return startSaved(m,{key:track});
+  if(offAction==="play-all")return startSaved(m);
+  if(offAction==="shuffle")return startSaved(m,{shuffle:true});
   if(offAction==="song")return save(m,[track]);
   if(offAction==="album")return save(m,catalog.tracks.map(t=>t.key));
   if(offAction==="remove"&&!saving){
    try{
     m.audio.pause();m.audio.removeAttribute("src");m.audio.load();m.audio.hidden=true;m.now.hidden=true;
-    if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=-1;
+    if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=null;m.order=[];
     await locked(()=>del(catalog));m.files=await read(catalog);render(m,catalog.tracks.some(t=>t.sharedPrayer)?"Saved copies removed. Prayer downloads were kept.":"Saved copies removed from this browser.");refreshBadge(document);
    }catch{render(m,"Couldn’t remove the saved copies.");}
   }
