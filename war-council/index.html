@@ -142,7 +142,7 @@ body.battle-focus{overflow:hidden}
 <body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 16</span></header>
 <div id="playtest-bar"><span>Choose any battlefield</span><div class="audio-controls" aria-label="Audio"><button id="musicToggle" type="button">Music</button><button id="soundToggle" type="button">Battle sounds</button></div></div><div id="campaign"></div><div id="layout"><section class="field" id="battlefield"><div class="bar"><div><div class="kicker" id="stage"></div><h2 id="place"></h2></div><div class="battle-setup"><div class="red-size"><label for="redSize">Red army <output id="redTotal" for="redSize"></output></label><input id="redSize" aria-label="Red army size" type="range" min="100" max="300" step="25" value="100"></div><div class="red-size"><label for="redIntel">Red intelligence <output id="redIQ" for="redIntel"></output></label><input id="redIntel" aria-label="Red tactical intelligence" type="range" min="0" max="100" step="5" value="0"></div></div><div class="field-header"><div class="state" id="phase">Planning</div><button id="fullscreen" type="button" aria-pressed="false" title="Make the battlefield full screen">⛶ <span>Full screen</span></button></div></div><p id="brief"></p><p id="challenge" class="challenge"></p>
 <div class="boardbox"><canvas id="board" width="900" height="540" aria-label="Battle map. Tap a Blue troop to pick it up, then tap an open spot in the Blue zone. Drag from a troop to draw its route." tabindex="0"></canvas><div id="overlay" role="region" aria-label="Battle result" hidden></div></div>
-<div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oClear" type="button">Deselect</button></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
+<div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button">Deselect</button></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
 <aside><div class="kicker">THE UPGRADE TREE</div><h2>Drill yard</h2><p>Spend battle points on Attack, Movement, Defense, or Intelligence. Each perk opens two specialties you can keep ranking up.</p><div id="renown"></div><p class="point-rules">Wins earn points for surviving troops, speed, and challenge, even on a replay. A first clear earns a bonus. Unspent points carry into the next battle.</p><div id="tree"></div><div class="reset-tools"><button id="resetUpgrades" type="button">Reset upgrades</button><p id="upgradeResetStatus" role="status">Clear all abilities and ranks. Keep your maps and refund the points.</p><button id="reset" type="button">Reset entire playtest</button></div></aside></div><footer>A separate experiment. The original Field Command and Dominion are unchanged.</footer></main><script>
 'use strict';
 
@@ -855,10 +855,11 @@ function strike(g,u,t){
  if(melee&&u.type==='infantry'&&arc!=='front'&&u.side==='blue'&&g.owned.includes('abX'))m*=1.15;
  let charge=1;
  if(u.type==='cavalry'&&u.running>(u.side==='blue'&&g.owned.includes('maX')?45:90)&&g.time-(u.lastMelee??-9)>3){
-  const braced=t.type==='infantry'&&!t.rout&&(arc==='front'||arc==='flank'&&t.side==='blue'&&g.owned.includes('daX')&&t.order?.kind==='hold');
+  const braced=t.type==='infantry'&&!t.rout&&!(t.pursuit>g.time)&&(arc==='front'||arc==='flank'&&t.side==='blue'&&g.owned.includes('daX')&&t.order?.kind==='hold');
   const lance=u.side==='blue'&&g.owned.includes('abX');if(braced){charge=.6;u.hp-=t.hit*1.2*(lance?.5:1);u.morale-=8;u.lastHit=g.time;note(g,t,'BRACED','#d7f0ff')}
   else{charge=lance?1.9:1.5;t.morale-=arc==='front'?9:16;note(g,t,'CHARGED','#ffd27a')}}
  if(t.rout)m*=1.5;
+ if(t.pursuit>g.time)m*=1.2;
  if(!melee&&(t.type==='archer'||t.type==='artillery')&&t.side==='blue'&&g.owned.includes('dbX'))m*=.7;
  const hit=u.hit*charge*m*cover(g.map,t)*t.guard;
  t.hp-=hit;t.lastHit=g.time;if(melee)u.lastMelee=g.time;
@@ -921,15 +922,21 @@ function step(g,dt){
   const foes=foesAll.filter(v=>!v.rout),pool=foes.length?foes:foesAll;
   if(!pool.length)continue;
   const o=u.order;
+  if(o?.kind==='bait'){
+   if(o.phase==='go'){let near=null,bd=1e9;for(const v of pool){const dv=dist(u,v);if(dv<bd){bd=dv;near=v}}
+    if(!near||bd<150||g.time-u.lastHit<.25){o.phase='back';u.lure=g.time+10;g.redAdvance=true;note(g,u,'FALLING BACK','#c9efff')}else travel(g,u,near,dt,all,ai)}
+   else if(travel(g,u,o.home,dt,all,ai,1.15)<8)u.order={kind:'hold',x:o.home.x,y:o.home.y};
+   continue}
   if(o?.kind==='move'){if(travel(g,u,o,dt,all,ai)<6)u.order={kind:'hold',x:o.x,y:o.y};continue}
   if(o?.kind==='path'){while(o.pts.length&&dist(u,o.pts[0])<7)o.pts.shift();if(!o.pts.length)u.order=o.then&&o.then.hp>0&&!o.then.gone?{kind:'attack',t:o.then}:{kind:'hold',x:u.x,y:u.y};else travel(g,u,o.pts[0],dt,all,ai);continue}
   let t;
   if(o?.kind==='attack'&&o.t.hp>0&&!o.t.gone)t=o.t;else{if(o?.kind==='attack')u.order=null;t=chooseTarget(u,pool,g,ai,info)}
-  if(o?.kind!=='attack'&&(u.type==='archer'||u.type==='artillery')){let th=null,bd=150;for(const v of pool)if((v.type==='cavalry'||v.type==='infantry')&&!v.rout){const dv=dist(u,v);if(dv<bd){bd=dv;th=v}}if(th)t=th}
+  let lured=false;if(!o){let lb=null,bd=1e9;for(const v of foesAll){const fleeing=v.lure>g.time&&!v.rout?260:v.rout?200:0;if(!fleeing)continue;const dv=dist(u,v);if(dv<fleeing&&dv<bd){bd=dv;lb=v}}if(lb){t=lb;lured=true;if(!(u.pursuit>g.time))note(g,u,'PURSUING','#ffd27a');u.pursuit=g.time+1.5}}
+  if(!lured&&o?.kind!=='attack'&&(u.type==='archer'||u.type==='artillery')){let th=null,bd=150;for(const v of pool)if((v.type==='cavalry'||v.type==='infantry')&&!v.rout){const dv=dist(u,v);if(dv<bd){bd=dv;th=v}}if(th)t=th}
   u.target=t;if(!t)continue;
   const d=dist(u,t),ranged=u.range>30,ang=Math.atan2(t.y-u.y,t.x-u.x);
   const fire=()=>{turnTo(u,ang,dt);if(u.cd<=0&&Math.abs(angDiff(u.face,ang))<1)strike(g,u,t)};
-  const hold=u.order?.kind==='hold'?u.order:(!u.order&&u.side==='red'&&!g.redAdvance)?u.home:null;
+  const hold=u.order?.kind==='hold'?u.order:(!lured&&!u.order&&u.side==='red'&&!g.redAdvance)?u.home:null;
   if(hold){
    if(d<=u.range)fire();
    else if(!ranged&&d<=u.range+24&&dist(u,hold)<40)travel(g,u,t,dt,all,ai);
@@ -942,7 +949,7 @@ function step(g,dt){
   const retreat=!u.order&&!following&&ai.move>=.45&&ranged&&u.cd>.12&&!(g.map.fort&&u.side==='red'&&insideFort(u,g.map))
    ?foes.reduce((a,b)=>(b.type==='infantry'||b.type==='cavalry')&&dist(u,b)<Math.min(u.range*.58,ai.move*82)&&(!a||dist(u,b)<dist(u,a))?b:a,null):null;
   if(d<=u.range&&!retreat&&!following){fire();continue}
-  if(!u.order&&g.map.fort&&u.side==='red'&&insideFort(u,g.map)&&u.type!=='cavalry'&&d>u.range+33&&g.time<g.limit*.48){turnTo(u,ang,dt);continue}
+  if(!lured&&!u.order&&g.map.fort&&u.side==='red'&&insideFort(u,g.map)&&u.type!=='cavalry'&&d>u.range+33&&g.time<g.limit*.48){turnTo(u,ang,dt);continue}
   let goal=following?way:t;
   if(retreat){
    const dx=u.x-retreat.x,dy=u.y-retreat.y,dd=Math.hypot(dx,dy)||1;
@@ -1163,14 +1170,14 @@ function boot(){
   return (group.length>1?group.length+' regiments':'Regiment')+(foe?' will march along your line and attack.':' will march along your line and hold there.')+(paused?' Tap Resume when ready.':'');
  }
  function boxSelect(a,b,add){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);if(!add)selected=new Set();for(const u of liveBlue())if(u.x>=x0-8&&u.x<=x1+8&&u.y>=y0-8&&u.y<=y1+8)selected.add(u)}
- function orderAll(kind){if(mode!=='fight')return;if(!selected.size){refresh('Select regiments first, or tap All troops.');return}for(const u of selected){if(!fighting(u))continue;if(kind==='hold')u.order={kind:'hold',x:u.x,y:u.y};else{u.order=null;u.route=[];u.routeAt=0}}refresh(kind==='hold'?'Holding ground: they fight only what comes to them.':'Charge! They will pick their own targets.')}
+ function orderAll(kind){if(mode!=='fight')return;if(!selected.size){refresh('Select regiments first, or tap All troops.');return}for(const u of selected){if(!fighting(u))continue;if(kind==='hold')u.order={kind:'hold',x:u.x,y:u.y};else if(kind==='bait')u.order={kind:'bait',phase:'go',home:{x:u.x,y:u.y}};else{u.order=null;u.route=[];u.routeAt=0}}refresh(kind==='hold'?'Holding ground: they fight only what comes to them.':kind==='bait'?'Bait sent: they will close until Red notices, then fall back here and pull Red after them. Have your trap ready.':'Charge! They will pick their own targets.')}
  $('oPause').onclick=()=>{if(mode==='fight'){paused=!paused;refresh(paused?'Paused. You can still select and give orders.':undefined)}};
  $('oAll').onclick=()=>{selected=new Set(liveBlue());refresh(selected.size+' regiments selected. Tap ground to move them all.')};
- $('oHold').onclick=()=>orderAll('hold');$('oCharge').onclick=()=>orderAll('charge');
+ $('oHold').onclick=()=>orderAll('hold');$('oBait').onclick=()=>orderAll('bait');$('oCharge').onclick=()=>orderAll('charge');
  $('oClear').onclick=()=>{selected.clear();refresh()};
  canvas.addEventListener('contextmenu',e=>{if(mode==='fight')e.preventDefault()});
  document.addEventListener('keydown',e=>{if(mode!=='fight'||e.target.closest?.('input,select,textarea'))return;const k=e.key.toLowerCase();
-  if(k===' '){e.preventDefault();$('oPause').click()}else if(k==='h')orderAll('hold');else if(k==='c')orderAll('charge');else if(k==='a'){$('oAll').click()}else if(k==='escape'&&selected.size){selected.clear();refresh()}});
+  if(k===' '){e.preventDefault();$('oPause').click()}else if(k==='h')orderAll('hold');else if(k==='c')orderAll('charge');else if(k==='b')orderAll('bait');else if(k==='a'){$('oAll').click()}else if(k==='escape'&&selected.size){selected.clear();refresh()}});
  function advance(){if(mode!=='done'||!canAdvance())return;save.unlocked=Math.max(save.unlocked,level+1);select(level+1);canvas.focus({preventScroll:true});}
  $('nextGame').onclick=advance;
  function finish(){
@@ -1253,6 +1260,7 @@ function boot(){
   for(const u of selected){const o=u.order;if(!o||!fighting(u))continue;ctx.save();ctx.lineWidth=2;ctx.setLineDash([6,5]);
    if(o.kind==='move'){ctx.strokeStyle='#c9efffcc';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(o.x,o.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(o.x,o.y,4,0,7);ctx.fillStyle='#c9efff';ctx.fill()}
    else if(o.kind==='attack'&&o.t.hp>0){ctx.strokeStyle='#ff9b85cc';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(o.t.x,o.t.y);ctx.stroke()}
+   else if(o.kind==='bait'){ctx.strokeStyle='#efca8ccc';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(o.home.x,o.home.y);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#efca8c';ctx.beginPath();ctx.arc(o.home.x,o.home.y,6,0,7);ctx.stroke()}
    else if(o.kind==='hold'){ctx.setLineDash([]);ctx.strokeStyle='#efca8c';ctx.strokeRect(o.x-5,o.y-5,10,10)}ctx.restore()}
   for(const u of sim.units)if(u.hp>0&&!u.gone)drawUnit(u);
   ctx.save();ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineWidth=3.5;ctx.strokeStyle='#0b1414';
