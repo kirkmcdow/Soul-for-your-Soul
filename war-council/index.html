@@ -138,7 +138,7 @@ body.battle-focus{overflow:hidden}
 .branch .mastery-lane:disabled{opacity:.64}
 
 #orders{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}#orders[hidden]{display:none}#orders button{flex:1 1 84px;min-height:50px;font-size:16px}#orders #oPause{background:#efca8c;color:#1b2522;border-color:#efca8c}#orders #oPause.paused{background:#a0d7df;border-color:#a0d7df}.field:not([data-mode="plan"]) #tools{display:none}.field:is(:fullscreen,.focus-mode) #orders{margin:4px 0}.field:is(:fullscreen,.focus-mode) #orders button{min-height:44px;font-size:14px}
-</style></head>
+.capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.6}\n</style></head>
 <body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 16</span></header>
 <div id="playtest-bar"><span>Choose any battlefield</span><div class="audio-controls" aria-label="Audio"><button id="musicToggle" type="button">Music</button><button id="soundToggle" type="button">Battle sounds</button></div></div><div id="campaign"></div><div id="layout"><section class="field" id="battlefield"><div class="bar"><div><div class="kicker" id="stage"></div><h2 id="place"></h2></div><div class="battle-setup"><div class="red-size"><label for="redSize">Red army <output id="redTotal" for="redSize"></output></label><input id="redSize" aria-label="Red army size" type="range" min="100" max="300" step="25" value="100"></div><div class="red-size"><label for="redIntel">Red intelligence <output id="redIQ" for="redIntel"></output></label><input id="redIntel" aria-label="Red tactical intelligence" type="range" min="0" max="100" step="5" value="0"></div></div><div class="field-header"><div class="state" id="phase">Planning</div><button id="fullscreen" type="button" aria-pressed="false" title="Make the battlefield full screen">⛶ <span>Full screen</span></button></div></div><p id="brief"></p><p id="challenge" class="challenge"></p>
 <div class="boardbox"><canvas id="board" width="900" height="540" aria-label="Battle map. Tap a Blue troop to pick it up, then tap an open spot in the Blue zone. Drag from a troop to draw its route." tabindex="0"></canvas><div id="overlay" role="region" aria-label="Battle result" hidden></div></div>
@@ -181,6 +181,73 @@ const EXTRA_MAPS = [
       { x1: 192, y1: 187, x2: 396, y2: 320, multiplier: .85 },
       { x1: 954, y1: 187, x2: 1158, y2: 320, multiplier: .85 }
     ]
+  },
+  {
+    name: 'Ashmere Fen',
+    brief: 'Peat bogs split the field. Two firm causeways cross the marsh; anything in the bog moves at half speed and cavalry cannot build a charge there.',
+    w: 1200, h: 720, theme: 'marsh',
+    n: [9, 6, 4, 3], stock: [10, 6, 5, 3],
+    mudZones: [
+      { x1: 60, y1: 272, x2: 430, y2: 400 },
+      { x1: 530, y1: 272, x2: 670, y2: 400 },
+      { x1: 770, y1: 272, x2: 1140, y2: 400 }
+    ]
+  },
+  {
+    name: 'Thornbridge',
+    brief: 'One stone bridge, and a deep slow ford far to the left. Red has massed bows and guns on the far bank. Bombard first, or risk the long way round.',
+    w: 1200, h: 720, theme: 'river',
+    n: [8, 8, 3, 4], stock: [10, 7, 5, 4],
+    river: true, riverY: 330, fords: [140, 640],
+    coverZones: [{ x1: 880, y1: 420, x2: 1120, y2: 520, multiplier: .85 }]
+  },
+  {
+    name: 'Greyhorse Plain',
+    brief: 'Open grassland and a horse lord\'s host. Expect charges from every side, and more riders at 0:45. Spears that hold and brace are your walls.',
+    w: 1350, h: 810, theme: 'plain',
+    n: [6, 4, 10, 2], stock: [13, 6, 5, 3],
+    reinforce: [{ at: 45, units: [['cavalry', 4]], from: 'sides' }]
+  },
+  {
+    name: 'Saltmarsh Abbey',
+    brief: 'A walled abbey on dry ground, salt marsh on both flanks and an orchard at the gate. Red takes 30% less damage behind the walls.',
+    w: 1350, h: 810, theme: 'abbey',
+    n: [10, 7, 4, 4], stock: [12, 8, 5, 4],
+    fort: true, fortBox: { x1: 450, y1: 60, x2: 900, y2: 250 },
+    mudZones: [
+      { x1: 80, y1: 300, x2: 420, y2: 420 },
+      { x1: 930, y1: 300, x2: 1270, y2: 420 }
+    ],
+    coverZones: [{ x1: 560, y1: 330, x2: 790, y2: 430, multiplier: .85 }]
+  },
+  {
+    name: 'The Long Bridge',
+    brief: 'A broad river, a fortified far bank and a relief column that marches in at 1:00. Cross fast, before the garrison doubles.',
+    w: 1500, h: 900, theme: 'keep',
+    n: [11, 8, 5, 4], stock: [13, 9, 6, 5],
+    river: true, riverY: 420, fords: [200, 750, 1300],
+    fort: true, fortBox: { x1: 520, y1: 60, x2: 980, y2: 260 },
+    coverZones: [
+      { x1: 220, y1: 500, x2: 460, y2: 600, multiplier: .85 },
+      { x1: 1040, y1: 500, x2: 1280, y2: 600, multiplier: .85 }
+    ],
+    reinforce: [{ at: 60, units: [['infantry', 4], ['archer', 2]], from: 'top' }]
+  },
+  {
+    name: 'Crown Hill',
+    brief: 'The royal army on its hill: walls on the crest, wooded shoulders, a bog at the foot. Horsemen ride in at 0:50 and the royal guard at 1:30.',
+    w: 1500, h: 900, theme: 'crown',
+    n: [12, 9, 6, 5], stock: [14, 10, 7, 5],
+    fort: true, fortBox: { x1: 500, y1: 50, x2: 1000, y2: 250 },
+    coverZones: [
+      { x1: 180, y1: 250, x2: 430, y2: 400, multiplier: .85 },
+      { x1: 1070, y1: 250, x2: 1320, y2: 400, multiplier: .85 }
+    ],
+    mudZones: [{ x1: 600, y1: 330, x2: 900, y2: 430 }],
+    reinforce: [
+      { at: 50, units: [['cavalry', 3]], from: 'sides' },
+      { at: 90, units: [['infantry', 4], ['archer', 3]], from: 'top' }
+    ]
   }
 ];
 
@@ -198,7 +265,11 @@ if (typeof module !== 'undefined') module.exports = EXTRA_MAPS;
   fort:   ['#756d5b','#646153','#464943','#d2bc90','#3b4038','#524e43'],
   fords:  ['#637568','#506659','#374e44','#b4c3a0','#2a3c34','#405143'],
   ridge:  ['#795e4a','#695847','#4b4a44','#d9bc94','#443a34','#514637'],
-  keep:   ['#68564f','#554c46','#374d42','#cfb589','#343e35','#51473e']
+  keep:   ['#68564f','#554c46','#374d42','#cfb589','#343e35','#51473e'],
+  marsh:  ['#5f6a55','#4f5a48','#36443b','#c9c095','#2a362f','#46503f'],
+  plain:  ['#80825a','#71744b','#565d41','#ddd09a','#3a4332','#5a5c41'],
+  abbey:  ['#6d6a5a','#5c5b4e','#414740','#d0c29a','#363c34','#4d4b40'],
+  crown:  ['#6e5a52','#5e5049','#3f4a40','#dcc08f','#3a3833','#54473f']
  };
  const rect=(c,x,y,w,h,s)=>{c.fillStyle=s;c.fillRect(x,y,w,h)};
  const ellipse=(c,x,y,rx,ry,s,a=0)=>{
@@ -388,6 +459,15 @@ if (typeof module !== 'undefined') module.exports = EXTRA_MAPS;
    }
    c.restore();c.save();c.setLineDash([2,5]);c.strokeStyle='#e7d7b463';c.lineWidth=1;c.strokeRect(x,y,w,h);c.restore();
   }
+  for(const zone of map.mudZones??[]){
+   const x=zone.x1*sx,y=zone.y1*sy,w=(zone.x2-zone.x1)*sx,h=(zone.y2-zone.y1)*sy;
+   c.save();c.beginPath();c.roundRect?c.roundRect(x,y,w,h,10):c.rect(x,y,w,h);c.clip();
+   rect(c,x,y,w,h,'#3d3a2a9c');
+   for(let i=0;i<Math.round(w*h/90);i++){const xx=x+r()*w,yy=y+r()*h,rr=1.5+r()*6;ellipse(c,xx,yy,rr*1.6,rr*.7,i%3?'#2c3b3a88':'#5f7a7066')}
+   for(let i=0;i<Math.round(w*h/60);i++){const xx=x+r()*w,yy=y+r()*h;line(c,xx,yy,xx+(r()-.5)*2,yy-3-r()*4,'#b4ab7488',.7)}
+   c.restore();c.save();c.setLineDash([3,4]);c.strokeStyle='#d9cfa077';c.lineWidth=1;c.beginPath();c.roundRect?c.roundRect(x,y,w,h,10):c.rect(x,y,w,h);c.stroke();
+   c.setLineDash([]);c.textAlign='center';c.font='bold 8px system-ui';c.lineWidth=3;c.strokeStyle='#263832';c.strokeText('MARSH · SLOW',x+w/2,y+h/2+3);c.fillStyle='#eddfbe';c.fillText('MARSH · SLOW',x+w/2,y+h/2+3);c.restore();
+  }
   if(map.fort){
    c.save();
    if(box){const xx=(box.x2-box.x1)*sx/358,yy=(box.y2-box.y1)*sy/137;c.translate(box.x1*sx,box.y1*sy);c.scale(xx,yy);c.translate(-271,-39)}
@@ -557,8 +637,27 @@ const BRANCHES=[
  ['Defense','d','Padded coats','All formations: +16% health.','da','Shield line','Infantry: 23% less incoming damage.','db','Guard the rear','Archers and artillery: +27% health.'],
  ['Intelligence','i','Read the field','Smarter matchups and positioning.','ia','Counterplay','Prioritize good matchups and vulnerable formations.','ib','Cohesion','Improve screening, spacing, and routes.']
 ];
+// Capstones: one per specialty, earned by committing ranks to it. Some trade a weakness for the strength.
+const CAPSTONE_COST=70, CAPSTONE_RANKS=3;
+const CAPSTONES=[
+ ['aa','aaX','Massed volleys','Archers reach 20% further, guns fire canister out to 190, and missile hits shake morale 40% more.'],
+ ['ab','abX','Couched lances','Cavalry charges hit 1.9× and braced spears hurt them half as much; infantry flank attacks +15%. Cost: all troops −8% health.'],
+ ['ma','maX','Outriders','Cavalry +15% speed and need half the run-up to charge.'],
+ ['mb','mbX','Pathfinders','Blue troops keep 80% speed in marsh (Red 55%) and cross fords at full speed.'],
+ ['da','daX','Shield wall','Holding infantry take 35% less frontal melee damage and brace against charges from the flank too. Cost: infantry −10% speed.'],
+ ['db','dbX','Pavises','Archers and guns take 30% less damage from arrows and guns, and +10 morale.'],
+ ['ia','iaX','Spymaster','Red reinforcements arrive 20 seconds later, and every Red regiment starts at −10 morale.'],
+ ['ib','ibX','Drilled officers','+15 morale; broken regiments rally sooner and can rally twice; being outnumbered drains morale half as fast.']
+];
+const STYLE={a:['damage','hit'],d:['health','hp'],m:['speed','v'],i:['morale','morale']};
+function branchSpent(letter,owned=[],ranks={}){
+ let n=owned.includes(letter)?FOUNDATION_COST:0;
+ for(const k of [letter+'a',letter+'b']){if(owned.includes(k))n+=PERK_COST;if(owned.includes(k+'X'))n+=CAPSTONE_COST;
+  for(const id of [k+'1',k+'2']){const r=Math.max(0,Math.floor(Number(ranks[id])||0));for(let i=0;i<r;i++)n+=46+12*i+Math.floor(i*(i-1)/2)}}
+ return n}
+const styleBonus=(letter,owned,ranks)=>Math.min(20,Math.floor(branchSpent(letter,owned,ranks)/25));
 const keys=Object.keys(TYPES), W=900,H=540, ROWS=5,COLS=16,X0=45,Y0=323,CW=54,CH=42;
-const redLadder=[0,10,20,35,50,65];
+const redLadder=[0,10,20,35,50,65,55,60,65,70,75,80];
 const defaultRedIntel=i=>redLadder[i]??65;
 const rankEffect=(ranks,id,ceiling,rate=.35)=>{const rank=Math.max(0,Number(ranks[id])||0);return ceiling*(1-1/(1+rate*rank));};
 function intelligence(owned=[],ranks={}){
@@ -597,6 +696,7 @@ function clearUpgrades(save,mastery){
   if(owned.has(left))refund+=PERK_COST;
   if(owned.has(right))refund+=PERK_COST;
  }
+ for(const [,id] of CAPSTONES)if(owned.has(id))refund+=CAPSTONE_COST;
  for(const lanes of Object.values(mastery.lanes))for(const {id} of lanes){
   const ranks=Number.isFinite(save.ranks[id]) ? Math.min(100000,Math.max(0,Math.trunc(save.ranks[id]))) : 0;
   for(let i=0;i<ranks;i++)refund+=mastery.cost(i);
@@ -642,7 +742,7 @@ function enemy(map,size=100){
 }
 // Visible opponent lineups, from a light screen to larger reserve formations.
 const SCOUT_NAMES=['Light screen','Reinforced line','Flank guard','Reserve line'];
-const SCOUT_COUNTS=[[8,10,11,12],[12,16,17,18],[16,21,21,22],[17,22,22,23],[19,20,22,23],[23,24,28,29]];
+const SCOUT_COUNTS=[[8,10,11,12],[12,16,17,18],[16,21,21,22],[17,22,22,23],[19,20,22,23],[23,24,28,29],[22,24,26,27],[23,25,27,28],[22,24,26,27],[25,27,29,30],[28,30,32,33],[32,34,36,37]];
 function scoutedArmy(level,size=100,card=0){
  const map=MAPS[level],base=map.n.reduce((a,b)=>a+b,0);
  const count=Math.round(SCOUT_COUNTS[level][card]*clamp(Number(size)||100,100,300)/100);
@@ -667,7 +767,7 @@ function viewAdjust(view,zoom,from,to=from,map){
 const worldAt=(view,p)=>({x:(p.x-view.x)/view.z,y:(p.y-view.y)/view.z});
 function cell(x,y,m){const g=grid(m),c=Math.floor((x-g.x)/CW+.5),r=Math.floor((y-g.y)/CH+.5);return c>=0&&c<g.cols&&r>=0&&r<g.rows?{c,r,id:r*g.cols+c,x:g.x+c*CW,y:g.y+r*CH}:null;}
 function preset(m){const g=grid(m),result=[],mid=Math.floor(g.cols/2);
- m.stock.forEach((n,i)=>{let sequence=i===2?[2,g.cols-3,0,g.cols-1,4,g.cols-5]:Array.from({length:g.cols},(_,j)=>j%2?mid+((j-1)>>1):mid-1-(j>>1));
+ m.stock.forEach((n,i)=>{let sequence=i===2?[2,g.cols-3,0,g.cols-1,4,g.cols-5,6,g.cols-7,8]:Array.from({length:g.cols},(_,j)=>j%2?mid+((j-1)>>1):mid-1-(j>>1));
  for(let j=0;j<n;j++){const c=sequence[j],r=i===2?1:i===0?0:i===1?2:g.rows-1;const p=cell(g.x+c*CW,g.y+r*CH,m);if(p)result.push({...p,type:keys[i]});}});return result;
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -727,9 +827,15 @@ function battle(blue,map,owned,red=enemy(map),redIntel=0,ranks={}){
   u.route=(p.route??[]).filter(q=>!map.river||Math.abs(q.y-r)>18);u.routeAt=0;
   return u;
  }),...red.map(p=>{const u=buildUnit(p,'red');u.morale=u.mmax=NERVE[u.type]+6*Math.max(0,MAPS.indexOf(map));return u})];
- for(const u of units)if(u.side==='blue'&&owned.includes('d'))u.morale=u.mmax=NERVE[u.type]+10;
+ {const sa=styleBonus('a',owned,ranks),sd=styleBonus('d',owned,ranks),sm=styleBonus('m',owned,ranks),si=styleBonus('i',owned,ranks);
+ for(const u of units)if(u.side==='blue'){
+  u.morale=u.mmax=NERVE[u.type]+(owned.includes('d')?10:0)+si+(owned.includes('ibX')?15:0)+(owned.includes('dbX')&&(u.type==='archer'||u.type==='artillery')?10:0);
+  u.hit*=1+sa/100;const hpm=(1+sd/100)*(owned.includes('abX')?.92:1);u.hp*=hpm;u.max*=hpm;
+  u.v*=(1+sm/100)*(u.type==='cavalry'&&owned.includes('maX')?1.15:1)*(u.type==='infantry'&&owned.includes('daX')?.9:1);
+  if(u.type==='archer'&&owned.includes('aaX'))u.range*=1.2;
+ }else if(owned.includes('iaX')){u.morale-=10}}
  for(const u of units){u.hp*=14;u.max*=14}
- return {map,geo:shape(map),units,blueStart:blue.length,redStart:red.length,challenge:challengeScore(map,red.length,redIntel),time:0,limit:Math.round(200*(map.w||W)/W),paceTarget:5.5*([7.5,8.5,11,13,15,18][MAPS.indexOf(map)]??12),fx:[],notes:[],redAdvance:false,intel:{blue:intelligence(owned,ranks),red:{aim:a,move:a,percent:Math.round(a*100)}},result:null};
+ return {map,geo:shape(map),units,blueStart:blue.length,redStart:red.length,challenge:challengeScore(map,red.length,redIntel),time:0,limit:Math.round(200*(map.w||W)/W),paceTarget:5.5*([7.5,8.5,11,13,15,18,20,22,24,26,28,32][MAPS.indexOf(map)]??12),fx:[],notes:[],redAdvance:false,owned,waves:[].concat(map.reinforce??[]).map(v=>({...v,at:v.at+(owned.includes('iaX')?20:0),done:false})),intel:{blue:intelligence(owned,ranks),red:{aim:a,move:a,percent:Math.round(a*100)}},result:null};
 }
 function turnTo(u,a,dt){const d=angDiff(u.face,a),s=TURN[u.type]*dt;u.face+=Math.abs(d)<=s?d:Math.sign(d)*s}
 function arcOf(t,a){const dx=a.x-t.x,dy=a.y-t.y,l=Math.hypot(dx,dy)||1,c=(Math.cos(t.face)*dx+Math.sin(t.face)*dy)/l;return c>.45?'front':c<-.45?'rear':'flank'}
@@ -741,20 +847,22 @@ function strike(g,u,t){
  // Archers are poor hand-to-hand fighters, and shields blunt arrows from the front.
  if(u.type==='archer'){if(close)m*=.5;else if(t.type==='infantry'&&arc==='front')m*=.8}
  // Guns: round shot misses fast horses at long range, canister shreds anything close, crews are weak in melee.
- if(u.type==='artillery'){if(close)m*=.3;else if(dd<140){m*=t.type==='cavalry'?2.4:2;note(g,t,'CANISTER','#ffcf7a')}else if(dd>220&&t.type==='cavalry')m*=.75}
+ if(u.type==='artillery'){if(close)m*=.3;else if(dd<(u.side==='blue'&&g.owned.includes('aaX')?190:140)){m*=t.type==='cavalry'?2.4:2;note(g,t,'CANISTER','#ffcf7a')}else if(dd>220&&t.type==='cavalry')m*=.75}
  // A formed, standing infantry line is hard to push from the front.
  const standing=t.order?.kind==='hold'||(t.side==='red'&&!g.redAdvance);
- if(melee&&arc==='front'&&t.type==='infantry'&&standing)m*=.85;
+ if(melee&&arc==='front'&&t.type==='infantry'&&standing)m*=t.side==='blue'&&g.owned.includes('daX')?.65:.85;
+ if(melee&&u.type==='infantry'&&arc!=='front'&&u.side==='blue'&&g.owned.includes('abX'))m*=1.15;
  let charge=1;
- if(u.type==='cavalry'&&u.running>90&&g.time-(u.lastMelee??-9)>3){
-  const braced=t.type==='infantry'&&arc==='front'&&!t.rout;
-  if(braced){charge=.6;u.hp-=t.hit*1.2;u.morale-=8;u.lastHit=g.time;note(g,t,'BRACED','#d7f0ff')}
-  else{charge=1.5;t.morale-=arc==='front'?9:16;note(g,t,'CHARGED','#ffd27a')}}
+ if(u.type==='cavalry'&&u.running>(u.side==='blue'&&g.owned.includes('maX')?45:90)&&g.time-(u.lastMelee??-9)>3){
+  const braced=t.type==='infantry'&&!t.rout&&(arc==='front'||arc==='flank'&&t.side==='blue'&&g.owned.includes('daX')&&t.order?.kind==='hold');
+  const lance=u.side==='blue'&&g.owned.includes('abX');if(braced){charge=.6;u.hp-=t.hit*1.2*(lance?.5:1);u.morale-=8;u.lastHit=g.time;note(g,t,'BRACED','#d7f0ff')}
+  else{charge=lance?1.9:1.5;t.morale-=arc==='front'?9:16;note(g,t,'CHARGED','#ffd27a')}}
  if(t.rout)m*=1.5;
+ if(!melee&&(t.type==='archer'||t.type==='artillery')&&t.side==='blue'&&g.owned.includes('dbX'))m*=.7;
  const hit=u.hit*charge*m*cover(g.map,t)*t.guard;
  t.hp-=hit;t.lastHit=g.time;if(melee)u.lastMelee=g.time;
  const fort=g.map.fort&&t.side==='red'&&insideFort(t,g.map);
- const fear=(u.type==='artillery'?1.5:1)*(melee?(t.type==='artillery'?2:t.type==='archer'?1.3:1):1);
+ const fear=(u.type==='artillery'?1.5:1)*(!melee&&u.side==='blue'&&g.owned.includes('aaX')?1.4:1)*(melee?(t.type==='artillery'?2:t.type==='archer'?1.3:1):1);
  t.morale-=(hit/t.max*95*fear+(arc==='flank'?1.5:arc==='rear'?3:0))*(fort?.6:1);
  if(melee&&arc!=='front'&&!t.rout)note(g,t,arc==='rear'?'HIT IN THE REAR':'FLANKED','#ffb36b');
  u.cd=u.period;u.running=0;
@@ -763,13 +871,13 @@ function strike(g,u,t){
 function travel(g,u,goal,dt,live,ai,mul=1){
  const {w,h,riverY,bridgeX}=g.geo;const cr=bridgeTarget(u,goal,g.map,ai.move);if(cr)goal=cr;
  const gap=dist(u,goal);if(gap<.5)return 0;
- const riverSlow=g.map.river&&Math.abs(u.y-riverY)<22&&Math.abs(u.x-bridgeX)>29?Math.min(1,(u.field?.91:.68)+u.riverBonus):1;
- const len=Math.min(gap,u.v*dt*riverSlow*mul);
+ const riverSlow=g.map.river&&Math.abs(u.y-riverY)<22&&Math.abs(u.x-bridgeX)>29&&!(u.side==='blue'&&g.owned.includes('mbX'))?Math.min(1,(u.field?.91:.68)+u.riverBonus):1;
+ const bog=(g.map.mudZones??[]).some(z=>inBox(u,z));const len=Math.min(gap,u.v*dt*riverSlow*mul*(bog?(u.side==='blue'&&g.owned.includes('mbX')?.8:.55):1));
  let nx=u.x+(goal.x-u.x)*len/gap,ny=u.y+(goal.y-u.y)*len/gap;
  const friend=live.find(v=>v!==u&&v.side===u.side&&!v.gone&&Math.hypot(v.x-nx,v.y-ny)<17+ai.move*5+(ai.spacing??0));
  if(friend){const s=u.x<friend.x?-1:u.x>friend.x?1:u.y<friend.y?-1:1;nx+=s*len*(.54+.26*ai.move)}
  turnTo(u,Math.atan2(goal.y-u.y,goal.x-u.x),dt);
- u.x=clamp(nx,14,w-14);u.y=clamp(ny,16,h-16);u.running=(u.running||0)+len;return gap;
+ u.x=clamp(nx,14,w-14);u.y=clamp(ny,16,h-16);u.running=bog?0:(u.running||0)+len;return gap;
 }
 function step(g,dt){
  if(g.result)return;
@@ -785,6 +893,11 @@ function step(g,dt){
    info.set(v,{crowd,backline:Math.sqrt(backline)});
   }
  }
+ for(const v of g.waves)if(!v.done&&g.time>=v.at){v.done=true;g.redAdvance=true;let k=0;const lv=Math.max(0,MAPS.indexOf(g.map)),all2=[];
+  for(const [type,n] of v.units)for(let j=0;j<n;j++)all2.push(type);
+  all2.forEach((type,i)=>{let x,y;if(v.from==='sides'){const left=i%2===0,row=Math.floor(i/2);x=left?22:w-22;y=h*.28+row*44}else{x=w/2+(i-(all2.length-1)/2)*52;y=22}
+   const u=buildUnit({type,x,y},'red');u.morale=u.mmax=NERVE[type]+6*lv;u.hp*=14;u.max*=14;u.face=v.from==='sides'?(x<w/2?0:Math.PI):Math.PI/2;g.units.push(u);g.redStart++;k++});
+  g.notes.push({x:w/2,y:60,text:'RED REINFORCEMENTS · '+k+' REGIMENTS',color:'#ff9b85',until:g.time+3.5});}
  // Red holds its ground until Blue closes in, then the whole line advances.
  if(!g.redAdvance&&(g.time>g.limit*.22||standing.some(b=>b.side==='blue'&&standing.some(r=>r.side==='red'&&dist(b,r)<175))))g.redAdvance=true;
  for(const u of all){
@@ -793,14 +906,14 @@ function step(g,dt){
   const ai=g.intel[u.side],foesAll=all.filter(v=>v.side!==u.side&&v.hp>0&&!v.gone);
   if(u.rout){
    if(!foesAll.some(v=>!v.rout&&dist(u,v)<160)){u.morale+=6*dt;
-    if(u.morale>=40&&u.rallies<1){u.rout=false;u.rallies++;u.morale=40;u.order=null;note(g,u,'RALLIED','#bff2c4');continue}}
+    const horns=u.side==='blue'&&g.owned.includes('ibX');if(u.morale>=(horns?25:40)&&u.rallies<(horns?2:1)){u.rout=false;u.rallies++;u.morale=Math.max(u.morale,30);u.order=null;note(g,u,'RALLIED','#bff2c4');continue}}
    const edge=u.side==='blue'?h-8:8;
    travel(g,u,{x:u.x,y:edge},dt,all,ai,1.15);
    if(Math.abs(u.y-edge)<12){u.gone=true;note(g,u,'FLED','#e8e2d2')}
    continue;
   }
   const near=foesAll.filter(v=>!v.rout&&dist(u,v)<55).length;
-  if(near>=2)u.morale-=.8*dt*(near-1);
+  if(near>=2)u.morale-=.8*dt*(near-1)*(u.side==='blue'&&g.owned.includes('ibX')?.5:1);
   if(!near&&g.time-u.lastHit>3)u.morale=Math.min(u.mmax,u.morale+2.5*dt);
   if(u.morale<=0){u.rout=true;u.order=null;u.target=null;note(g,u,'ROUTED','#ffffff');
    for(const v of all)if(v!==u&&v.side===u.side&&!v.rout&&dist(u,v)<150)v.morale-=7;continue}
@@ -808,7 +921,7 @@ function step(g,dt){
   if(!pool.length)continue;
   const o=u.order;
   if(o?.kind==='move'){if(travel(g,u,o,dt,all,ai)<6)u.order={kind:'hold',x:o.x,y:o.y};continue}
-  if(o?.kind==='path'){while(o.pts.length&&dist(u,o.pts[0])<7)o.pts.shift();if(!o.pts.length){u.order=null;u.route=[];u.routeAt=0}else travel(g,u,o.pts[0],dt,all,ai);continue}
+  if(o?.kind==='path'){while(o.pts.length&&dist(u,o.pts[0])<7)o.pts.shift();if(!o.pts.length)u.order=o.then&&o.then.hp>0&&!o.then.gone?{kind:'attack',t:o.then}:{kind:'hold',x:u.x,y:u.y};else travel(g,u,o.pts[0],dt,all,ai);continue}
   let t;
   if(o?.kind==='attack'&&o.t.hp>0&&!o.t.gone)t=o.t;else{if(o?.kind==='attack')u.order=null;t=chooseTarget(u,pool,g,ai,info)}
   if(o?.kind!=='attack'&&(u.type==='archer'||u.type==='artillery')){let th=null,bd=150;for(const v of pool)if((v.type==='cavalry'||v.type==='infantry')&&!v.rout){const dv=dist(u,v);if(dv<bd){bd=dv;th=v}}if(th)t=th}
@@ -874,15 +987,22 @@ function boot(){
   const plan=mode==='plan';window.WarSound?.set(mode,inFocus());field.dataset.mode=mode;field.dataset.carrying=String(!!held);updateMapControls();$('campaign').replaceChildren(...MAPS.map((m,i)=>{const b=mk((save.wins.includes(i)?'✓ ':'')+(i+1)+'. '+m.name,()=>select(i));if(save.wins.includes(i))b.classList.add('cleared');if(level===i)b.setAttribute('aria-current','step');b.disabled=mode==='fight';return b}));$('stage').textContent='BATTLE '+(level+1)+' / '+MAPS.length;$('place').textContent=map().name;$('brief').textContent=map().brief;$('phase').textContent=plan?'Planning':mode==='fight'?'In battle':sim.result.win?'Victory':'Defeat';
   const left=map().stock.map((n,i)=>n-[...placed.values()].filter(p=>p.type===keys[i]).length);
   $('tools').replaceChildren(...[...keys,'erase'].map((k,i)=>{const b=mk(i===4?'Erase':'',()=>{held=null;brush=k;highlight=k==='erase'?null:k;refresh()});if(i!==4){const label=document.createElement('span'),count=document.createElement('span');label.textContent=TYPES[k].label;count.className='troop-count';count.textContent=left[i];label.append(' ',count);b.append(troopIcon(k),label)}b.setAttribute('aria-pressed',String(k===brush));b.disabled=!plan;return b}));
-  $('hint').textContent=hint||(plan?(held?'Tap a free blue dot to place '+TYPES[held.type].label+'.':highlight&&placed.size?TYPES[highlight].label+' selected. Take a troop by tapping it, or drag from it to draw a route.':'Tap a troop to move it. Drag from it to draw a route. Pinch to zoom.'):(mode==='fight'?'Tap a regiment to select it (double-tap selects every regiment of that type). Tap ground to move there, tap a Red regiment to attack it. Press a regiment and drag to draw its path (it attacks when it arrives); drag on open ground to box-select; two fingers pan and zoom.':'Try a different layout, new orders, or a new upgrade next round.'));
+  $('hint').textContent=hint||(plan?(held?'Tap a free blue dot to place '+TYPES[held.type].label+'.':highlight&&placed.size?TYPES[highlight].label+' selected. Take a troop by tapping it, or drag from it to draw a route.':'Tap a troop to move it. Drag from it to draw a route. Pinch to zoom.'):(mode==='fight'?'Tap a regiment to select it (double-tap selects every regiment of that type). Tap ground to move there, tap a Red regiment to attack it. Draw a loop on open ground to select regiments. Press a selected regiment and draw a line: the group follows it, attacking if it ends on a Red regiment, holding if not; two fingers pan and zoom.':'Try a different layout, new orders, or a new upgrade next round.'));
   $('preset').disabled=!plan;$('undo').disabled=!plan||(!hist.length&&!held);$('clear').disabled=!plan||!placed.size;
   $('go').hidden=mode==='done';$('go').disabled=!plan||!placed.size||!!held;$('go').textContent=plan?'Start battle':'Fighting…';
   const nextGame=$('nextGame');nextGame.hidden=mode!=='done'||level+1===MAPS.length;nextGame.disabled=!canAdvance();nextGame.title='Continue to the next battlefield';
   $('speed').hidden=mode!=='fight';$('orders').hidden=mode!=='fight';$('oPause').textContent=paused?'Resume':'Pause';$('oPause').classList.toggle('paused',paused);$('speed').textContent='Speed ×'+speed;
   $('renown').textContent=save.renown+' battle points available';$('reset').disabled=mode==='fight';$('resetUpgrades').disabled=mode==='fight'||(!save.owned.length&&!Object.values(save.ranks).some(n=>n>0));
   const node=(id,name,desc,cost,root)=>{const b=mk(name,()=>{save.owned.push(id);save.renown-=cost;persist();refresh()});const d=document.createElement('small');d.textContent=desc+' '+(save.owned.includes(id)?'Learned':'· '+cost+(cost===1?' point':' points'));b.append(d);b.disabled=mode==='fight'||save.owned.includes(id)||save.renown<cost||(root&&!save.owned.includes(root));if(save.owned.includes(id))b.className='owned';return b};
-  $('tree').replaceChildren(...BRANCHES.map(([name,id,base,d0,x,n1,d1,y,n2,d2])=>{const box=document.createElement('div');box.className='branch';const title=document.createElement('strong');title.textContent=name+(id==='i'?' · '+intelligence(save.owned).percent+'%':'');const fork=document.createElement('div');fork.className='fork';fork.append(node(x,n1,d1,PERK_COST,id),node(y,n2,d2,PERK_COST,id));box.append(title,node(id,base,d0,FOUNDATION_COST),fork);
-   WarMastery.render(box,{branch:id,ranks:save.ranks,owned:save.owned,points:save.renown,disabled:mode==='fight',onBuy:buyRank});return box}));
+  $('tree').replaceChildren(...BRANCHES.map(([name,id,base,d0,x,n1,d1,y,n2,d2])=>{const box=document.createElement('div');box.className='branch';const title=document.createElement('strong');const sb=styleBonus(id,save.owned,save.ranks);title.textContent=name+(id==='i'?' · '+intelligence(save.owned).percent+'%':'')+' · army +'+(id==='i'?sb+' '+STYLE[id][0]:sb+'% '+STYLE[id][0]);title.title='Every 25 points spent in this branch adds 1, up to 20.';const fork=document.createElement('div');fork.className='fork';fork.append(node(x,n1,d1,PERK_COST,id),node(y,n2,d2,PERK_COST,id));box.append(title,node(id,base,d0,FOUNDATION_COST),fork);
+   WarMastery.render(box,{branch:id,ranks:save.ranks,owned:save.owned,points:save.renown,disabled:mode==='fight',onBuy:buyRank});
+   const caps=CAPSTONES.filter(([p])=>p[0]===id&&save.owned.includes(p));
+   if(caps.length){const row=document.createElement('div');row.className='capstones';
+    for(const [p,cid,cname,cdesc] of caps){const have=(Number(save.ranks[p+'1'])||0)+(Number(save.ranks[p+'2'])||0),ready=have>=CAPSTONE_RANKS;
+     const b=node(cid,'★ '+cname,ready||save.owned.includes(cid)?cdesc:cdesc+' Needs '+CAPSTONE_RANKS+' ranks in this specialty ('+Math.min(have,CAPSTONE_RANKS)+'/'+CAPSTONE_RANKS+').',CAPSTONE_COST,p);
+     if(!ready&&!save.owned.includes(cid))b.disabled=true;b.classList.add('capstone');row.append(b)}
+    box.append(row)}
+   return box}));
   paint();
  }
  function buyRank(id){
@@ -960,7 +1080,7 @@ function boot(){
   if(navDrag?.last&&pointers.has(e.pointerId)){
    const prev=navDrag.last;navDrag.last=q;changeView(view.z,prev,q);return;
   }
-  if(cmd&&e.pointerId===cmd.id){const k=canvas.width/canvas.getBoundingClientRect().width;if(!cmd.box&&!cmd.drawing&&Math.hypot(q.x-cmd.q.x,q.y-cmd.q.y)>12*k){if(cmd.unit)cmd.drawing=true;else cmd.box=true}cmd.cur=worldAt(view,q);if(cmd.drawing){const last=cmd.trail.at(-1)??cmd.unit;if(dist(cmd.cur,last)>=6&&cmd.trail.length<400)cmd.trail.push(routePoint(cmd.cur))}paint();return;}
+  if(cmd&&e.pointerId===cmd.id){const k=canvas.width/canvas.getBoundingClientRect().width;if(!cmd.box&&!cmd.drawing&&Math.hypot(q.x-cmd.q.x,q.y-cmd.q.y)>12*k){if(cmd.unit)cmd.drawing=true;else{cmd.box=true;cmd.loop=[cmd.p]}}cmd.cur=worldAt(view,q);if(cmd.drawing){const last=cmd.trail.at(-1)??cmd.unit;if(dist(cmd.cur,last)>=6&&cmd.trail.length<400)cmd.trail.push(routePoint(cmd.cur))}else if(cmd.box&&dist(cmd.cur,cmd.loop.at(-1))>=4&&cmd.loop.length<800)cmd.loop.push(cmd.cur);paint();return;}
   if(mode!=='plan')return;
   const p=worldAt(view,q);cursor=cell(p.x,p.y,map());
   if(drag&&e.pointerId===drag.id){
@@ -978,7 +1098,7 @@ function boot(){
  canvas.onpointerleave=()=>{if(!drag&&!keyboard){cursor=null;paint()}};
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(!pointers.delete(e.pointerId))return;
-  if(cmd&&cmd.id===e.pointerId){const c0=cmd;cmd=null;if(e.type==='pointerup'&&mode==='fight'){const add=e.ctrlKey||e.metaKey;if(c0.drawing&&c0.trail.length&&fighting(c0.unit)&&!sim.result){c0.unit.order={kind:'path',pts:c0.trail};selected=new Set([c0.unit]);tapMsg='Path set. '+(paused?'Draw more paths, then tap Resume.':'They are on the march.')}else if(c0.box&&c0.cur)boxSelect(c0.p,c0.cur,add);else if(!c0.drawing)fightTap(c0.p,add);}refresh(tapMsg);tapMsg=undefined;return;}
+  if(cmd&&cmd.id===e.pointerId){const c0=cmd;cmd=null;if(e.type==='pointerup'&&mode==='fight'){const add=e.ctrlKey||e.metaKey;if(c0.drawing&&c0.trail.length&&fighting(c0.unit)&&!sim.result)tapMsg=groupPath(c0.unit,c0.trail);else if(c0.box&&c0.loop?.length>2)lassoSelect(c0.loop,add);else if(!c0.drawing)fightTap(c0.p,add);}refresh(tapMsg);tapMsg=undefined;return;}
   if(navDrag){navDrag=pointers.size?{last:pointers.values().next().value}:null;}
   if(!pointers.size)field.dataset.dragging='false';
   if(drag?.id===e.pointerId){
@@ -1027,6 +1147,19 @@ function boot(){
   const spread=Math.max(1,...us.map(u=>Math.hypot(u.x-cx,u.y-cy))),k=Math.min(1,150/spread),{w,h}=world(map());
   for(const u of us)u.order={kind:'move',x:clamp(p.x+(u.x-cx)*k,16,w-16),y:clamp(p.y+(u.y-cy)*k,18,h-18)};
   sim.notes.push({x:p.x,y:p.y,text:'MOVE',color:'#c9efff',until:sim.time+.9});
+ }
+ function lassoSelect(loop,add){
+  const inside=(p)=>{let c=false;for(let i=0,j=loop.length-1;i<loop.length;j=i++){const a=loop[i],b=loop[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c};
+  if(!add)selected=new Set();for(const u of liveBlue())if(inside(u))selected.add(u);
+  tapMsg=selected.size?selected.size+' regiment'+(selected.size>1?'s':'')+' selected. Press one and draw a line: end it on a Red regiment to attack, or on open ground to move.':'Nothing inside that loop. Draw it around your regiments.';
+ }
+ function groupPath(lead,trail){
+  const group=selected.has(lead)&&selected.size>1?[...selected].filter(fighting):[lead];
+  const end=trail.at(-1),foe=pick(end,'red'),{w,h}=world(map());
+  const spread=Math.max(1,...group.map(u=>Math.hypot(u.x-lead.x,u.y-lead.y))),k=Math.min(1,150/spread);
+  for(const u of group){const ox=(u.x-lead.x)*k,oy=(u.y-lead.y)*k;u.order={kind:'path',pts:trail.map(q=>({x:clamp(q.x+ox,14,w-14),y:clamp(q.y+oy,16,h-16)})),then:foe}}
+  selected=new Set(group);
+  return (group.length>1?group.length+' regiments':'Regiment')+(foe?' will march along your line and attack.':' will march along your line and hold there.')+(paused?' Tap Resume when ready.':'');
  }
  function boxSelect(a,b,add){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);if(!add)selected=new Set();for(const u of liveBlue())if(u.x>=x0-8&&u.x<=x1+8&&u.y>=y0-8&&u.y<=y1+8)selected.add(u)}
  function orderAll(kind){if(mode!=='fight')return;if(!selected.size){refresh('Select regiments first, or tap All troops.');return}for(const u of selected){if(!fighting(u))continue;if(kind==='hold')u.order={kind:'hold',x:u.x,y:u.y};else{u.order=null;u.route=[];u.routeAt=0}}refresh(kind==='hold'?'Holding ground: they fight only what comes to them.':'Charge! They will pick their own targets.')}
@@ -1115,7 +1248,7 @@ function boot(){
   for(const p of redPlan)drawUnit({...p,side:'red'});for(const p of placed.values())if(p!==held)drawUnit({...p,side:'blue',highlighted:p.type===highlight});
  }else if(sim){for(const f of sim.fx){ctx.strokeStyle=f.side==='blue'?'#e6f8ffbb':'#ffdb9cdd';ctx.lineWidth=f.ranged?2:4;ctx.beginPath();ctx.moveTo(f.ranged?f.x:(f.x+f.tx)/2,f.ranged?f.y:(f.y+f.ty)/2);ctx.lineTo(f.tx,f.ty);ctx.stroke()}const poly=(from,pts,col)=>{ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();ctx.moveTo(from.x,from.y);for(const q of pts)ctx.lineTo(q.x,q.y);ctx.strokeStyle='#142c3a';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.stroke();ctx.setLineDash([]);const e=pts.at(-1);ctx.beginPath();ctx.arc(e.x,e.y,4.5,0,7);ctx.fillStyle=col;ctx.fill();ctx.restore()};
   for(const u of sim.units)if(u.side==='blue'&&fighting(u)&&u.order?.kind==='path'&&u.order.pts.length&&!(cmd?.drawing&&cmd.unit===u))poly(u,u.order.pts,'#a4e8ef');
-  if(cmd?.drawing&&cmd.trail.length)poly(cmd.unit,cmd.trail,'#fff0ae');
+  if(cmd?.drawing&&cmd.trail.length){poly(cmd.unit,cmd.trail,'#fff0ae');const foe=pick(cmd.trail.at(-1),'red');if(foe){ctx.save();ctx.strokeStyle='#ff9b85';ctx.lineWidth=3;ctx.beginPath();ctx.arc(foe.x,foe.y,24,0,7);ctx.stroke();ctx.restore()}}
   for(const u of selected){const o=u.order;if(!o||!fighting(u))continue;ctx.save();ctx.lineWidth=2;ctx.setLineDash([6,5]);
    if(o.kind==='move'){ctx.strokeStyle='#c9efffcc';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(o.x,o.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(o.x,o.y,4,0,7);ctx.fillStyle='#c9efff';ctx.fill()}
    else if(o.kind==='attack'&&o.t.hp>0){ctx.strokeStyle='#ff9b85cc';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(o.t.x,o.t.y);ctx.stroke()}
@@ -1123,7 +1256,7 @@ function boot(){
   for(const u of sim.units)if(u.hp>0&&!u.gone)drawUnit(u);
   ctx.save();ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.lineWidth=3.5;ctx.strokeStyle='#0b1414';
   for(const n of sim.notes){const life=n.until-sim.time,x=n.u?n.u.x:n.x,y=(n.u?n.u.y:n.y)-30-(1.4-life)*12;ctx.globalAlpha=Math.min(1,life*2);ctx.strokeText(n.text,x,y);ctx.fillStyle=n.color;ctx.fillText(n.text,x,y)}ctx.restore();
-  if(cmd?.box&&cmd.cur){ctx.save();ctx.setLineDash([6,4]);ctx.strokeStyle='#fff1b8';ctx.lineWidth=1.5/view.z;ctx.fillStyle='#fff1b814';const x=Math.min(cmd.p.x,cmd.cur.x),y=Math.min(cmd.p.y,cmd.cur.y),bw=Math.abs(cmd.cur.x-cmd.p.x),bh=Math.abs(cmd.cur.y-cmd.p.y);ctx.fillRect(x,y,bw,bh);ctx.strokeRect(x,y,bw,bh);ctx.restore()}}
+  if(cmd?.box&&cmd.loop?.length>1){ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();cmd.loop.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.fillStyle='#fff1b814';ctx.fill();ctx.strokeStyle='#142c3a';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#fff1b8';ctx.lineWidth=2.5;ctx.setLineDash([6,4]);ctx.stroke();ctx.restore()}}
  ctx.restore();if(mode!=='plan'&&sim){ctx.fillStyle='#0e201fe0';ctx.fillRect(canvas.width/2-170,6,340,33);ctx.font='bold 19px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff3d2';const n=s=>sim.units.filter(u=>u.side===s&&fighting(u)).reduce((a,u)=>a+menOf(u),0);const left=Math.max(0,Math.ceil(sim.limit-sim.time));ctx.fillText(n('blue')+' BLUE MEN · '+(paused?'PAUSED':Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))+' · '+n('red')+' RED',canvas.width/2,29)}}
  let last=0,acc=0;
  function frame(t){const elapsed=Math.min(.06,(t-(last||t))/1e3);last=t;if(mode==='fight'){if(!paused)acc+=elapsed*speed;while(acc>=1/60&&!sim.result){step(sim,1/60);acc-=1/60}if(sim.result)finish();else paint()}requestAnimationFrame(frame)}
