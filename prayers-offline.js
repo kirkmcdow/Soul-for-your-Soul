@@ -2,6 +2,9 @@
 "use strict";
 const catalogs = {
  PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z:{title:"Soul for Your Soul",artist:"Soul for Your Soul",partial:true,tracks:[
+  {"key":"sfys-the-good-soil","name":"The Good Soil","id":"1ikdxacK-7g","aliases":[],"time":"4:15","bytes":5562097,"file":"sfys-the-good-soil.mp3"},
+  {"key":"sfys-ask-seek-knock","name":"Ask, Seek, Knock","id":"1psAsnqBbF0","aliases":[],"time":"5:05","bytes":6074792,"file":"sfys-ask-seek-knock.mp3"},
+  {"key":"sfys-thank-you-god","name":"Thank You God","id":"aI6eHcK92fE","aliases":[],"time":"4:08","bytes":5638169,"file":"sfys-thank-you-god.mp3"},
   {"key":"sfys-first-things-first","name":"First Things First","id":"BG35GmXYIm4","aliases":["xXUsAa2PcNA"],"time":"3:18","bytes":4478750,"file":"sfys-first-things-first.mp3"},
   {"key":"sfys-even-when-i-dont-feel-it","name":"Even When I Don’t Feel It","id":"d47vwKtcqaE","aliases":["oCTir4-N53I"],"time":"4:02","bytes":5384025,"file":"sfys-even-when-i-dont-feel-it.mp3"},
   {"key":"sfys-come-and-drink","name":"Come and Drink","id":"0ei8zRF1OC0","aliases":["jO3AlW08R1k"],"time":"3:18","bytes":4421311,"file":"sfys-come-and-drink.mp3"},
@@ -17,7 +20,7 @@ const catalogs = {
   {"key":"sfys-sit-quietly-with-me","name":"Sit Quietly With Me","id":"493h5aI81xw","aliases":[],"time":"3:31","bytes":4895836,"file":"sfys-sit-quietly-with-me.mp3"},
   {"key":"sfys-take-it-to-the-father","name":"Take It to the Father","id":"KMxv0CElpm0","aliases":[],"time":"4:09","bytes":5646771,"file":"sfys-take-it-to-the-father.mp3"},
   {"key":"sfys-you-are-enough","name":"You Are Enough","id":"5TQEj03y_7M","aliases":[],"time":"5:17","bytes":7144388,"file":"sfys-you-are-enough.mp3"},
-  {"key":"sfys-lift-my-eyes","name":"Lift My Eyes","id":"GjDSNNZMyG0","aliases":[],"time":"4:46","bytes":6514241,"file":"sfys-lift-my-eyes.mp3"},
+  {"key":"sfys-lift-my-eyes","name":"Lift My Eyes","id":"Xq2xXCXYqDw","aliases":["GjDSNNZMyG0"],"time":"4:46","bytes":6514241,"file":"sfys-lift-my-eyes.mp3"},
   {"key":"sfys-rise-on-new-wings","name":"Rise on New Wings","id":"ua81ggEIs5s","aliases":[],"time":"4:41","bytes":6277630,"file":"sfys-rise-on-new-wings.mp3"},
   {"key":"sfys-keep-your-eyes-on-me","name":"Keep Your Eyes on Me","id":"Cbgt6IWSyZ8","aliases":[],"time":"3:51","bytes":5500981,"file":"sfys-keep-your-eyes-on-me.mp3"},
   {"key":"sfys-stay-with-me","name":"Stay With Me","id":"vGGsLikffS8","aliases":[],"time":"3:37","bytes":4916170,"file":"sfys-stay-with-me.mp3"},
