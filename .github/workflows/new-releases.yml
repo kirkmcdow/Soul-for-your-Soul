@@ -1,0 +1,42 @@
+name: Refresh New Releases
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/new-releases.yml']
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: new-releases-index
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh the public playlist feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/release-feed:refs/remotes/origin/release-feed || true
+          if git show-ref --verify --quiet refs/remotes/origin/release-feed; then
+            git show origin/release-feed:recent-releases.json > recent-releases.json
+          fi
+          python3 refresh-new-releases.py
+          cp recent-releases.json "$RUNNER_TEMP/recent-releases.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git restore --worktree recent-releases.json
+          if git show-ref --verify --quiet refs/remotes/origin/release-feed; then
+            git switch -c release-feed origin/release-feed
+          else
+            git switch --orphan release-feed
+          fi
+          cp "$RUNNER_TEMP/recent-releases.json" recent-releases.json
+          git add recent-releases.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh public playlist release index"
+          git push origin HEAD:refs/heads/release-feed
