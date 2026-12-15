@@ -140,7 +140,7 @@ body.battle-focus{overflow:hidden}
 #orders{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}#orders[hidden]{display:none}#orders button{flex:1 1 84px;min-height:50px;font-size:16px}#orders #oPause{background:#efca8c;color:#1b2522;border-color:#efca8c}#orders #oPause.paused{background:#a0d7df;border-color:#a0d7df}.field:not([data-mode="plan"]) #tools{display:none}.field:is(:fullscreen,.focus-mode) #orders{margin:4px 0}.field:is(:fullscreen,.focus-mode) #orders button{min-height:44px;font-size:14px}
 .capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.72}.capstone.locked{border-style:dashed!important}.troop-icon[data-t=infantry]{color:#e9e4d6}.troop-icon[data-t=archer]{color:#9fe58c}.troop-icon[data-t=cavalry]{color:#ffcf5a}.troop-icon[data-t=artillery]{color:#ff9a55}[aria-pressed=true] .troop-icon{color:inherit}.mastery-head{margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#efca8c}\n#muster{background:#13201f;border:1px solid #3b4a42;border-radius:8px;padding:10px;margin:8px 0;display:grid;gap:6px}#muster[hidden]{display:none}.muster-head{margin:0 0 4px;color:var(--muted);font-size:14px}.muster-row{display:grid;grid-template-columns:28px 1fr 48px 34px 48px;align-items:center;gap:6px}.muster-row .troop-icon{width:26px;height:26px;color:var(--blue)}.muster-row button{min-height:44px;font-size:20px;padding:0}.muster-row output{text-align:center;font-weight:700;font-size:18px}.muster-reset{justify-self:stretch;min-height:44px;font-weight:700;border-color:#efca8c!important}#mixBtn.on{background:#2f4a46;border-color:var(--gold)}
 </style></head>
-<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 18</span></header>
+<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 19</span></header>
 <div id="playtest-bar"><span>Choose any battlefield</span><div class="audio-controls" aria-label="Audio"><button id="musicToggle" type="button">Music</button><button id="soundToggle" type="button">Battle sounds</button></div></div><div id="campaign"></div><div id="layout"><section class="field" id="battlefield"><div class="bar"><div><div class="kicker" id="stage"></div><h2 id="place"></h2></div><div class="battle-setup"><div class="red-size"><label for="redSize">Red army <output id="redTotal" for="redSize"></output></label><input id="redSize" aria-label="Red army size" type="range" min="100" max="300" step="25" value="100"></div><div class="red-size"><label for="redIntel">Red intelligence <output id="redIQ" for="redIntel"></output></label><input id="redIntel" aria-label="Red tactical intelligence" type="range" min="0" max="100" step="5" value="0"></div></div><div class="field-header"><div class="state" id="phase">Planning</div><button id="fullscreen" type="button" aria-pressed="false" title="Make the battlefield full screen">⛶ <span>Full screen</span></button><a id="openChrome" hidden target="_blank" rel="noopener">Open in Chrome</a></div></div><p id="brief"></p><p id="challenge" class="challenge"></p>
 <div class="boardbox"><canvas id="board" width="900" height="540" aria-label="Battle map. Tap a Blue troop to pick it up, then tap an open spot in the Blue zone. Drag from a troop to draw its route." tabindex="0"></canvas><div id="overlay" role="region" aria-label="Battle result" hidden></div></div>
 <div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oUndo" type="button">Undo order</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button">Deselect</button></div><div id="muster" hidden></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mixBtn" type="button" aria-expanded="false">Army mix</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
@@ -1037,9 +1037,9 @@ function boot(){
   const plan=mode==='plan';window.WarSound?.set(mode,inFocus());field.dataset.mode=mode;field.dataset.carrying=String(!!held);updateMapControls();$('campaign').replaceChildren(...MAPS.map((m,i)=>{const b=mk((save.wins.includes(i)?'✓ ':'')+(i+1)+'. '+m.name,()=>select(i));if(save.wins.includes(i))b.classList.add('cleared');if(level===i)b.setAttribute('aria-current','step');b.disabled=mode==='fight';return b}));$('stage').textContent='BATTLE '+(level+1)+' / '+MAPS.length;$('place').textContent=map().name;$('brief').textContent=map().brief;$('phase').textContent=plan?'Planning':mode==='fight'?'In battle':sim.result.win?'Victory':'Defeat';
   const left=stock().map((n,i)=>n-[...placed.values()].filter(p=>p.type===keys[i]).length);
   $('tools').replaceChildren(...[...keys,'erase'].map((k,i)=>{const b=mk(i===4?'Erase':'',()=>{held=null;brush=k;highlight=k==='erase'?null:k;refresh()});if(i!==4){const label=document.createElement('span'),count=document.createElement('span');label.textContent=TYPES[k].label;count.className='troop-count';count.textContent=left[i];label.append(' ',count);b.append(troopIcon(k),label)}b.setAttribute('aria-pressed',String(k===brush));b.disabled=!plan;return b}));
-  $('hint').textContent=hint||(plan?(held?'Tap a free blue dot to place '+TYPES[held.type].label+'.':highlight&&placed.size?TYPES[highlight].label+' selected. Take a troop by tapping it, or drag from it to draw a route.':'Tap a troop to move it. Drag from it to draw a route. Pinch to zoom.'):(mode==='fight'?'Tap a regiment to select it (double-tap selects every regiment of that type). Tap ground to move there, tap a Red regiment to attack it. Draw a loop on open ground to select regiments. Press a selected regiment and draw a line: the group follows it, attacking if it ends on a Red regiment, holding if not; two fingers pan and zoom.':'Try a different layout, new orders, or a new upgrade next round.'));
+  $('hint').textContent=hint||(plan?(held?plural(heldNow().length,'regiment')+' picked up. Tap where they go, or draw a line for them to form up on.':brush==='erase'?'Erase: tap or sweep over regiments to send them back to reserve.':TYPES[brush].label+': draw a line in the blue zone and every regiment of this type forms up on it. Tap to place one. Sweep over regiments to pick them up and slide them anywhere; double-tap one to grab its whole type.'):(mode==='fight'?'Tap a regiment to select it (double-tap selects every regiment of that type). Tap ground to move there, tap a Red regiment to attack it. Draw a loop on open ground to select regiments. Press a selected regiment and draw a line: the group follows it, attacking if it ends on a Red regiment, holding if not; two fingers pan and zoom.':'Try a different layout, new orders, or a new upgrade next round.'));
   $('preset').disabled=!plan;$('mixBtn').hidden=!plan;renderMuster();$('undo').disabled=!plan||(!hist.length&&!held);$('clear').disabled=!plan||!placed.size;
-  $('go').hidden=mode==='done';$('go').disabled=!plan||!placed.size||!!held;$('go').textContent=plan?'Start battle':'Fighting…';
+  $('go').hidden=mode==='done';$('go').disabled=!plan||!placed.size;$('go').textContent=plan?'Start battle':'Fighting…';
   const nextGame=$('nextGame');nextGame.hidden=mode!=='done'||level+1===MAPS.length;nextGame.disabled=!canAdvance();nextGame.title='Continue to the next battlefield';
   $('speed').hidden=mode!=='fight';$('orders').hidden=mode!=='fight';$('oPause').textContent=paused?'Resume':'Pause';$('oUndo').disabled=!orderHist.length;$('oPause').classList.toggle('paused',paused);$('speed').textContent='Speed ×'+speed;
   $('renown').textContent=save.renown+' battle points available';$('reset').disabled=mode==='fight';$('resetUpgrades').disabled=mode==='fight'||(!save.owned.length&&!Object.values(save.ranks).some(n=>n>0));
@@ -1074,17 +1074,53 @@ function boot(){
  }
  function select(i){level=i;redIntel=clamp(Number(save.redIntelByLevel[i]??defaultRedIntel(i))||0,0,100);const size=world(map());canvas.width=bg.width=size.w;canvas.height=bg.height=size.h;scout();view={z:1,x:0,y:0};save.level=i;persist();placed=new Map;hist=[];held=null;highlight=null;drag=null;mode='plan';sim=null;cursor=null;keyboard=false;$('overlay').hidden=true;terrain();refresh()}
  function snapshot(){hist.push(new Map(placed));if(hist.length>60)hist.shift()}
- function act(c){if(!c)return false;let old=placed.get(c.id);if(brush==='erase'){if(!old)return false;placed.delete(c.id);return true}if(old||[...placed.values()].filter(p=>p.type===brush).length>=stock()[keys.indexOf(brush)])return false;placed.set(c.id,{...c,type:brush});return true}
- function tapCell(c){
-  if(held){
-   if(!c||c.id!==held.id&&placed.has(c.id)){refresh('Pick an open blue spot, or tap the old spot to cancel.');return;}
-   if(c.id!==held.id){snapshot();placed.delete(held.id);placed.set(c.id,{...held,...c});}
-   held=null;refresh();return;
-  }
-  const unit=c&&placed.get(c.id);
-  if(unit&&brush!=='erase'){held=unit;refresh();return;}
-  const before=new Map(placed);if(act(c)){hist.push(before);refresh();}
- }
+ // Free deployment: no grid. Sweep over regiments to pick them up, slide to set them down, draw a line to form a type up on it.
+ let uid=1,lastPlanTap={id:null,t:0},animUntil=0;const newId=()=>'f'+(uid++);
+ function zone(){const g=grid(map()),{w,h}=world(map());return {x1:34,x2:w-34,y1:g.y-8,y2:h-22}}
+ const inZone=(q,m=30)=>{const z=zone();return q.x>=z.x1-m&&q.x<=z.x2+m&&q.y>=z.y1-m&&q.y<=z.y2+m};
+ const clampZ=q=>{const z=zone();return {x:clamp(q.x,z.x1,z.x2),y:clamp(q.y,z.y1,z.y2)}};
+ function unitAt(q,r=24){let best=null,bd=r;for(const u of placed.values()){const d=dist(u,q);if(d<bd){bd=d;best=u}}return best}
+ const reserve=k=>stock()[keys.indexOf(k)]-[...placed.values()].filter(p=>p.type===k).length;
+ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+ function settle(moved){const all=[...placed.values()],mv=new Set(moved);
+  for(let it=0;it<50;it++){let ok=true;
+   for(const a of moved){for(const b of all){if(a===b)continue;const d=dist(a,b);if(d<34){ok=false;let dx=a.x-b.x,dy=a.y-b.y;if(!dx&&!dy){dx=Math.random()-.5;dy=Math.random()-.5}const l=Math.hypot(dx,dy),push=(34-d)/(mv.has(b)?2:1)+.5;a.x+=dx/l*push;a.y+=dy/l*push;if(mv.has(b)){b.x-=dx/l*push;b.y-=dy/l*push}}}
+    const c=clampZ(a);a.x=c.x;a.y=c.y}
+   if(ok)break}}
+ function commit(list){ // list of [old unit or {type}, target point]
+  const now=performance.now(),moved=[];
+  for(const [u,q] of list){const c=clampZ(q),id=u.id??newId(),n={...u,id,x:c.x,y:c.y,_ax:u.x,_ay:u.y,_at:now};delete n.route;delete n.c;delete n.r;placed.set(id,n);moved.push(n)}
+  settle(moved);animUntil=now+320;return moved}
+ function slots(trail,n){
+  const SP=38,RK=40,pts=trail.length>1?trail:[trail[0],trail[0]],seg=[];let L=0;
+  for(let i=1;i<pts.length;i++){const d=dist(pts[i-1],pts[i]);seg.push(d);L+=d}
+  const at=s=>{for(let i=0;i<seg.length;i++){if(s<=seg[i]||i===seg.length-1){const f=seg[i]?Math.min(1,s/seg[i]):0;return {x:pts[i].x+(pts[i+1].x-pts[i].x)*f,y:pts[i].y+(pts[i+1].y-pts[i].y)*f}}s-=seg[i]}return pts[0]};
+  const per=Math.max(1,Math.min(n,Math.floor(L/SP)+1)),out=[];
+  for(let r=0;r*per<n;r++){const k=Math.min(per,n-r*per);for(let i=0;i<k;i++){const s=k===1?L/2:k===per?i*L/(k-1):L/2+(i-(k-1)/2)*SP;const q=at(clamp(s,0,L));out.push({x:q.x,y:q.y+r*RK})}}
+  return out}
+ function lineUp(units,trail){
+  const ord=[...units].sort((a,b)=>(a.x??1e9)-(b.x??1e9));if(trail.at(-1).x<trail[0].x)ord.reverse();
+  const sl=slots(trail,ord.length);snapshot();return commit(ord.map((u,i)=>[u,sl[i]]))}
+ function shiftGroup(units,q){
+  const cx=units.reduce((a,u)=>a+u.x,0)/units.length,cy=units.reduce((a,u)=>a+u.y,0)/units.length;
+  snapshot();return commit(units.map(u=>[u,{x:q.x+u.x-cx,y:q.y+u.y-cy}]))}
+ const heldNow=()=>held?held.map(u=>placed.get(u.id)).filter(Boolean):[];
+ function typeGroup(k){const out=[...placed.values()].filter(p=>p.type===k);for(let i=reserve(k);i>0;i--)out.push({type:k});return out}
+ function planTapUnit(u){
+  const now=performance.now(),dbl=lastPlanTap.id===u.id&&now-lastPlanTap.t<420;lastPlanTap={id:u.id,t:now};
+  if(brush==='erase'){snapshot();placed.delete(u.id);held=null;refresh();return}
+  if(dbl){held=[...placed.values()].filter(p=>p.type===u.type);brush=highlight=u.type;refresh('All '+TYPES[u.type].label.toLowerCase()+' picked up. Tap where they go, or draw a line for them to form up on.');return}
+  const h=heldNow();if(h.some(v=>v.id===u.id)){held=h.filter(v=>v.id!==u.id);if(!held.length)held=null}else held=[...h,u];
+  refresh(held?plural(held.length,'regiment')+' picked up. Tap where they go, or draw a line. Tap a regiment again to put it back.':undefined)}
+ function planTapGround(q){
+  const h=heldNow();if(h.length){shiftGroup(h,q);held=null;refresh(plural(h.length,'regiment')+' moved.');return}
+  if(brush==='erase')return;
+  if(reserve(brush)>0){snapshot();commit([[{type:brush},q]]);refresh();return}
+  refresh('All your '+TYPES[brush].label.toLowerCase()+' are on the field. Draw a line to move them all there, or sweep your finger over some to pick them up.')}
+ function planLine(trail){
+  const h=heldNow(),units=h.length?h:brush==='erase'?[]:typeGroup(brush);if(!units.length)return;
+  lineUp(units,trail);held=null;refresh(plural(units.length,'regiment')+' formed up on your line.')}
+ function tapCell(c){if(!c)return;const u=unitAt(c);u?planTapUnit(u):planTapGround(c)}
  function routePoint(p){
   const {w,h}=world(map());return {x:clamp(p.x,14,w-14),y:clamp(p.y,16,h-16)};
  }
@@ -1114,12 +1150,10 @@ function boot(){
   }
   const p=worldAt(view,q),c=cell(p.x,p.y,map());
   if(mode==='fight'&&e.button===0&&!e.shiftKey){cmd={id:e.pointerId,q,p,box:false,cur:null,unit:sim&&!sim.result?pick(p,'blue'):null,trail:[]};return;}
-  if(mode!=='plan'||!c||e.button===1||e.shiftKey){navDrag={last:q};cursor=null;field.dataset.dragging='true';return;}
-  if(c){
-   const unit=placed.get(c.id);
-   const kind=held?'drop':unit&&brush!=='erase'?'unit':'brush';
-   drag={id:e.pointerId,kind,c,unit,start:{x:e.clientX,y:e.clientY},trail:[],last:p,before:new Map(placed),changed:kind==='brush'&&act(c)};paint();
-  }
+  const on=mode==='plan'?unitAt(p):null;
+  if(mode!=='plan'||e.button===1||e.shiftKey||(!on&&!held&&!inZone(p))){navDrag={last:q};cursor=null;field.dataset.dragging='true';return;}
+  const kind=brush==='erase'?'erase':on?'sweep':'line';
+  drag={id:e.pointerId,kind,on,start:{x:e.clientX,y:e.clientY},trail:[p],picked:on?[on.id]:[],locked:false,moved:false,last:p,before:new Map(placed),changed:false};paint();
  };
  canvas.onpointermove=e=>{
   const q=point(e);
@@ -1135,12 +1169,15 @@ function boot(){
   if(mode!=='plan')return;
   const p=worldAt(view,q);cursor=cell(p.x,p.y,map());
   if(drag&&e.pointerId===drag.id){
-   if(drag.kind==='unit'&&(drag.trail.length||Math.hypot(e.clientX-drag.start.x,e.clientY-drag.start.y)>=7)){
-    const q=routePoint(p),prev=drag.trail.at(-1)??drag.unit;
-    if(dist(q,prev)>=4&&drag.trail.length<1000)drag.trail.push(q);
-   }else if(drag.kind==='brush'){
-    const {x,y}=drag.last,n=Math.ceil(dist(p,drag.last)/15);
-    for(let i=1;i<=n;i++)if(act(cell(x+(p.x-x)*i/n,y+(p.y-y)*i/n,map())))drag.changed=true;
+   if(!drag.moved&&Math.hypot(e.clientX-drag.start.x,e.clientY-drag.start.y)>=8)drag.moved=true;
+   if(drag.moved){
+    if(dist(p,drag.trail.at(-1))>=5&&drag.trail.length<800)drag.trail.push(routePoint(p));
+    const {x,y}=drag.last,n=Math.max(1,Math.ceil(dist(p,drag.last)/10));
+    for(let i=1;i<=n;i++){const s2={x:x+(p.x-x)*i/n,y:y+(p.y-y)*i/n};
+     if(drag.kind==='sweep'&&!drag.locked){const u=unitAt(s2,26);drag.gap=(drag.gap||0)+dist(s2,drag.prevS||s2);drag.prevS=s2;if(u){drag.gap=0;if(!drag.picked.includes(u.id))drag.picked.push(u.id)}
+      // Picking ends once the finger has left the regiments behind: open ground, or a long stretch without touching one.
+      const nearAny=Math.min(...[...placed.values()].map(v=>dist(v,s2)));if(nearAny>110||drag.gap>160)drag.locked=true}
+     else if(drag.kind==='erase'){const u=unitAt(s2,22);if(u){placed.delete(u.id);drag.changed=true}}}
    }
    drag.last=p;
   }
@@ -1155,19 +1192,19 @@ function boot(){
   if(drag?.id===e.pointerId){
    const gesture=drag;drag=null;
    if(e.type!=='pointerup'){placed=gesture.before;refresh();return;}
-   if(gesture.kind==='unit'){
-    const end=routePoint(worldAt(view,point(e)));
-    const traveled=gesture.trail.length||Math.hypot(e.clientX-gesture.start.x,e.clientY-gesture.start.y)>=7;
-    if(traveled&&(!gesture.trail.length||dist(end,gesture.trail.at(-1))>=3))gesture.trail.push(end);
-    if(traveled){snapshot();placed.set(gesture.c.id,{...gesture.unit,route:gesture.trail});refresh('Route set. Start the battle to watch your troop follow it.');}
-    else tapCell(gesture.c);
-   }else if(gesture.kind==='drop'){
-    if(Math.hypot(e.clientX-gesture.start.x,e.clientY-gesture.start.y)<7)tapCell(gesture.c);
-   }else if(gesture.changed){hist.push(gesture.before);refresh();}
+   const end=routePoint(worldAt(view,point(e)));
+   if(gesture.kind==='erase'){if(!gesture.moved&&gesture.on){placed.delete(gesture.on.id);gesture.changed=true}if(gesture.changed){hist.push(gesture.before);held=null;refresh()}else paint()}
+   else if(gesture.kind==='sweep'){
+    if(!gesture.moved){planTapUnit(gesture.on);return}
+    const units=gesture.picked.map(id=>placed.get(id)).filter(Boolean);
+    if(gesture.locked){shiftGroup(units,end);held=null;refresh(plural(units.length,'regiment')+' moved. Sweep again or draw a line to adjust.')}
+    else{held=units;refresh(plural(units.length,'regiment')+' picked up. Tap where they go, or draw a line for them to form up on.')}
+   }else if(!gesture.moved)planTapGround(end);
+   else{if(dist(end,gesture.trail.at(-1))>=3)gesture.trail.push(end);planLine(gesture.trail)}
   }
  };
  canvas.onkeydown=e=>{if(mode==='plan'&&e.key==='Escape'&&held){held=null;refresh();return;}if(mode!=='plan'||!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;e.preventDefault();keyboard=true;const g=grid(map());cursor=cursor||cell(g.x,g.y,map());const jump={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(jump){cursor=cell(g.x+Math.max(0,Math.min(g.cols-1,cursor.c+jump[0]))*CW,g.y+Math.max(0,Math.min(g.rows-1,cursor.r+jump[1]))*CH,map());paint()}else tapCell(cursor)};
- $('undo').onclick=()=>{if(held){held=null;refresh()}else if(hist.length){placed=hist.pop();refresh()}};$('clear').onclick=()=>{held=null;snapshot();placed.clear();refresh()};$('preset').onclick=()=>{held=null;snapshot();placed=new Map(preset(map(),stock()).map(p=>[p.id,p]));refresh('Tap a troop to move it, or drag from it to draw a route.')};
+ $('undo').onclick=()=>{if(held){held=null;refresh()}else if(hist.length){placed=hist.pop();refresh()}};$('clear').onclick=()=>{held=null;snapshot();placed.clear();refresh()};$('preset').onclick=()=>{held=null;snapshot();placed=new Map(preset(map(),stock()).map(p=>[p.id,p]));refresh('Standard formation placed. Draw a line to re-form a type, or sweep over regiments to slide them.')};
  $('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('speed').textContent='Speed ×'+speed};
  $('resetUpgrades').onclick=()=>{
   if(mode==='fight'||$('resetUpgrades').disabled)return;
@@ -1176,7 +1213,7 @@ function boot(){
   $('upgradeResetStatus').textContent='Upgrades are at zero. '+(save.renown-before)+' points refunded.';
  };
  $('reset').onclick=()=>{if(confirm('Reset this playtest and its saved upgrades?')){save=blank();persist();select(0)}};
- $('go').onclick=()=>{if(mode!=='plan'||!placed.size||held||drag)return;sim=battle([...placed.values()],map(),save.owned,redPlan,redIntel,save.ranks);orderHist=[];mode='fight';speed=1;acc=0;paused=true;selected=new Set();refresh('Battle paused. Select regiments and give your opening orders, then tap Resume.')};
+ $('go').onclick=()=>{if(mode!=='plan'||!placed.size||drag)return;held=null;sim=battle([...placed.values()],map(),save.owned,redPlan,redIntel,save.ranks);orderHist=[];mode='fight';speed=1;acc=0;paused=true;selected=new Set();refresh('Battle paused. Select regiments and give your opening orders, then tap Resume.')};
  const liveBlue=()=>sim?sim.units.filter(u=>u.side==='blue'&&fighting(u)):[];
  const tapRadius=()=>30*canvas.width/canvas.getBoundingClientRect().width/view.z;
  function pick(p,side){let best=null,bd=tapRadius();for(const u of sim.units)if(u.side===side&&u.hp>0&&!u.gone&&(side==='red'||!u.rout)){const d=dist(u,p);if(d<bd){bd=d;best=u}}return best}
@@ -1301,14 +1338,19 @@ function boot(){
  function paint(){ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.z,view.z);ctx.drawImage(bg,0,0);if(mode==='plan'){
   const g=grid(map()),w=canvas.width,h=canvas.height;ctx.fillStyle='#143f6c6b';ctx.fillRect(18,g.y-27,w-36,h-g.y+20);ctx.strokeStyle='#b9e5ee';ctx.setLineDash([8,7]);ctx.strokeRect(18,g.y-23,w-36,h-g.y+13);ctx.setLineDash([]);
   ctx.textAlign='left';ctx.fillStyle='#ebf7ff';ctx.font='bold 19px system-ui';ctx.fillText('BLUE DEPLOYMENT ZONE',29,g.y-32);
-  for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){ctx.fillStyle='#d9f5f766';ctx.beginPath();ctx.arc(g.x+c*CW,g.y+r*CH,3,0,7);ctx.fill()}
-  if(cursor){ctx.strokeStyle='#f9f4d0';ctx.lineWidth=2;ctx.strokeRect(cursor.x-22,cursor.y-18,44,36)}
-  for(const p of placed.values()){
-   if(p===held){ctx.save();ctx.strokeStyle='#ffedb8';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(p.x,p.y,19,0,Math.PI*2);ctx.stroke();ctx.restore();continue;}
-   const ink=drag?.kind==='unit'&&drag.unit===p&&drag.trail.length;
-   drawRoute(p,ink?drag.trail:p.route,!!ink);
-  }
-  for(const p of redPlan)drawUnit({...p,side:'red'});for(const p of placed.values())if(p!==held)drawUnit({...p,side:'blue',highlighted:p.type===highlight});
+  if(cursor&&keyboard){ctx.strokeStyle='#f9f4d0';ctx.lineWidth=2;ctx.strokeRect(cursor.x-22,cursor.y-18,44,36)}
+  for(const p of redPlan)drawUnit({...p,side:'red'});
+  const now=performance.now(),heldIds=new Set(heldNow().map(u=>u.id)),pick=drag?.kind==='sweep'&&drag.moved?new Set(drag.picked):new Set();
+  for(const p of placed.values()){let x=p.x,y=p.y,a=1;
+   if(p._at&&now-p._at<300){const f=(now-p._at)/300,e2=1-(1-f)**3;if(p._ax!=null){x=p._ax+(p.x-p._ax)*e2;y=p._ay+(p.y-p._ay)*e2}else a=e2}
+   const lifted=heldIds.has(p.id)||pick.has(p.id);
+   if(lifted){ctx.save();ctx.strokeStyle='#ffedb8';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.stroke();ctx.restore();a=drag?.locked&&pick.has(p.id)?.35:.8}
+   ctx.save();ctx.globalAlpha=a;drawUnit({...p,x,y,side:'blue',highlighted:!lifted&&p.type===highlight});ctx.restore()}
+  if(drag?.moved&&drag.kind==='sweep'&&drag.locked){const us=drag.picked.map(id=>placed.get(id)).filter(Boolean),cx=us.reduce((s2,u)=>s2+u.x,0)/us.length,cy=us.reduce((s2,u)=>s2+u.y,0)/us.length;
+   ctx.save();ctx.globalAlpha=.75;for(const u of us){const c=clampZ({x:drag.last.x+u.x-cx,y:drag.last.y+u.y-cy});drawUnit({...u,...c,side:'blue'})}ctx.restore()}
+  if(drag?.moved&&drag.kind==='line'){const units=heldNow().length?heldNow():brush==='erase'?[]:typeGroup(brush);
+   ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();drag.trail.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.strokeStyle='#142c3a';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffedb8';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.stroke();ctx.setLineDash([]);
+   if(units.length){const sl=slots(drag.trail,units.length);ctx.globalAlpha=.45;for(let i=0;i<units.length;i++){const c=clampZ(sl[i]);drawUnit({...units[i],...c,id:undefined,side:'blue'})}}ctx.restore()}
  }else if(sim){for(const f of sim.fx){ctx.strokeStyle=f.side==='blue'?'#e6f8ffbb':'#ffdb9cdd';ctx.lineWidth=f.ranged?2:4;ctx.beginPath();ctx.moveTo(f.ranged?f.x:(f.x+f.tx)/2,f.ranged?f.y:(f.y+f.ty)/2);ctx.lineTo(f.tx,f.ty);ctx.stroke()}const poly=(from,pts,col)=>{ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();ctx.moveTo(from.x,from.y);for(const q of pts)ctx.lineTo(q.x,q.y);ctx.strokeStyle='#142c3a';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.stroke();ctx.setLineDash([]);const e=pts.at(-1);ctx.beginPath();ctx.arc(e.x,e.y,4.5,0,7);ctx.fillStyle=col;ctx.fill();ctx.restore()};
   for(const u of sim.units)if(u.side==='blue'&&fighting(u)&&u.order?.kind==='path'&&u.order.pts.length&&!(cmd?.drawing&&cmd.unit===u))poly(u,u.order.pts,'#a4e8ef');
   if(cmd?.drawing&&cmd.trail.length){poly(cmd.unit,cmd.trail,'#fff0ae');const foe=pick(cmd.trail.at(-1),'red');if(foe){ctx.save();ctx.strokeStyle='#ff9b85';ctx.lineWidth=3;ctx.beginPath();ctx.arc(foe.x,foe.y,24,0,7);ctx.stroke();ctx.restore()}}
@@ -1323,7 +1365,7 @@ function boot(){
   if(cmd?.box&&cmd.loop?.length>1){ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();cmd.loop.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.fillStyle='#fff1b814';ctx.fill();ctx.strokeStyle='#142c3a';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#fff1b8';ctx.lineWidth=2.5;ctx.setLineDash([6,4]);ctx.stroke();ctx.restore()}}
  ctx.restore();if(mode!=='plan'&&sim){ctx.fillStyle='#0e201fe0';ctx.fillRect(canvas.width/2-170,6,340,33);ctx.font='bold 19px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff3d2';const n=s=>sim.units.filter(u=>u.side===s&&fighting(u)).reduce((a,u)=>a+menOf(u),0);const left=Math.max(0,Math.ceil(sim.limit-sim.time));ctx.fillText(n('blue')+' BLUE MEN · '+(paused?'PAUSED':Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))+' · '+n('red')+' RED',canvas.width/2,29)}}
  let last=0,acc=0;
- function frame(t){const elapsed=Math.min(.06,(t-(last||t))/1e3);last=t;if(mode==='fight'){if(!paused)acc+=elapsed*speed;while(acc>=1/60&&!sim.result){step(sim,1/60);acc-=1/60}if(sim.result)finish();else paint()}requestAnimationFrame(frame)}
+ function frame(t){const elapsed=Math.min(.06,(t-(last||t))/1e3);last=t;if(mode==='fight'){if(!paused)acc+=elapsed*speed;while(acc>=1/60&&!sim.result){step(sim,1/60);acc-=1/60}if(sim.result)finish();else paint()}else if(mode==='plan'&&(drag||performance.now()<animUntil))paint();requestAnimationFrame(frame)}
  select(level);requestAnimationFrame(frame)
 }
 
