@@ -138,11 +138,12 @@ body.battle-focus{overflow:hidden}
 .branch .mastery-lane:disabled{opacity:.64}
 
 #orders{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}#orders[hidden]{display:none}#orders button{flex:1 1 84px;min-height:50px;font-size:16px}#orders #oPause{background:#efca8c;color:#1b2522;border-color:#efca8c}#orders #oPause.paused{background:#a0d7df;border-color:#a0d7df}.field:not([data-mode="plan"]) #tools{display:none}.field:is(:fullscreen,.focus-mode) #orders{margin:4px 0}.field:is(:fullscreen,.focus-mode) #orders button{min-height:44px;font-size:14px}
-.capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.6}\n</style></head>
+.capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.6}\n#muster{background:#13201f;border:1px solid #3b4a42;border-radius:8px;padding:10px;margin:8px 0;display:grid;gap:6px}#muster[hidden]{display:none}.muster-head{margin:0 0 4px;color:var(--muted);font-size:14px}.muster-row{display:grid;grid-template-columns:28px 1fr 48px 34px 48px;align-items:center;gap:6px}.muster-row .troop-icon{width:26px;height:26px;color:var(--blue)}.muster-row button{min-height:44px;font-size:20px;padding:0}.muster-row output{text-align:center;font-weight:700;font-size:18px}.muster-reset{justify-self:start}#mixBtn.on{background:#2f4a46;border-color:var(--gold)}
+</style></head>
 <body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 16</span></header>
 <div id="playtest-bar"><span>Choose any battlefield</span><div class="audio-controls" aria-label="Audio"><button id="musicToggle" type="button">Music</button><button id="soundToggle" type="button">Battle sounds</button></div></div><div id="campaign"></div><div id="layout"><section class="field" id="battlefield"><div class="bar"><div><div class="kicker" id="stage"></div><h2 id="place"></h2></div><div class="battle-setup"><div class="red-size"><label for="redSize">Red army <output id="redTotal" for="redSize"></output></label><input id="redSize" aria-label="Red army size" type="range" min="100" max="300" step="25" value="100"></div><div class="red-size"><label for="redIntel">Red intelligence <output id="redIQ" for="redIntel"></output></label><input id="redIntel" aria-label="Red tactical intelligence" type="range" min="0" max="100" step="5" value="0"></div></div><div class="field-header"><div class="state" id="phase">Planning</div><button id="fullscreen" type="button" aria-pressed="false" title="Make the battlefield full screen">⛶ <span>Full screen</span></button></div></div><p id="brief"></p><p id="challenge" class="challenge"></p>
 <div class="boardbox"><canvas id="board" width="900" height="540" aria-label="Battle map. Tap a Blue troop to pick it up, then tap an open spot in the Blue zone. Drag from a troop to draw its route." tabindex="0"></canvas><div id="overlay" role="region" aria-label="Battle result" hidden></div></div>
-<div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button">Deselect</button></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
+<div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button">Deselect</button></div><div id="muster" hidden></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mixBtn" type="button" aria-expanded="false">Army mix</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
 <aside><div class="kicker">THE UPGRADE TREE</div><h2>Drill yard</h2><p>Spend battle points on Attack, Movement, Defense, or Intelligence. Each perk opens two specialties you can keep ranking up.</p><div id="renown"></div><p class="point-rules">Wins earn points for surviving troops, speed, and challenge, even on a replay. A first clear earns a bonus. Unspent points carry into the next battle.</p><div id="tree"></div><div class="reset-tools"><button id="resetUpgrades" type="button">Reset upgrades</button><p id="upgradeResetStatus" role="status">Clear all abilities and ranks. Keep your maps and refund the points.</p><button id="reset" type="button">Reset entire playtest</button></div></aside></div><footer>A separate experiment. The original Field Command and Dominion are unchanged.</footer></main><script>
 'use strict';
 
@@ -656,7 +657,7 @@ function branchSpent(letter,owned=[],ranks={}){
   for(const id of [k+'1',k+'2']){const r=Math.max(0,Math.floor(Number(ranks[id])||0));for(let i=0;i<r;i++)n+=46+12*i+Math.floor(i*(i-1)/2)}}
  return n}
 const styleBonus=(letter,owned,ranks)=>Math.min(20,Math.floor(branchSpent(letter,owned,ranks)/25));
-const redVeteran=lv=>(globalThis.WC_BASE??1.3)+(globalThis.WC_VET??.07)*Math.max(0,lv);
+const redVeteran=lv=>(globalThis.WC_BASE??1.5)+(globalThis.WC_VET??.07)*Math.max(0,lv);
 const keys=Object.keys(TYPES), W=900,H=540, ROWS=5,COLS=16,X0=45,Y0=323,CW=54,CH=42;
 const redLadder=[0,10,20,35,50,65,55,60,65,70,75,80];
 const defaultRedIntel=i=>redLadder[i]??65;
@@ -767,8 +768,8 @@ function viewAdjust(view,zoom,from,to=from,map){
 }
 const worldAt=(view,p)=>({x:(p.x-view.x)/view.z,y:(p.y-view.y)/view.z});
 function cell(x,y,m){const g=grid(m),c=Math.floor((x-g.x)/CW+.5),r=Math.floor((y-g.y)/CH+.5);return c>=0&&c<g.cols&&r>=0&&r<g.rows?{c,r,id:r*g.cols+c,x:g.x+c*CW,y:g.y+r*CH}:null;}
-function preset(m){const g=grid(m),result=[],mid=Math.floor(g.cols/2);
- m.stock.forEach((n,i)=>{let sequence=i===2?[2,g.cols-3,0,g.cols-1,4,g.cols-5,6,g.cols-7,8]:Array.from({length:g.cols},(_,j)=>j%2?mid+((j-1)>>1):mid-1-(j>>1));
+function preset(m,stock=m.stock){const g=grid(m),result=[],mid=Math.floor(g.cols/2);
+ stock.forEach((n,i)=>{let sequence=i===2?[2,g.cols-3,0,g.cols-1,4,g.cols-5,6,g.cols-7,8]:Array.from({length:g.cols},(_,j)=>j%2?mid+((j-1)>>1):mid-1-(j>>1));
  for(let j=0;j<n;j++){const c=sequence[j],r=i===2?1:i===0?0:i===1?2:g.rows-1;const p=cell(g.x+c*CW,g.y+r*CH,m);if(p)result.push({...p,type:keys[i]});}});return result;
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -988,15 +989,39 @@ function boot(){
  if(!save.scouts||typeof save.scouts!=='object')save.scouts={};
  if(!save.redIntelByLevel||typeof save.redIntelByLevel!=='object')save.redIntelByLevel={};
  const pointers=new Map();
+ const MUSTER_COST={infantry:2,archer:2,cavalry:3,artillery:4};
+ const stock=()=>{const st=save.muster?.[level];return Array.isArray(st)&&st.length===4?st:map().stock};
+ const musterUsed=st=>st.reduce((a,n,i)=>a+n*MUSTER_COST[keys[i]],0);
+ const musterBudget=()=>musterUsed(map().stock);
+ let mixOpen=false;
+ function muster(i,d){
+  const st=[...stock()],onField=[...placed.values()].filter(p=>p.type===keys[i]).length;
+  if(d<0&&st[i]<=onField){refresh(st[i]?'Take a placed '+TYPES[keys[i]].label.toLowerCase()+' off the field first (Erase or Clear).':'');return}
+  st[i]+=d;if(st[i]<0)return;
+  if(musterUsed(st)>musterBudget()){refresh('Not enough muster points. Drop a regiment of another type first.');return}
+  save.muster=save.muster||{};save.muster[level]=st;persist();refresh();
+ }
+ function renderMuster(){
+  const box=$('muster');box.hidden=!mixOpen||mode!=='plan';$('mixBtn').setAttribute('aria-expanded',String(mixOpen));$('mixBtn').classList.toggle('on',mixOpen);
+  if(box.hidden)return;const st=stock(),left=musterBudget()-musterUsed(st);
+  const head=document.createElement('p');head.className='muster-head';head.textContent='Muster points: '+left+' of '+musterBudget()+' left. Infantry and archers cost 2, cavalry 3, guns 4.';
+  const rows=keys.map((k,i)=>{const row=document.createElement('div');row.className='muster-row';const name=document.createElement('span');name.textContent=TYPES[k].label;
+   const minus=mk('−',()=>muster(i,-1)),n=document.createElement('output'),plus=mk('+',()=>muster(i,1));n.textContent=st[i];
+   minus.setAttribute('aria-label','One fewer '+TYPES[k].label);plus.setAttribute('aria-label','One more '+TYPES[k].label);plus.disabled=left<MUSTER_COST[k];minus.disabled=st[i]===0;
+   row.append(troopIcon(k),name,minus,n,plus);return row});
+  const reset=mk('Default mix',()=>{if(save.muster)delete save.muster[level];const st0=map().stock;for(const [id,p] of [...placed])if([...placed.values()].filter(q=>q.type===p.type).length>st0[keys.indexOf(p.type)])placed.delete(id);persist();refresh()});reset.className='muster-reset';
+  box.replaceChildren(head,...rows,reset);
+ }
+ $('mixBtn').onclick=()=>{mixOpen=!mixOpen;refresh(mixOpen?'Trade regiment types within your muster points. Your mix is saved for this battlefield.':undefined)};
  let tapMsg,selected=new Set(),paused=false,cmd=null,lastTapT=0,lastTapType='';
  const canAdvance=()=>level+1<MAPS.length;
  const map=()=>MAPS[level]; const mk=(txt,act)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=act;return b};
  function refresh(hint){
   const plan=mode==='plan';window.WarSound?.set(mode,inFocus());field.dataset.mode=mode;field.dataset.carrying=String(!!held);updateMapControls();$('campaign').replaceChildren(...MAPS.map((m,i)=>{const b=mk((save.wins.includes(i)?'✓ ':'')+(i+1)+'. '+m.name,()=>select(i));if(save.wins.includes(i))b.classList.add('cleared');if(level===i)b.setAttribute('aria-current','step');b.disabled=mode==='fight';return b}));$('stage').textContent='BATTLE '+(level+1)+' / '+MAPS.length;$('place').textContent=map().name;$('brief').textContent=map().brief;$('phase').textContent=plan?'Planning':mode==='fight'?'In battle':sim.result.win?'Victory':'Defeat';
-  const left=map().stock.map((n,i)=>n-[...placed.values()].filter(p=>p.type===keys[i]).length);
+  const left=stock().map((n,i)=>n-[...placed.values()].filter(p=>p.type===keys[i]).length);
   $('tools').replaceChildren(...[...keys,'erase'].map((k,i)=>{const b=mk(i===4?'Erase':'',()=>{held=null;brush=k;highlight=k==='erase'?null:k;refresh()});if(i!==4){const label=document.createElement('span'),count=document.createElement('span');label.textContent=TYPES[k].label;count.className='troop-count';count.textContent=left[i];label.append(' ',count);b.append(troopIcon(k),label)}b.setAttribute('aria-pressed',String(k===brush));b.disabled=!plan;return b}));
   $('hint').textContent=hint||(plan?(held?'Tap a free blue dot to place '+TYPES[held.type].label+'.':highlight&&placed.size?TYPES[highlight].label+' selected. Take a troop by tapping it, or drag from it to draw a route.':'Tap a troop to move it. Drag from it to draw a route. Pinch to zoom.'):(mode==='fight'?'Tap a regiment to select it (double-tap selects every regiment of that type). Tap ground to move there, tap a Red regiment to attack it. Draw a loop on open ground to select regiments. Press a selected regiment and draw a line: the group follows it, attacking if it ends on a Red regiment, holding if not; two fingers pan and zoom.':'Try a different layout, new orders, or a new upgrade next round.'));
-  $('preset').disabled=!plan;$('undo').disabled=!plan||(!hist.length&&!held);$('clear').disabled=!plan||!placed.size;
+  $('preset').disabled=!plan;$('mixBtn').hidden=!plan;renderMuster();$('undo').disabled=!plan||(!hist.length&&!held);$('clear').disabled=!plan||!placed.size;
   $('go').hidden=mode==='done';$('go').disabled=!plan||!placed.size||!!held;$('go').textContent=plan?'Start battle':'Fighting…';
   const nextGame=$('nextGame');nextGame.hidden=mode!=='done'||level+1===MAPS.length;nextGame.disabled=!canAdvance();nextGame.title='Continue to the next battlefield';
   $('speed').hidden=mode!=='fight';$('orders').hidden=mode!=='fight';$('oPause').textContent=paused?'Resume':'Pause';$('oPause').classList.toggle('paused',paused);$('speed').textContent='Speed ×'+speed;
@@ -1031,7 +1056,7 @@ function boot(){
  }
  function select(i){level=i;redIntel=clamp(Number(save.redIntelByLevel[i]??defaultRedIntel(i))||0,0,100);const size=world(map());canvas.width=bg.width=size.w;canvas.height=bg.height=size.h;scout();view={z:1,x:0,y:0};save.level=i;persist();placed=new Map;hist=[];held=null;highlight=null;drag=null;mode='plan';sim=null;cursor=null;keyboard=false;$('overlay').hidden=true;terrain();refresh()}
  function snapshot(){hist.push(new Map(placed));if(hist.length>60)hist.shift()}
- function act(c){if(!c)return false;let old=placed.get(c.id);if(brush==='erase'){if(!old)return false;placed.delete(c.id);return true}if(old||[...placed.values()].filter(p=>p.type===brush).length>=map().stock[keys.indexOf(brush)])return false;placed.set(c.id,{...c,type:brush});return true}
+ function act(c){if(!c)return false;let old=placed.get(c.id);if(brush==='erase'){if(!old)return false;placed.delete(c.id);return true}if(old||[...placed.values()].filter(p=>p.type===brush).length>=stock()[keys.indexOf(brush)])return false;placed.set(c.id,{...c,type:brush});return true}
  function tapCell(c){
   if(held){
    if(!c||c.id!==held.id&&placed.has(c.id)){refresh('Pick an open blue spot, or tap the old spot to cancel.');return;}
@@ -1124,7 +1149,7 @@ function boot(){
   }
  };
  canvas.onkeydown=e=>{if(mode==='plan'&&e.key==='Escape'&&held){held=null;refresh();return;}if(mode!=='plan'||!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Enter',' '].includes(e.key))return;e.preventDefault();keyboard=true;const g=grid(map());cursor=cursor||cell(g.x,g.y,map());const jump={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(jump){cursor=cell(g.x+Math.max(0,Math.min(g.cols-1,cursor.c+jump[0]))*CW,g.y+Math.max(0,Math.min(g.rows-1,cursor.r+jump[1]))*CH,map());paint()}else tapCell(cursor)};
- $('undo').onclick=()=>{if(held){held=null;refresh()}else if(hist.length){placed=hist.pop();refresh()}};$('clear').onclick=()=>{held=null;snapshot();placed.clear();refresh()};$('preset').onclick=()=>{held=null;snapshot();placed=new Map(preset(map()).map(p=>[p.id,p]));refresh('Tap a troop to move it, or drag from it to draw a route.')};
+ $('undo').onclick=()=>{if(held){held=null;refresh()}else if(hist.length){placed=hist.pop();refresh()}};$('clear').onclick=()=>{held=null;snapshot();placed.clear();refresh()};$('preset').onclick=()=>{held=null;snapshot();placed=new Map(preset(map(),stock()).map(p=>[p.id,p]));refresh('Tap a troop to move it, or drag from it to draw a route.')};
  $('speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('speed').textContent='Speed ×'+speed};
  $('resetUpgrades').onclick=()=>{
   if(mode==='fight'||$('resetUpgrades').disabled)return;
