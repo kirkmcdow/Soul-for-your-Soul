@@ -850,7 +850,7 @@ function strike(g,u,t){
  // Guns: round shot misses fast horses at long range, canister shreds anything close, crews are weak in melee.
  if(u.type==='artillery'){if(close)m*=.3;else if(dd<(u.side==='blue'&&g.owned.includes('aaX')?190:140)){m*=t.type==='cavalry'?2.4:2;note(g,t,'CANISTER','#ffcf7a')}else if(dd>220&&t.type==='cavalry')m*=.75}
  // A formed, standing infantry line is hard to push from the front.
- const standing=t.order?.kind==='hold'||(t.side==='red'&&!g.redAdvance);
+ const standing=g.time-(t.lastMove??-9)>1;
  if(melee&&arc==='front'&&t.type==='infantry'&&standing)m*=t.side==='blue'&&g.owned.includes('daX')?.65:.85;
  if(melee&&u.type==='infantry'&&arc!=='front'&&u.side==='blue'&&g.owned.includes('abX'))m*=1.15;
  let charge=1;
@@ -879,7 +879,7 @@ function travel(g,u,goal,dt,live,ai,mul=1){
  const friend=live.find(v=>v!==u&&v.side===u.side&&!v.gone&&Math.hypot(v.x-nx,v.y-ny)<17+ai.move*5+(ai.spacing??0));
  if(friend){const s=u.x<friend.x?-1:u.x>friend.x?1:u.y<friend.y?-1:1;nx+=s*len*(.54+.26*ai.move)}
  turnTo(u,Math.atan2(goal.y-u.y,goal.x-u.x),dt);
- u.x=clamp(nx,14,w-14);u.y=clamp(ny,16,h-16);u.running=bog?0:(u.running||0)+len;return gap;
+ u.lastMove=g.time;u.x=clamp(nx,14,w-14);u.y=clamp(ny,16,h-16);u.running=bog?0:(u.running||0)+len;return gap;
 }
 function step(g,dt){
  if(g.result)return;
@@ -901,7 +901,7 @@ function step(g,dt){
    const u=buildUnit({type,x,y},'red');u.morale=u.mmax=NERVE[type]+6*lv;{const vet=redVeteran(lv);u.hit*=vet;u.hp*=vet;u.max*=vet}u.hp*=14;u.max*=14;u.face=v.from==='sides'?(x<w/2?0:Math.PI):Math.PI/2;g.units.push(u);g.redStart++;k++});
   g.notes.push({x:w/2,y:60,text:'RED REINFORCEMENTS · '+k+' REGIMENTS',color:'#ff9b85',until:g.time+3.5});}
  // Red holds its ground until Blue closes in, then the whole line advances.
- if(!g.redAdvance&&(g.time>g.limit*.22||standing.some(b=>b.side==='blue'&&standing.some(r=>r.side==='red'&&dist(b,r)<175))))g.redAdvance=true;
+ if(!g.redAdvance&&g.time>g.limit*.25)g.redAdvance=true;
  for(const u of all){
   if(u.hp<=0||u.gone)continue;
   u.cd=Math.max(0,u.cd-dt);
