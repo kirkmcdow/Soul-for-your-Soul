@@ -989,8 +989,8 @@ function boot(){
  if(!save.scouts||typeof save.scouts!=='object')save.scouts={};
  if(!save.redIntelByLevel||typeof save.redIntelByLevel!=='object')save.redIntelByLevel={};
  const pointers=new Map();
- const MUSTER_COST={infantry:2,archer:2,cavalry:3,artillery:4};
- const stock=()=>{const st=save.muster?.[level];return Array.isArray(st)&&st.length===4?st:map().stock};
+ const MUSTER_COST={infantry:10,archer:12,cavalry:17,artillery:30};
+ const stock=()=>{const st=save.muster?.[level];return Array.isArray(st)&&st.length===4&&musterUsed(st)<=musterBudget()?st:map().stock};
  const musterUsed=st=>st.reduce((a,n,i)=>a+n*MUSTER_COST[keys[i]],0);
  const musterBudget=()=>musterUsed(map().stock);
  let mixOpen=false;
@@ -1004,7 +1004,7 @@ function boot(){
  function renderMuster(){
   const box=$('muster');box.hidden=!mixOpen||mode!=='plan';$('mixBtn').setAttribute('aria-expanded',String(mixOpen));$('mixBtn').classList.toggle('on',mixOpen);
   if(box.hidden)return;const st=stock(),left=musterBudget()-musterUsed(st);
-  const head=document.createElement('p');head.className='muster-head';head.textContent='Muster points: '+left+' of '+musterBudget()+' left. Infantry and archers cost 2, cavalry 3, guns 4.';
+  const head=document.createElement('p');head.className='muster-head';head.textContent='Muster points: '+left+' of '+musterBudget()+' left. Costs follow measured battle value: infantry 10, archers 12, cavalry 17, guns 30.';
   const rows=keys.map((k,i)=>{const row=document.createElement('div');row.className='muster-row';const name=document.createElement('span');name.textContent=TYPES[k].label;
    const minus=mk('−',()=>muster(i,-1)),n=document.createElement('output'),plus=mk('+',()=>muster(i,1));n.textContent=st[i];
    minus.setAttribute('aria-label','One fewer '+TYPES[k].label);plus.setAttribute('aria-label','One more '+TYPES[k].label);plus.disabled=left<MUSTER_COST[k];minus.disabled=st[i]===0;
