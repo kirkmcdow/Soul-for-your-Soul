@@ -215,6 +215,7 @@
     state.playlistPlayer = null;
     state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    if (h === "new-releases") return renderNewReleases();
     if (h === "all") return renderList(null);
     if (bySlug[h]) {
       const p = bySlug[h];
@@ -294,6 +295,80 @@
       }
     };
   }
+  const releaseRemote = "https://raw.githubusercontent.com/kirkmcdow/Soul-for-your-Soul/release-feed/recent-releases.json";
+  const releaseDay = 86400000;
+  const openedAt = Date.now();
+  const readReleaseVisit = () => {
+    try { return JSON.parse(localStorage.getItem("spirit-release-visit") || "null"); } catch { return null; }
+  };
+  const previousVisit = readReleaseVisit();
+  let releaseRequest, showRecent = false;
+  const releaseFetch = () => releaseRequest ||= (async () => {
+    for (const url of [releaseRemote, "./recent-releases.json"]) {
+      try {
+        const response = await fetch(url, {cache:"no-store", signal:AbortSignal.timeout(6500)});
+        if (!response.ok) continue;
+        const data = await response.json();
+        if (!Array.isArray(data.videos) || !Number.isFinite(Date.parse(data.checkedAt))) continue;
+        const seen = new Set();
+        const songs = data.videos.filter(v => /^[\w-]{11}$/.test(v.id) && Number.isFinite(Date.parse(v.date)) &&
+          typeof v.title === "string" && Array.isArray(v.playlists) && !seen.has(v.id) && seen.add(v.id))
+          .map(v => ({...v,videoId:v.id,thumb:"https://i.ytimg.com/vi/"+v.id+"/mqdefault.jpg"}))
+          .sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
+        const checked = Date.parse(data.checkedAt);
+        const cutoff = previousVisit?.at ?? openedAt - 7 * releaseDay;
+        const latest = songs.filter(s => Date.parse(s.date) > cutoff ||
+          (previousVisit && Date.parse(s.date) > previousVisit.checked &&
+           !previousVisit.ids?.includes(s.id)));
+        // Only advance the baseline once a complete, current snapshot is available.
+        if (!data.failedPlaylists?.length && openedAt-checked < 4*3600000 && navigator.onLine) {
+          try { localStorage.setItem("spirit-release-visit", JSON.stringify({at:openedAt,checked,ids:songs.map(s=>s.id)})); } catch {}
+        }
+        return {songs,latest,checked,failed:data.failedPlaylists?.length || 0};
+      } catch {}
+    }
+    return null;
+  })();
+  function refreshReleaseNote() {
+    const note = $("#release-note");
+    releaseFetch().then(result => {
+      if (!note?.isConnected || !result || !previousVisit) return;
+      const size=result.latest.length;
+      if (size) note.textContent = size+" "+(size===1?"release":"releases")+" since your last visit";
+    });
+  }
+  async function renderNewReleases() {
+    setHeader("New Releases",true);
+    view.innerHTML = '<p class="section-intro" data-release-view role="status">Checking for new music…</p>';
+    window.scrollTo(0,0);
+    const anchor=view.querySelector("[data-release-view]");
+    const data=await releaseFetch();
+    if(!anchor?.isConnected) return;
+    if(!data){anchor.textContent="Couldn’t check for new releases. Reconnect and refresh the page to try again.";return;}
+    const previous=!!previousVisit;
+    const picks=showRecent?data.songs.filter(s=>Date.parse(s.date)>openedAt-30*releaseDay):data.latest;
+    const intro=showRecent?"The past 30 days, newest first.":previous?"Released since your last visit.":"Your first visit: releases from the past week.";
+    const checked=new Date(data.checked).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+    const delayed=Date.now()-data.checked>4*3600000 || !navigator.onLine;
+    const groups=s=>Array.from(new Set(s.playlists.map(id=>playlists.find(p=>p.id===id)?.section).filter(Boolean))).join(" · ");
+    view.innerHTML=`<p class="section-intro">${esc(intro)}</p>
+      <p class="playlist-stats-date">${data.failed || delayed ? "Some releases may not be up to date. " : ""}Last checked ${esc(checked)}.</p>
+      ${picks.length?"":'<p class="section-intro">No new releases in this view.</p>'}
+      <button class="pill release-recent" id="release-recent" type="button">${showRecent?"Show what’s new since my last visit":"Show the past 30 days"}</button>
+      <ul class="release-list" aria-label="New releases">${picks.map((song,i)=>`<li>
+        <button class="tile release-track" type="button" data-release-index="${i}">
+          <img loading="lazy" src="${song.thumb}" alt="">
+          <span><strong>${esc(splitTitle(song.title).name)}</strong><small>${esc(groups(song))} · ${esc(fmtDate(song.date))}</small></span><span aria-hidden="true">▶</span>
+        </button>
+        <a href="https://www.youtube.com/watch?v=${song.id}" target="_blank" rel="noopener" class="release-yt" aria-label="Open ${esc(splitTitle(song.title).name)} in YouTube">Open in YouTube ↗</a>
+      </li>`).join("")}</ul>`;
+    $("#release-recent").onclick=()=>{showRecent=!showRecent;renderNewReleases();};
+    view.querySelector(".release-list").addEventListener("click",e=>{
+      const playButton=e.target.closest("[data-release-index]");
+      if(playButton)startQueue(picks,Number(playButton.dataset.releaseIndex));
+    });
+  }
+
   function renderHome() {
     state.cameFromHome = true;
     setHeader(C.title, false);
@@ -308,6 +383,7 @@
         <div class="record" aria-hidden="true"></div>
         <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-pressed="false">Full screen</button>
       </section>
+      <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note">See what’s new across all playlists</span></a>
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
       </form>`}
@@ -396,6 +472,7 @@
     `;
     Offline?.refreshBadge(view);
     setupHomeHelp();
+    refreshReleaseNote();
     syncScreen();
     $("#home-fullscreen").onclick = async () => {
       const root = document.documentElement;

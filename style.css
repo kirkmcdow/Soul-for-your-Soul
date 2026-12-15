@@ -487,3 +487,15 @@ body.home {
   .player-panel:is(:fullscreen,.theater) .queue-rail .controls button { min-height:44px; padding:3px 1px; font-size:1.06rem; }
   .player-panel:is(:fullscreen,.theater) #queue-screen { display:block; width:100%; margin:5px 0 0; }
 }
+
+/* A prominent but separate invitation above the album libraries. */
+.tile.release-entry{background:#fff0cc;color:#251728;border:2px solid #e3bf65;margin:16px 0 24px;min-height:76px}
+.release-entry .tile-name{font-size:clamp(1.45rem,4vw,2rem)}
+.release-entry .tile-note{color:#4b3545;font-size:1.03rem}
+.release-list{list-style:none;margin:14px 0 35px;padding:0;display:grid;gap:16px}
+.tile.release-track{width:100%;display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;min-height:76px;border:1px solid rgba(127,100,85,.3)}
+.release-track img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:5px}
+.release-track strong{display:block;font-size:1.13rem}
+.release-track small{display:block;margin-top:4px;font-size:.9rem}
+.release-yt{display:inline-flex;align-items:center;min-height:44px;margin-left:12px}
+.release-recent{min-height:44px}
