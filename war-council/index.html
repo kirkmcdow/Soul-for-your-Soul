@@ -186,7 +186,7 @@ const EXTRA_MAPS = [
     name: 'Ashmere Fen',
     brief: 'Peat bogs split the field. Two firm causeways cross the marsh; anything in the bog moves at half speed and cavalry cannot build a charge there.',
     w: 1200, h: 720, theme: 'marsh',
-    n: [9, 6, 4, 3], stock: [10, 6, 5, 3],
+    n: [8, 5, 4, 2], stock: [10, 6, 5, 3],
     mudZones: [
       { x1: 60, y1: 272, x2: 430, y2: 400 },
       { x1: 530, y1: 272, x2: 670, y2: 400 },
@@ -197,7 +197,7 @@ const EXTRA_MAPS = [
     name: 'Thornbridge',
     brief: 'One stone bridge, and a deep slow ford far to the left. Red has massed bows and guns on the far bank. Bombard first, or risk the long way round.',
     w: 1200, h: 720, theme: 'river',
-    n: [8, 8, 3, 4], stock: [10, 7, 5, 4],
+    n: [7, 6, 3, 3], stock: [10, 7, 5, 4],
     river: true, riverY: 330, fords: [140, 640],
     coverZones: [{ x1: 880, y1: 420, x2: 1120, y2: 520, multiplier: .85 }]
   },
@@ -205,7 +205,7 @@ const EXTRA_MAPS = [
     name: 'Greyhorse Plain',
     brief: 'Open grassland and a horse lord\'s host. Expect charges from every side, and more riders at 0:45. Spears that hold and brace are your walls.',
     w: 1350, h: 810, theme: 'plain',
-    n: [6, 4, 10, 2], stock: [13, 6, 5, 3],
+    n: [6, 3, 8, 2], stock: [13, 6, 5, 3],
     reinforce: [{ at: 45, units: [['cavalry', 4]], from: 'sides' }]
   },
   {
@@ -656,6 +656,7 @@ function branchSpent(letter,owned=[],ranks={}){
   for(const id of [k+'1',k+'2']){const r=Math.max(0,Math.floor(Number(ranks[id])||0));for(let i=0;i<r;i++)n+=46+12*i+Math.floor(i*(i-1)/2)}}
  return n}
 const styleBonus=(letter,owned,ranks)=>Math.min(20,Math.floor(branchSpent(letter,owned,ranks)/25));
+const redVeteran=lv=>1+(globalThis.WC_VET??.07)*Math.max(0,lv);
 const keys=Object.keys(TYPES), W=900,H=540, ROWS=5,COLS=16,X0=45,Y0=323,CW=54,CH=42;
 const redLadder=[0,10,20,35,50,65,55,60,65,70,75,80];
 const defaultRedIntel=i=>redLadder[i]??65;
@@ -742,7 +743,7 @@ function enemy(map,size=100){
 }
 // Visible opponent lineups, from a light screen to larger reserve formations.
 const SCOUT_NAMES=['Light screen','Reinforced line','Flank guard','Reserve line'];
-const SCOUT_COUNTS=[[8,10,11,12],[12,16,17,18],[16,21,21,22],[17,22,22,23],[19,20,22,23],[23,24,28,29],[22,24,26,27],[23,25,27,28],[22,24,26,27],[25,27,29,30],[28,30,32,33],[32,34,36,37]];
+const SCOUT_COUNTS=[[8,10,11,12],[12,16,17,18],[16,21,21,22],[17,22,22,23],[19,20,22,23],[23,24,28,29],[19,21,22,23],[20,22,23,24],[21,23,24,25],[25,27,29,30],[28,30,32,33],[32,34,36,37]];
 function scoutedArmy(level,size=100,card=0){
  const map=MAPS[level],base=map.n.reduce((a,b)=>a+b,0);
  const count=Math.round(SCOUT_COUNTS[level][card]*clamp(Number(size)||100,100,300)/100);
@@ -826,7 +827,7 @@ function battle(blue,map,owned,red=enemy(map),redIntel=0,ranks={}){
   const u=buildUnit(p,'blue',owned,ranks), r=shape(map).riverY;
   u.route=(p.route??[]).filter(q=>!map.river||Math.abs(q.y-r)>18);u.routeAt=0;
   return u;
- }),...red.map(p=>{const u=buildUnit(p,'red');u.morale=u.mmax=NERVE[u.type]+6*Math.max(0,MAPS.indexOf(map));return u})];
+ }),...red.map(p=>{const u=buildUnit(p,'red');u.morale=u.mmax=NERVE[u.type]+6*Math.max(0,MAPS.indexOf(map));const vet=redVeteran(MAPS.indexOf(map));u.hit*=vet;u.hp*=vet;u.max*=vet;return u})];
  {const sa=styleBonus('a',owned,ranks),sd=styleBonus('d',owned,ranks),sm=styleBonus('m',owned,ranks),si=styleBonus('i',owned,ranks);
  for(const u of units)if(u.side==='blue'){
   u.morale=u.mmax=NERVE[u.type]+(owned.includes('d')?10:0)+si+(owned.includes('ibX')?15:0)+(owned.includes('dbX')&&(u.type==='archer'||u.type==='artillery')?10:0);
@@ -896,7 +897,7 @@ function step(g,dt){
  for(const v of g.waves)if(!v.done&&g.time>=v.at){v.done=true;g.redAdvance=true;let k=0;const lv=Math.max(0,MAPS.indexOf(g.map)),all2=[];
   for(const [type,n] of v.units)for(let j=0;j<n;j++)all2.push(type);
   all2.forEach((type,i)=>{let x,y;if(v.from==='sides'){const left=i%2===0,row=Math.floor(i/2);x=left?22:w-22;y=h*.28+row*44}else{x=w/2+(i-(all2.length-1)/2)*52;y=22}
-   const u=buildUnit({type,x,y},'red');u.morale=u.mmax=NERVE[type]+6*lv;u.hp*=14;u.max*=14;u.face=v.from==='sides'?(x<w/2?0:Math.PI):Math.PI/2;g.units.push(u);g.redStart++;k++});
+   const u=buildUnit({type,x,y},'red');u.morale=u.mmax=NERVE[type]+6*lv;{const vet=redVeteran(lv);u.hit*=vet;u.hp*=vet;u.max*=vet}u.hp*=14;u.max*=14;u.face=v.from==='sides'?(x<w/2?0:Math.PI):Math.PI/2;g.units.push(u);g.redStart++;k++});
   g.notes.push({x:w/2,y:60,text:'RED REINFORCEMENTS · '+k+' REGIMENTS',color:'#ff9b85',until:g.time+3.5});}
  // Red holds its ground until Blue closes in, then the whole line advances.
  if(!g.redAdvance&&(g.time>g.limit*.22||standing.some(b=>b.side==='blue'&&standing.some(r=>r.side==='red'&&dist(b,r)<175))))g.redAdvance=true;
@@ -1044,7 +1045,7 @@ function boot(){
   $('redTotal').textContent=redPlan.length+' · '+redSize+'%';$('redTotal').title='Scouted: '+SCOUT_NAMES[redScout];
   $('redIntel').value=redIntel;$('redIntel').disabled=mode!=='plan';$('redIntel').setAttribute('aria-valuetext',redIntel+' percent (stage default '+defaultRedIntel(level)+' percent)');$('redIQ').textContent=redIntel+'%';$('redIQ').title='Stage default: '+defaultRedIntel(level)+'%';
   const challenge=challengeScore(map(),redPlan.length,redIntel);
-  $('challenge').textContent='Red: '+SCOUT_NAMES[redScout]+' · Challenge bonus on a win: +'+(challenge.stage+challenge.army+challenge.intelligence)+' points · Red holds its line until you close in.';
+  $('challenge').textContent='Red: '+SCOUT_NAMES[redScout]+' · Challenge bonus on a win: +'+(challenge.stage+challenge.army+challenge.intelligence)+' points · Red holds its line until you close in.'+(redVeteran(level)>1?' · Red veterans: +'+Math.round((redVeteran(level)-1)*100)+'% damage and health.':'');
  }
  const center=()=>({x:canvas.width/2,y:canvas.height/2});
  function changeView(z,from=center(),to=from){view=viewAdjust(view,z,from,to,map());cursor=null;updateMapControls();paint()}
