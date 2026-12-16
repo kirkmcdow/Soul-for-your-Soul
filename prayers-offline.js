@@ -113,9 +113,10 @@ const partial=id=>Boolean(catalogs[id]?.partial);
 const forVideo=(c,id)=>id?c.tracks.find(t=>t.id===id||t.aliases?.includes(id)):undefined;
 const batchLabel=c=>c.partial?"Download available songs":"Download playlist";
 const remainingLabel=(c,files,n)=>{
- if(!n || !c.partial)return `${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}`;
+ if(!n)return `${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}`;
  const missing=c.tracks.filter(t=>!(files[t.key] instanceof Blob));
- return `Download remaining ${missing.length} ${missing.length===1?"song":"songs"} · ${mb(missing.reduce((sum,t)=>sum+t.bytes,0))}`;
+ const size=missing.every(t=>t.bytes)?` · ${mb(missing.reduce((sum,t)=>sum+t.bytes,0))}`:"";
+ return `Download remaining ${missing.length} ${missing.length===1?"song":"songs"}${size}`;
 };
 const mb=n=>Math.round(n/1e5)/10+" MB";
 const total=c=>c.tracks.every(t=>t.bytes)?mb(c.tracks.reduce((sum,t)=>sum+t.bytes,0)):"about 11 MB";
@@ -191,7 +192,7 @@ function mountDevice(root){
 if(changes)changes.onmessage=async e=>{
  if(e.data==="cleared")resetPlayback(mounted);
  const m=mounted;
- if(m)try{m.files=await read(m.catalog);render(m);}catch{}
+ if(m)try{m.files=await read(m.catalog);m.storageState="ready";render(m);}catch{}
  refreshBadge(document);void refreshDevice();
 };
 let db;
@@ -213,12 +214,13 @@ async function access(mode,act){
   tx.onerror=tx.onabort=()=>reject(tx.error||Error("Offline storage unavailable"));
  });
 }
-const readRow=key=>access("readonly",s=>{const req=s.get(key);return ()=>req.result;});
 const putRow=(key,blob)=>access("readwrite",s=>{const req=s.put(blob,key);return ()=>req.result;});
 async function read(c){
- const old=(c.title==="Prayers"||c.tracks.some(t=>t.sharedPrayer))?(await readRow("prayers-v1"))||{}:{};
- const entries=await Promise.all(c.tracks.map(async t=>[t.key,await readRow("recording:"+t.key)||old[t.key]]));
- return Object.fromEntries(entries);
+ return access("readonly",s=>{
+  const entries=c.tracks.map(t=>[t.key,s.get("recording:"+t.key)]);
+  const legacy=(c.title==="Prayers"||c.tracks.some(t=>t.sharedPrayer))?s.get("prayers-v1"):null;
+  return ()=>Object.fromEntries(entries.map(([key,r])=>[key,r.result||legacy?.result?.[key]]));
+ });
 }
 const del=c=>access("readwrite",s=>{
  for(const t of c.tracks)if(!t.sharedPrayer)s.delete("recording:"+t.key);
@@ -231,6 +233,7 @@ function markup(playlistId){
  return `<section id="prayers-downloads" class="prayers-downloads" aria-label="${LABEL}">
  <h2>Listen offline</h2>
  <p>${c.partial?`${c.tracks.length} songs are available to download now. The rest of the playlist still plays through YouTube.${c.tracks.length>=20?" Use Wi‑Fi if you’re downloading the whole batch.":""}`:"Save audio here while you’re online. It will play in this browser without YouTube or an internet connection."}</p>
+ <p class="offline-download-count" data-offline-playlist-count>Checking downloads on this device…</p>
  <button type="button" class="pill primary" data-off-action="album" disabled>${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}</button>
  <button type="button" class="pill primary" data-off-action="play-all" hidden>Play saved songs</button>
  <button type="button" class="pill" data-off-action="shuffle" hidden>Shuffle saved songs</button>
@@ -253,22 +256,38 @@ function announce(msg){
  const node=mounted?.root.querySelector("[data-off-status]");
  if(node)node.textContent=msg;
 }
+const downloadProgress=(saved,total)=>`${saved} saved · ${total-saved} left to download`;
+let badgeRevision=0;
 function refreshBadge(view){
- for(const node of view.querySelectorAll("[data-offline-saved]")){
-  const c=catalogs[node.dataset.offlineSaved];if(!c)continue;
-  read(c).then(files=>{
-   if(!node.isConnected)return;
-   const num=count(c,files);
-   node.hidden=!num;
-   node.textContent=num===c.tracks.length?(c.partial?`✓ ${num} songs saved offline`:"✓ Saved offline"):`${num} of ${c.tracks.length} saved offline`;
-  }).catch(()=>{});
- }
+ const nodes=[...view.querySelectorAll("[data-offline-saved]")].filter(node=>catalogs[node.dataset.offlineSaved]);
+ const home=view.querySelector("[data-offline-summary]");
+ if(!nodes.length&&!home)return;
+ const version=++badgeRevision;
+ const list=nodes.map(node=>catalogs[node.dataset.offlineSaved]);
+ // Share existing recording keys across playlists. Do not count alias IDs, legacy
+ // duplicates, YouTube downloads, or songs with no in-app offline source.
+ const catalog={title:"Prayers",tracks:[...new Map(list.flatMap(c=>c.tracks).map(t=>[t.key,t])).values()]};
+ read(catalog).then(files=>{
+  if(version!==badgeRevision)return;
+  for(let i=0;i<nodes.length;i++){
+   const node=nodes[i],c=list[i];if(!node.isConnected)continue;
+   node.textContent=downloadProgress(count(c,files),c.tracks.length);
+  }
+  if(home?.isConnected)home.textContent=`${downloadProgress(count(catalog,files),catalog.tracks.length)} on this device`;
+ }).catch(()=>{
+  if(version!==badgeRevision)return;
+  for(const node of nodes)if(node.isConnected)node.textContent="Download count unavailable";
+  if(home?.isConnected)home.textContent="Can’t check downloaded songs in this browser.";
+ });
 }
 function render(m,message){
  if(!m?.root.isConnected)return;
  const {catalog:c}=m;const n=count(c,m.files),online=navigator.onLine;
+ const progress=m.root.querySelector("[data-offline-playlist-count]");
+ if(m.storageState==="ready")progress.textContent=`${downloadProgress(n,c.tracks.length)} on this device`;
+ else if(m.storageState==="unavailable")progress.textContent="Can’t check downloaded songs in this browser.";
  const all=m.root.querySelector('[data-off-action="album"]');
- all.disabled=saving||n===c.tracks.length||!online;
+ all.disabled=m.storageState!=="ready"||saving||n===c.tracks.length||!online;
  all.textContent=n===c.tracks.length?(c.partial?"✓ Available songs saved offline":"✓ Playlist saved offline"):remainingLabel(c,m.files,n);
  m.root.querySelector('[data-off-action="play-all"]').hidden=!n;
  const shuffleButton=m.root.querySelector('[data-off-action="shuffle"]');
@@ -277,18 +296,18 @@ function render(m,message){
  for(const t of c.tracks){
   const already=m.files[t.key] instanceof Blob;
   const d=m.root.querySelector(`[data-off-action="song"][data-track="${t.key}"]`);
-  d.disabled=saving||already||!online;
+  d.disabled=m.storageState!=="ready"||saving||already||!online;
   d.textContent=already?"✓ Saved offline":"Download song"+(t.bytes?" · "+mb(t.bytes):"");
   d.setAttribute("aria-label",(already?"Saved offline: ":"Download song: ")+t.name);
   m.root.querySelector(`[data-off-action="play"][data-track="${t.key}"]`).hidden=!already;
  }
  m.root.querySelector("[data-off-manage]").hidden=!c.tracks.some(t=>!t.sharedPrayer&&m.files[t.key] instanceof Blob);
- m.root.querySelector("[data-off-status]").textContent=message||(n===c.tracks.length?(c.partial?"All available songs are saved on this device.":"All songs are saved on this device."):n?`${n} of ${c.tracks.length} songs saved on this device.`:online?"No songs saved yet.":"Nothing saved here yet. Reconnect, then download the songs you want.");
+ m.root.querySelector("[data-off-status]").textContent=message||(m.storageState==="ready"&&!online&&n<c.tracks.length?"Reconnect to download more songs.":"");
  if(m.currentButton){
   const t=forVideo(c,m.currentVideo);
   const saved=t&&m.files[t.key] instanceof Blob;
   m.currentButton.hidden=!t;
-  m.currentButton.disabled=saving||Boolean(saved)||!online;
+  m.currentButton.disabled=m.storageState!=="ready"||saving||Boolean(saved)||!online;
   m.currentButton.textContent=saved?"✓ Song saved offline":saving?"Downloading…":"Download song";
   if(t)m.currentButton.setAttribute("aria-label",(saved?"Saved offline: ":"Download song: ")+t.name);
  }
@@ -399,11 +418,11 @@ function refreshConnection(){render(mounted);void refreshDevice();}
 function mount(root,{playlistId,offline,pauseYouTube}){
  const catalog=catalogs[playlistId];if(!root||!catalog)return;
  const audio=root.querySelector("[data-off-audio]"),now=root.querySelector("[data-off-now]");
- const m=mounted={root,catalog,audio,now,pauseYouTube,files:{},order:[],current:null,url:null};
+ const m=mounted={root,catalog,audio,now,pauseYouTube,files:{},storageState:"checking",order:[],current:null,url:null};
  if(offline)root.querySelector("h2").textContent="Play saved "+catalog.title;
  audio.addEventListener("ended",()=>step(m,1));
  audio.addEventListener("error",()=>{if(audio.getAttribute("src"))now.textContent="Couldn’t play that saved copy. Try downloading it again while online.";});
- read(catalog).then(f=>{m.files=f;render(m);}).catch(()=>render(m,"Offline storage isn’t available in this browser."));
+ read(catalog).then(f=>{m.files=f;m.storageState="ready";render(m);}).catch(()=>{m.storageState="unavailable";render(m);});
  root.addEventListener("click",async e=>{
   const b=e.target.closest("[data-off-action]");if(!b||b.disabled)return;
   const {offAction,track}=b.dataset;

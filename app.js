@@ -46,7 +46,7 @@
 
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>${Offline.partial(p.id)?"Download available songs":"Download playlist"}</a><span class="tile-stats" data-offline-saved="${p.id}" hidden></span>`:"";
+  const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>${Offline.partial(p.id)?"Download available songs":"Download playlist"}</a><span class="tile-stats" data-offline-saved="${p.id}">Checking downloads…</span>`:"";
   const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
 
@@ -388,6 +388,11 @@
         <div class="record" aria-hidden="true"></div>
         <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-pressed="false">Full screen</button>
       </section>
+      ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="home-download-summary" aria-labelledby="home-download-title">
+        <h2 id="home-download-title">Downloaded songs</h2>
+        <p data-offline-summary role="status">Checking this device…</p>
+        <p>Counts only songs this app can save. YouTube downloads are separate.</p>
+      </section>` : ""}
       <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note">See what’s new across all playlists</span></a>
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
