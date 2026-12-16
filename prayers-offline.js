@@ -2,6 +2,8 @@
 "use strict";
 const catalogs = {
  PLktQ9F8zYxodVZwJkmF4Yww349OuEXL5z:{title:"Soul for Your Soul",artist:"Soul for Your Soul",partial:true,tracks:[
+  {"key":"sfys-right-here-right-now","name":"Right Here, Right Now","id":"dPpRyjwQb-0","aliases":["9eoCtVLTDSs"],"time":"4:54","bytes":6025041,"file":"sfys-right-here-right-now.mp3"},
+  {"key":"sfys-lay-it-down","name":"Lay It Down","id":"XqsSFeyLAdU","aliases":["sJ0Z9ffrBDI"],"time":"3:27","bytes":4342386,"file":"sfys-lay-it-down.mp3"},
   {"key":"sfys-turn-it-into-a-prayer","name":"Turn It Into a Prayer","id":"COpq5zlcyjA","aliases":[],"time":"4:26","bytes":5324992,"file":"sfys-turn-it-into-a-prayer.mp3"},
   {"key":"sfys-one-step-of-light","name":"One Step of Light","id":"GrIJMtqIBxg","aliases":[],"time":"4:19","bytes":5238282,"file":"sfys-one-step-of-light.mp3"},
   {"key":"sfys-unshaken","name":"Unshaken","id":"rK0dDO9GMvI","aliases":[],"time":"3:56","bytes":4817561,"file":"sfys-unshaken.mp3"},
@@ -39,7 +41,7 @@ const catalogs = {
   {"key":"sfys-whisper-my-name","name":"Whisper My Name","id":"yqvEA-MC-6o","aliases":[],"time":"4:19","bytes":5266603,"file":"sfys-whisper-my-name.mp3"},
   {"key":"sfys-be-with-me","name":"Be With Me","id":"sCLUrqBtNRc","aliases":[],"time":"4:26","bytes":5473746,"file":"sfys-be-with-me.mp3"},
   {"key":"sfys-lean-into-me","name":"Lean Into Me","id":"pZ7MLV-NGLM","aliases":[],"time":"4:27","bytes":5688840,"file":"sfys-lean-into-me.mp3"},
-  {"key":"sfys-walk-with-me","name":"Walk With Me","id":"XDKGwnSj6nE","aliases":[],"time":"4:13","bytes":5548363,"file":"sfys-walk-with-me.mp3"},
+  {"key":"sfys-walk-with-me","name":"Walk With Me","id":"XDKGwnSj6nE","aliases":["oUwDGkaaJoQ","qaRQkhz4Vpk"],"time":"4:13","bytes":5548363,"file":"sfys-walk-with-me.mp3"},
   {"key":"sfys-open-hands","name":"Open Hands","id":"EX6wsCL6Mrs","aliases":[],"time":"4:24","bytes":5403948,"file":"sfys-open-hands.mp3"},
   {"key":"sfys-the-good-soil","name":"The Good Soil","id":"1ikdxacK-7g","aliases":[],"time":"4:15","bytes":5562097,"file":"sfys-the-good-soil.mp3"},
   {"key":"sfys-ask-seek-knock","name":"Ask, Seek, Knock","id":"1psAsnqBbF0","aliases":[],"time":"5:05","bytes":6074792,"file":"sfys-ask-seek-knock.mp3"},
@@ -305,7 +307,7 @@ function stop(){
   try{navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
  }
 }
-function play(m,key){
+function play(m,key,{at=0,automatic=false}={}){
  const {tracks}=m.catalog;
  const i=tracks.findIndex(t=>t.key===key && m.files[key] instanceof Blob);
  if(i<0)return;
@@ -314,8 +316,10 @@ function play(m,key){
  const t=tracks[i];
  m.current=key;m.url=URL.createObjectURL(m.files[key]);
  m.audio.src=m.url;m.audio.hidden=false;
- m.now.hidden=false;m.now.textContent="Playing saved audio: "+t.name;
- m.audio.play().catch(()=>{m.now.textContent="Tap Play to hear "+t.name+".";});
+ if(at>0)try{m.audio.currentTime=at;}catch{}
+ m.now.hidden=false;m.now.textContent=(automatic?"Switched to saved audio: ":"Playing saved audio: ")+t.name;
+ const url=m.url;
+ m.audio.play().catch(()=>{if(mounted===m&&m.url===url)m.now.textContent="Tap Play to hear "+t.name+".";});
  if(navigator.mediaSession && "MediaMetadata" in window){
   try{
    navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:m.catalog.artist,album:m.catalog.title});
@@ -378,6 +382,20 @@ async function save(m,keys){
   refreshBadge(document);void refreshDevice();changes?.postMessage("updated");
  }
 }
+function resumeSaved(videoId,seconds,videoOrder,slot){
+ const m=mounted;
+ if(!m?.root.isConnected||!slot?.isConnected)return null;
+ const t=forVideo(m.catalog,videoId);
+ if(!t||!(m.files[t.key] instanceof Blob))return null;
+ const available=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
+ const exact=videoOrder.map(id=>forVideo(m.catalog,id)?.key).filter(k=>available.includes(k));
+ m.order=[...new Set(exact.includes(t.key)?exact:available)];
+ slot.append(m.now,m.audio);
+ m.audio.style.width="100%";
+ play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true});
+ return {audio:m.audio,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true})};
+}
+function refreshConnection(){render(mounted);void refreshDevice();}
 function mount(root,{playlistId,offline,pauseYouTube}){
  const catalog=catalogs[playlistId];if(!root||!catalog)return;
  const audio=root.querySelector("[data-off-audio]"),now=root.querySelector("[data-off-now]");
@@ -403,5 +421,5 @@ function mount(root,{playlistId,offline,pauseYouTube}){
   }
  });
 }
-window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent};
+window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent,resumeSaved,refreshConnection};
 })();

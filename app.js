@@ -210,6 +210,9 @@
   // ── Router ────────────────────────────────────────────────
   function route({ autoplay = false } = {}) {
     closeScreen(view.querySelector(".player-panel"));
+    state.releaseNetwork?.();
+    state.releaseNetwork = null;
+    state.onNetwork = null;
     Offline?.stop();
     if (state.playlistPlayer) { updateListening(false); state.playlistPlayer.destroy(); }
     state.playlistPlayer = null;
@@ -226,8 +229,10 @@
   }
   window.addEventListener("hashchange", route);
   for (const event of ["online","offline"]) window.addEventListener(event, () => {
-    const root = view.querySelector("#prayers-downloads");
-    if (root?.querySelector("audio") && !root.querySelector("audio").paused) return;
+    Offline?.refreshConnection();
+    if (state.onNetwork?.(event)) return;
+    const audio = view.querySelector("[data-off-audio]");
+    if (audio && audio.getAttribute("src")) return;
     if (hasOffline(bySlug[location.hash.replace(/^#\/?/, "")])) route();
   });
   let jumpToDownloads=false;
@@ -578,6 +583,7 @@
       ${p.note ? `<p class="section-intro">${esc(p.note)}</p>` : ""}
       <section class="player-panel pl-panel" aria-label="${esc(p.name)} player" ${offlinePrayers ? "hidden" : ""}>
         <div class="pl-frame"><div id="pl-player"></div></div>
+        <div class="player-rail" data-off-continue hidden style="display:none"></div>
         <div class="player-rail">
         <p class="autoplay-note" id="autoplay-note" role="status" hidden>Tap Play to start listening.</p>
         <div class="transport" role="group" aria-label="Playback controls">
@@ -613,6 +619,53 @@
     const panel = view.querySelector(".pl-panel");
     const playButton = $("#pl-play");
     const autoplayNote = $("#autoplay-note");
+    const offlineSlot = panel.querySelector("[data-off-continue]");
+    let local = null, latest = null, streamActive = false, buffering = false, lastAdvance = 0;
+    function remember() {
+      try {
+        const videoId = pl.getVideoData?.().video_id
+          || new URL(pl.getVideoUrl()).searchParams.get("v");
+        const at = Number(pl.getCurrentTime());
+        if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId || "") || !Number.isFinite(at)) return;
+        if (!latest || latest.videoId !== videoId || at > latest.at + .05) lastAdvance = Date.now();
+        const order = pl.getPlaylist?.();
+        latest = {videoId,at,order:Array.isArray(order)&&order.includes(videoId)?order:
+          latest?.order?.includes(videoId)?latest.order:[videoId]};
+      } catch { /* Keep the last known stream position if the iframe stops answering. */ }
+    }
+    function handOff() {
+      if (local || !latest || !panel.isConnected || !streamActive) return false;
+      local = Offline?.resumeSaved(latest.videoId,latest.at,latest.order,offlineSlot);
+      if (!local) return false;
+      buffering = false;streamActive = false;
+      try {pl.pauseVideo();} catch {}
+      updateListening(false);
+      offlineSlot.style.display = "";offlineSlot.hidden = false;
+      panel.querySelector(".pl-frame").style.display = "none";
+      const update = () => {playButton.textContent = local.audio.paused ? "▶ Play" : "❚❚ Pause";};
+      local.audio.addEventListener("play",update);
+      local.audio.addEventListener("pause",update);
+      local.audio.addEventListener("ended",update);
+      update();autoplayNote.hidden = true;
+      return true;
+    }
+    if (hasDownloads) {
+      state.onNetwork = event => {
+        if (local || view.querySelector("[data-off-audio]")?.getAttribute("src")) return true;
+        if (event === "offline" && streamActive) {
+          // Keep the iframe and its last state if this song isn't saved; it may still have a buffer.
+          handOff();
+        }
+        // Never rebuild mid-song, even if switching between Wi-Fi and cell data.
+        return true;
+      };
+      const timer = setInterval(()=>{
+        if (!streamActive || local || !panel.isConnected) return;
+        remember();
+        if (buffering && (!navigator.onLine || Date.now()-lastAdvance>=6500)) handOff();
+      },1000);
+      state.releaseNetwork = () => clearInterval(timer);
+    }
     const make = () => {
       if (!panel.isConnected) return;
       pl = state.playlistPlayer = new YT.Player("pl-player", {
@@ -630,8 +683,15 @@
             autoplayNote.hidden = false;
           },
           onStateChange: (e) => {
-            if (!panel.isConnected) return;
+            if (!panel.isConnected || local) return;
             playerWakeState(e.data);
+            buffering = e.data === YT.PlayerState.BUFFERING;
+            if (e.data === YT.PlayerState.PLAYING) {
+              streamActive = true;lastAdvance = Date.now();remember();
+              if (!navigator.onLine && handOff()) return;
+            } else if (!buffering && (navigator.onLine || !streamActive)) {
+              streamActive = false;
+            } else if (buffering && streamActive && !navigator.onLine && handOff()) return;
             if(e.data===YT.PlayerState.BUFFERING)Offline?.setCurrent(panel.querySelector("[data-current-offline]"),null);
             const playing = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING;
             if (e.data === YT.PlayerState.PLAYING) {
@@ -642,7 +702,11 @@
             }
             playButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
           },
-          onError: () => { updateListening(false); toast("Can't play this song here. Try Next or Open in YouTube."); },
+          onError: () => {
+            if (local || !navigator.onLine && handOff()) return;
+            updateListening(false);
+            toast("Can't play this song here. Try Next or Open in YouTube.");
+          },
         },
       });
     };
@@ -674,6 +738,7 @@
       a.addEventListener("click", (e) => {
         const exact = updateHandoff();
         if (exact && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+          streamActive = false;
           try { pl.pauseVideo(); } catch {}
         }
       });
@@ -681,17 +746,23 @@
     state.apiReady ? make() : (state.onApi = make);
     if (autoplay) autoExpand();
     $("#pl-screen").onclick = () => { autoExpanded = true; toggleScreen(panel); };
-    $("#pl-prev").onclick = () => { if (ready) pl.previousVideo(); };
-    $("#pl-next").onclick = () => { if (ready) pl.nextVideo(); };
+    $("#pl-prev").onclick = () => { if (local) local.prev(); else if (ready) pl.previousVideo(); };
+    $("#pl-next").onclick = () => { if (local) local.next(); else if (ready) pl.nextVideo(); };
     playButton.onclick = () => {
+      if (local) {
+        if (local.audio.paused) void local.audio.play().catch(()=>{});
+        else local.audio.pause();
+        return;
+      }
       if (!ready) return;
       autoplayNote.hidden = true;
       const phase = pl.getPlayerState();
-      if (phase === YT.PlayerState.PLAYING || phase === YT.PlayerState.BUFFERING) return pl.pauseVideo();
+      if (phase === YT.PlayerState.PLAYING || phase === YT.PlayerState.BUFFERING) {streamActive=false;return pl.pauseVideo();}
       if (!started) { started = true; autoExpand(); pl.playVideoAt(0); }
       else pl.playVideo();
     };
     $("#pl-shuffle").onclick = $("#pl-full-shuffle").onclick = () => {
+      if (local) {local.shuffle();return;}
       if (!ready) return;
       started = true;
       autoExpand();
