@@ -140,7 +140,7 @@ body.battle-focus{overflow:hidden}
 #orders{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}#orders[hidden]{display:none}#orders button{flex:1 1 84px;min-height:50px;font-size:16px}#orders #oPause{background:#efca8c;color:#1b2522;border-color:#efca8c}#orders #oPause.paused{background:#a0d7df;border-color:#a0d7df}.field:not([data-mode="plan"]) #tools{display:none}.field:is(:fullscreen,.focus-mode) #orders{margin:4px 0}.field:is(:fullscreen,.focus-mode) #orders button{min-height:44px;font-size:14px}
 .capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.72}.capstone.locked{border-style:dashed!important}.troop-icon[data-t=infantry]{color:#e9e4d6}.troop-icon[data-t=archer]{color:#9fe58c}.troop-icon[data-t=cavalry]{color:#ffcf5a}.troop-icon[data-t=artillery]{color:#ff9a55}[aria-pressed=true] .troop-icon{color:inherit}.mastery-head{margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#efca8c}\n#muster{background:#13201f;border:1px solid #3b4a42;border-radius:8px;padding:10px;margin:8px 0;display:grid;gap:6px}#muster[hidden]{display:none}.muster-head{margin:0 0 4px;color:var(--muted);font-size:14px}.muster-row{display:grid;grid-template-columns:28px 1fr 48px 34px 48px;align-items:center;gap:6px}.muster-row .troop-icon{width:26px;height:26px;color:var(--blue)}.muster-row button{min-height:44px;font-size:20px;padding:0}.muster-row output{text-align:center;font-weight:700;font-size:18px}.muster-reset{justify-self:stretch;min-height:44px;font-weight:700;border-color:#efca8c!important}#mixBtn.on{background:#2f4a46;border-color:var(--gold)}
 </style></head>
-<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 20</span></header>
+<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 21</span></header>
 <div id="playtest-bar"><span>Choose any battlefield</span><div class="audio-controls" aria-label="Audio"><button id="musicToggle" type="button">Music</button><button id="soundToggle" type="button">Battle sounds</button></div></div><div id="campaign"></div><div id="layout"><section class="field" id="battlefield"><div class="bar"><div><div class="kicker" id="stage"></div><h2 id="place"></h2></div><div class="battle-setup"><div class="red-size"><label for="redSize">Red army <output id="redTotal" for="redSize"></output></label><input id="redSize" aria-label="Red army size" type="range" min="100" max="300" step="25" value="100"></div><div class="red-size"><label for="redIntel">Red intelligence <output id="redIQ" for="redIntel"></output></label><input id="redIntel" aria-label="Red tactical intelligence" type="range" min="0" max="100" step="5" value="0"></div></div><div class="field-header"><div class="state" id="phase">Planning</div><button id="fullscreen" type="button" aria-pressed="false" title="Make the battlefield full screen">⛶ <span>Full screen</span></button><a id="openChrome" hidden target="_blank" rel="noopener">Open in Chrome</a></div></div><p id="brief"></p><p id="challenge" class="challenge"></p>
 <div class="boardbox"><canvas id="board" width="900" height="540" aria-label="Battle map. Tap a Blue troop to pick it up, then tap an open spot in the Blue zone. Drag from a troop to draw its route." tabindex="0"></canvas><div id="overlay" role="region" aria-label="Battle result" hidden></div></div>
 <div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><button id="oPause" type="button">Pause</button><button id="oUndo" type="button">Undo order</button><button id="oAll" type="button">All troops</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button">Deselect</button></div><div id="muster" hidden></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mixBtn" type="button" aria-expanded="false">Army mix</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
@@ -579,28 +579,40 @@ const WAR_COUNCIL_AUDIO = {"distant-battle": "data:audio/mpeg;base64,SUQzBAAAAAA
  }
  function arm(){
   if(!ac||(!options.music&&!options.sfx))return;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{} // iPhone: play even with the silent switch on
   if(!ctx)ctx=new ac();
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
   if(!loading){
+   // Decode the embedded tracks directly: some in-app browsers block fetch() of data: URLs.
+   const bytes=u=>{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer};
+   const decode=buf=>new Promise((ok,no)=>{const pr=ctx.decodeAudioData(buf,ok,no);if(pr&&pr.then)pr.then(ok,no)});
    loading=Promise.allSettled(Object.entries(urls).map(async ([id,name])=>{
-    const r=await fetch(WAR_COUNCIL_AUDIO[name]);
-    if(!r.ok)throw new Error('Audio unavailable');
-    const buffer=await ctx.decodeAudioData(await r.arrayBuffer());
+    const buffer=await decode(bytes(WAR_COUNCIL_AUDIO[name]));
     const source=ctx.createBufferSource(),gain=ctx.createGain();
     gain.gain.value=0;source.loop=true;source.buffer=buffer;
     source.connect(gain);gain.connect(ctx.destination);tracks[id]={source,gain};source.start();
-   })).then(mix);
+   })).then(r=>{const bad=r.filter(x=>x.status==='rejected');if(bad.length)console.warn('War Council audio:',bad.map(x=>String(x.reason)));mix()});
   }
  }
  for(const [k,b] of Object.entries(controls))b.onclick=()=>{
   options[k]=!options[k];try{localStorage.setItem(key,JSON.stringify(options))}catch{}
   labels();arm();mix();
  };
- document.addEventListener('pointerdown',arm,{passive:true});
- document.addEventListener('keydown',arm);
+ // Phones only count the end of a tap as permission to start sound, so listen for that too.
+ for(const ev of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(ev,arm,{passive:true,capture:true});
  document.addEventListener('visibilitychange',mix);
  labels();
- window.WarSound={set(mode,focus){const a=mode==='fight'||(mode==='plan'&&focus)?'field':'menu',b=mode==='fight';if(a!==scene||b!==fighting){scene=a;fighting=b;mix()}}};
+ // Synthesized cannon report: a low thump under a burst of filtered noise.
+ let noise=null,lastBoom=0;
+ function boom(level=1){
+  if(!ctx||ctx.state!=='running'||!options.sfx||document.hidden)return;const now=ctx.currentTime;if(now-lastBoom<.07)return;lastBoom=now;
+  if(!noise){noise=ctx.createBuffer(1,ctx.sampleRate*1.2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2)}
+  const out=ctx.createGain();out.gain.value=.55*level;out.connect(ctx.destination);
+  const n=ctx.createBufferSource();n.buffer=noise;n.playbackRate.value=.75+Math.random()*.2;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(1400,now);f.frequency.exponentialRampToValueAtTime(140,now+.9);
+  const ng=ctx.createGain();ng.gain.setValueAtTime(.9,now);ng.gain.exponentialRampToValueAtTime(.001,now+1.1);n.connect(f);f.connect(ng);ng.connect(out);n.start(now);n.stop(now+1.2);
+  const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(95,now);o.frequency.exponentialRampToValueAtTime(32,now+.5);const og=ctx.createGain();og.gain.setValueAtTime(1,now);og.gain.exponentialRampToValueAtTime(.001,now+.6);o.connect(og);og.connect(out);o.start(now);o.stop(now+.65);
+ }
+ window.WarSound={boom,set(mode,focus){const a=mode==='fight'||(mode==='plan'&&focus)?'field':'menu',b=mode==='fight';if(a!==scene||b!==fighting){scene=a;fighting=b;mix()}}};
 })();
 
 </script>
@@ -610,7 +622,7 @@ const TYPES={
  infantry:{label:'Infantry',hp:46,hit:12,range:23,v:39,period:.86},
  archer:{label:'Archers',hp:28,hit:9,range:139,v:44,period:1.04},
  cavalry:{label:'Cavalry',hp:45,hit:17,range:26,v:69,period:1.10},
- artillery:{label:'Artillery',hp:23,hit:19,range:332,v:24,period:1.75}
+ artillery:{label:'Artillery',hp:23,hit:38,range:332,v:24,period:1.75}
 };
 // Shared etched silhouettes for the formation pieces and brush toolbar.
 const GLYPHS={
@@ -1003,7 +1015,7 @@ function boot(){
  if(!save.scouts||typeof save.scouts!=='object')save.scouts={};
  if(!save.redIntelByLevel||typeof save.redIntelByLevel!=='object')save.redIntelByLevel={};
  const pointers=new Map();
- const MUSTER_COST={infantry:10,archer:12,cavalry:17,artillery:30};
+ const MUSTER_COST={infantry:10,archer:12,cavalry:17,artillery:60};
  const stock=()=>{const st=save.muster?.[level];return Array.isArray(st)&&st.length===4&&musterUsed(st)<=musterBudget()?st:map().stock};
  const musterUsed=st=>st.reduce((a,n,i)=>a+n*MUSTER_COST[keys[i]],0);
  const musterBudget=()=>musterUsed(map().stock);
@@ -1018,7 +1030,7 @@ function boot(){
  function renderMuster(){
   const box=$('muster');box.hidden=!mixOpen||mode!=='plan';$('mixBtn').setAttribute('aria-expanded',String(mixOpen));$('mixBtn').classList.toggle('on',mixOpen);
   if(box.hidden)return;const st=stock(),left=musterBudget()-musterUsed(st);
-  const head=document.createElement('p');head.className='muster-head';head.textContent='Muster points: '+left+' of '+musterBudget()+' left. Costs follow measured battle value: infantry 10, archers 12, cavalry 17, guns 30.';
+  const head=document.createElement('p');head.className='muster-head';head.textContent='Muster points: '+left+' of '+musterBudget()+' left. Costs follow measured battle value: infantry 10, archers 12, cavalry 17, guns 60.';
   const rows=keys.map((k,i)=>{const row=document.createElement('div');row.className='muster-row';const name=document.createElement('span');name.textContent=TYPES[k].label;
    const minus=mk('−',()=>muster(i,-1)),n=document.createElement('output'),plus=mk('+',()=>muster(i,1));n.textContent=st[i];
    minus.setAttribute('aria-label','One fewer '+TYPES[k].label);plus.setAttribute('aria-label','One more '+TYPES[k].label);plus.disabled=left<MUSTER_COST[k];minus.disabled=st[i]===0;
@@ -1325,21 +1337,21 @@ function boot(){
   ctx.save();for(let i=0;i<3;i++){const R=180+i*60,x=((t*(9+i*3)+i*w/2.6)%(w+2*R))-R,y=h*(.25+.3*i)+Math.sin(t*.05+i)*30;
    const g=ctx.createRadialGradient(x,y,R*.2,x,y,R);g.addColorStop(0,'rgba(8,18,24,.16)');g.addColorStop(1,'rgba(8,18,24,0)');ctx.fillStyle=g;ctx.fillRect(x-R,y-R,2*R,2*R)}ctx.restore()}
  // Battle effects: arrows in flight, cannon fire and smoke, melee dust and sparks, cavalry dust, and scars left on the ground.
- const scar=document.createElement('canvas'),sc=scar.getContext('2d');let fxSim=null,parts=[],lastPos=new Map(),lastMen=new Map();
+ const scar=document.createElement('canvas'),sc=scar.getContext('2d');let shake=0,fxSim=null,parts=[],lastPos=new Map(),lastMen=new Map();
  function fxReset(){fxSim=sim;parts=[];lastPos=new Map();lastMen=new Map();const {w,h}=world(map());scar.width=w;scar.height=h;sc.clearRect(0,0,w,h)}
  const add=p=>{if(parts.length<900)parts.push(p)};
  function puff(x,y,t,o={}){add({k:'puff',x,y,t0:t,dur:o.dur??1.2,r0:o.r0??4,r1:o.r1??16,col:o.col??'120,104,80',a:o.a??.35,vx:o.vx??(Math.random()-.5)*6,vy:o.vy??-4})}
  function spawnFx(f,t){const d=Math.hypot(f.tx-f.x,f.ty-f.y),J=(s)=>(Math.random()-.5)*s;
   if(f.type==='archer'){for(let i=0;i<8;i++)add({k:'arrow',x:f.x+J(14),y:f.y+J(10),tx:f.tx+J(20),ty:f.ty+J(16),t0:t+i*.035,dur:.32+d/520,arc:d*.22})}
   else if(f.type==='artillery'){const ang=Math.atan2(f.ty-f.y,f.tx-f.x),mx=f.x+Math.cos(ang)*10,my=f.y+Math.sin(ang)*10;
-   add({k:'flash',x:mx,y:my,t0:t,dur:.14});for(let i=0;i<5;i++)puff(mx+J(8),my+J(8),t+i*.04,{dur:2.6,r0:5,r1:22+i*3,col:'225,222,210',a:.5,vx:6+J(4),vy:-5+J(3)});
+   add({k:'flash',x:mx,y:my,t0:t,dur:.18});shake=Math.max(shake,t+.14);window.WarSound?.boom(f.side==='blue'?1:.75);for(let i=0;i<8;i++)puff(mx+J(10)+Math.cos(ang)*i*3,my+J(10)+Math.sin(ang)*i*3,t+i*.035,{dur:3.4,r0:6,r1:28+i*3,col:'232,229,218',a:.6,vx:7+J(5),vy:-6+J(3)});
    if(f.can){for(let i=0;i<14;i++){const a=ang+J(.5);add({k:'pellet',x:mx,y:my,tx:mx+Math.cos(a)*(d+20),ty:my+Math.sin(a)*(d+20),t0:t,dur:.18+J(.05)})}impact(f.tx,f.ty,t+.18,false)}
    else{add({k:'ball',x:mx,y:my,tx:f.tx+J(16),ty:f.ty+J(16),t0:t,dur:.2+d/1100,arc:d*.06,hit:true})}}
   else{const x=(f.x+f.tx)/2,y=(f.y+f.ty)/2;for(let i=0;i<5;i++)add({k:'spark',x:x+J(14),y:y+J(14),a:Math.random()*7,t0:t+J(.1)+.05,dur:.22});
    for(let i=0;i<2;i++)puff(x+J(22),y+J(16),t+i*.1,{dur:1.8,r0:8,r1:28,col:'196,174,130',a:.42});
    sc.fillStyle='rgba(70,55,35,.08)';sc.beginPath();sc.ellipse(x+J(20),y+J(16),10+Math.random()*8,6+Math.random()*5,Math.random()*3,0,7);sc.fill()}}
- function impact(x,y,t,crater=true){for(let i=0;i<9;i++){const a=Math.random()*7,s=20+Math.random()*40;add({k:'debris',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,t0:t,dur:.55})}
-  puff(x,y,t,{dur:1.6,r0:6,r1:26,col:'110,92,66',a:.45});
+ function impact(x,y,t,crater=true){for(let i=0;i<14;i++){const a=Math.random()*7,s=20+Math.random()*40;add({k:'debris',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,t0:t,dur:.55})}
+  puff(x,y,t,{dur:2,r0:8,r1:34,col:'110,92,66',a:.55});
   if(crater){const g=sc.createRadialGradient(x,y,1,x,y,11);g.addColorStop(0,'rgba(30,22,14,.55)');g.addColorStop(1,'rgba(30,22,14,0)');sc.fillStyle=g;sc.beginPath();sc.arc(x,y,11,0,7);sc.fill()}}
  function battleFx(){if(fxSim!==sim)fxReset();const t=sim.time;
   for(const f of sim.fx)if(!f.seen){f.seen=true;spawnFx(f,t)}
@@ -1362,7 +1374,7 @@ function boot(){
    else if(p.k==='ball'){const x=p.x+(p.tx-p.x)*f,y=p.y+(p.ty-p.y)*f,lift=Math.sin(f*Math.PI)*p.arc;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+2,3,1.6,0,0,7);ctx.fill();
     ctx.fillStyle='#1b1b1b';ctx.strokeStyle='rgba(255,240,210,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y-lift,3.2,0,7);ctx.fill();ctx.stroke();if(f>.93&&p.hit){p.hit=false;impact(p.tx,p.ty,t)}}
    else if(p.k==='pellet'){const x=p.x+(p.tx-p.x)*f,y=p.y+(p.ty-p.y)*f;ctx.fillStyle='#2b2b2b';ctx.fillRect(x-1,y-1,2,2)}
-   else if(p.k==='flash'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,16);g.addColorStop(0,'rgba(255,246,200,'+(1-f)+')');g.addColorStop(.4,'rgba(255,170,60,'+(.8*(1-f))+')');g.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,16,0,7);ctx.fill()}
+   else if(p.k==='flash'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,30);g.addColorStop(0,'rgba(255,250,215,'+(1-f)+')');g.addColorStop(.35,'rgba(255,170,60,'+(.85*(1-f))+')');g.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,30,0,7);ctx.fill()}
    else if(p.k==='spark'){const L=5+f*7;ctx.strokeStyle='rgba(255,242,190,'+(1-f)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x+Math.cos(p.a)*f*6,p.y+Math.sin(p.a)*f*6);ctx.lineTo(p.x+Math.cos(p.a)*(f*6+L),p.y+Math.sin(p.a)*(f*6+L));ctx.stroke()}
    else if(p.k==='debris'){const s=f*p.dur;ctx.fillStyle='rgba(70,52,32,'+(1-f)+')';ctx.fillRect(p.x+p.vx*s-1,p.y+p.vy*s+120*s*s-1,2.2,2.2)}}
   ctx.restore()}
@@ -1421,7 +1433,7 @@ function boot(){
   ctx.strokeStyle=live?'#fff0ae':'#a4e8ef';ctx.lineWidth=3;ctx.setLineDash([7,5]);ctx.stroke();
   const end=route.at(-1);ctx.setLineDash([]);ctx.beginPath();ctx.arc(end.x,end.y,5,0,Math.PI*2);ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.restore();
  }
- function paint(){ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.z,view.z);ctx.drawImage(bg,0,0);if(mode==='plan'){
+ function paint(){ctx.save();if(sim&&mode==='fight'&&sim.time<shake&&!paused){ctx.translate((Math.random()-.5)*3,(Math.random()-.5)*3)}ctx.translate(view.x,view.y);ctx.scale(view.z,view.z);ctx.drawImage(bg,0,0);if(mode==='plan'){
   const g=grid(map()),w=canvas.width,h=canvas.height;ctx.fillStyle='#143f6c6b';ctx.fillRect(18,g.y-27,w-36,h-g.y+20);ctx.strokeStyle='#b9e5ee';ctx.setLineDash([8,7]);ctx.strokeRect(18,g.y-23,w-36,h-g.y+13);ctx.setLineDash([]);
   ctx.textAlign='left';ctx.fillStyle='#ebf7ff';ctx.font='bold 19px system-ui';ctx.fillText('BLUE DEPLOYMENT ZONE',29,g.y-32);
   if(cursor&&keyboard){ctx.strokeStyle='#f9f4d0';ctx.lineWidth=2;ctx.strokeRect(cursor.x-22,cursor.y-18,44,36)}
