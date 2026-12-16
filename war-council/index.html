@@ -136,6 +136,19 @@ body.battle-focus{overflow:hidden}
 .mastery-lane small{color:#d2e5df;font-size:.74rem}
 .mastery-next{display:block;margin-top:auto;color:#f2d197;font-size:.72rem;font-weight:850}
 .branch .mastery-lane:disabled{opacity:.64}
+.tree-step{margin:8px 0 4px;font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;color:#9fb4ad;font-weight:800}
+.nstat{display:block;margin-top:3px;font-size:.72rem;font-weight:850;color:#b9c3b8}
+.branch button.buyable{border:2px solid var(--gold)!important;background:#2c3122;box-shadow:0 0 0 2px rgba(239,202,140,.18)}
+.branch button.buyable .nstat,.branch .mastery-lane.buyable .mastery-next{color:var(--gold)}
+.branch button.owned .nstat{color:#a8dc96}
+.branch button.locked{opacity:.5}
+.mastery-group.locked .mastery-group-title{color:#8f9d97}
+#nextStep{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.86rem;color:var(--muted)}
+#nextStep.ready{border-color:var(--gold);color:var(--gold);background:#2a2c1f}
+.goldtxt{color:var(--gold)}
+#renown{position:sticky;top:0;z-index:5;margin:8px -4px;padding:9px 12px;border:2px solid var(--gold);border-radius:10px;background:#1d2a20;color:var(--gold);font-size:1.12rem;font-weight:900;box-shadow:0 6px 14px rgba(0,0,0,.45)}
+#renown.bump{animation:bump .5s}@keyframes bump{40%{background:#4a4220}}
+.result-actions .spend{border-color:var(--gold);color:var(--gold)}
 
 #playtest-bar .credits{display:block;width:100%;font-size:11px;color:var(--muted);opacity:.8}#orders{display:grid;gap:5px;margin:8px 0 4px}#orders[hidden]{display:none}
 #orders .ocmd{display:grid;grid-template-columns:1.25fr repeat(5,minmax(0,1fr));gap:3px}#orders .ocmd button{font-size:12px;letter-spacing:-.2px}.field[data-mode="fight"] .actions button:disabled{display:none}
@@ -154,11 +167,11 @@ body.battle-focus{overflow:hidden}
 #orders #oPause{background:#efca8c;color:#1b2522;border-color:#efca8c}#orders #oPause.paused{background:#a0d7df;border-color:#a0d7df}.field:not([data-mode="plan"]) #tools{display:none}
 .capstones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}.capstone{border-color:#efca8c!important}.capstone:disabled{opacity:.72}.capstone.locked{border-style:dashed!important}.troop-icon[data-t=infantry]{color:#e9e4d6}.troop-icon[data-t=archer]{color:#9fe58c}.troop-icon[data-t=cavalry]{color:#ffcf5a}.troop-icon[data-t=artillery]{color:#ff9a55}[aria-pressed=true] .troop-icon{color:inherit}.mastery-head{margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#efca8c}\n#muster{background:#13201f;border:1px solid #3b4a42;border-radius:8px;padding:10px;margin:8px 0;display:grid;gap:6px}#muster[hidden]{display:none}.muster-head{margin:0 0 4px;color:var(--muted);font-size:14px}.muster-row{display:grid;grid-template-columns:28px 1fr 48px 34px 48px;align-items:center;gap:6px}.muster-row .troop-icon{width:26px;height:26px;color:var(--blue)}.muster-row button{min-height:44px;font-size:20px;padding:0}.muster-row output{text-align:center;font-weight:700;font-size:18px}.muster-reset{justify-self:stretch;min-height:44px;font-weight:700;border-color:#efca8c!important}#mixBtn.on{background:#2f4a46;border-color:var(--gold)}
 </style></head>
-<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 26</span></header>
+<body><main><header><div><div class="kicker">STRONGHOLDS / FIELD COMMAND LAB</div><h1>War Council</h1></div><span class="stamp">PRIVATE PLAYTEST · 27</span></header>
 <div id="playtest-bar"><span>Choose any battlefield</span><div class="audio-controls" aria-label="Audio"><button id="musicToggle" type="button">Music</button><button id="soundToggle" type="button">Battle sounds</button></div><small class="credits" title="Musopen Symphony recordings, public domain">Music: Beethoven, Egmont Overture · Brahms, Symphony No. 3 (Musopen, public domain)</small></div><div id="campaign"></div><div id="layout"><section class="field" id="battlefield"><div class="bar"><div><div class="kicker" id="stage"></div><h2 id="place"></h2></div><div class="battle-setup"><div class="red-size"><label for="redSize">Red army <output id="redTotal" for="redSize"></output></label><input id="redSize" aria-label="Red army size" type="range" min="100" max="300" step="25" value="100"></div><div class="red-size"><label for="redIntel">Red intelligence <output id="redIQ" for="redIntel"></output></label><input id="redIntel" aria-label="Red tactical intelligence" type="range" min="0" max="100" step="5" value="0"></div></div><div class="field-header"><div class="state" id="phase">Planning</div><button id="fullscreen" type="button" aria-pressed="false" title="Make the battlefield full screen">⛶ <span>Full screen</span></button><a id="openChrome" hidden target="_blank" rel="noopener">Open in Chrome</a></div></div><p id="brief"></p><p id="challenge" class="challenge"></p>
 <div class="boardbox"><canvas id="board" width="900" height="540" aria-label="Battle map. Tap a Blue troop to pick it up, then tap an open spot in the Blue zone. Drag from a troop to draw its route." tabindex="0"></canvas><div id="overlay" role="region" aria-label="Battle result" hidden></div></div>
 <div class="field-controls" aria-label="Battlefield controls"><div class="focus-exit-slot"></div><div class="control-scroll"><div id="tools" aria-label="Formation brushes"></div><div id="orders" aria-label="Battle orders" hidden><div class="ocmd"><button id="oPause" type="button">Pause</button><button id="oUndo" type="button" title="Undo your last order">Undo</button><button id="oHold" type="button">Hold</button><button id="oCharge" type="button">Charge</button><button id="oBait" type="button" title="Advance until Red notices, then fall back and lure them after you">Bait</button><button id="oClear" type="button" title="Deselect everything">Clear</button></div><div class="otype" aria-label="Select by troop type"><button id="oAll" type="button" title="Select all your regiments">All</button></div></div><div id="muster" hidden></div><p class="hint" id="hint" aria-live="polite"></p><div class="actions"><button id="preset">Quick formation</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="mixBtn" type="button" aria-expanded="false">Army mix</button><button id="speed" hidden>Speed ×1</button></div></div><div class="launch"><button id="go" class="primary">Start battle</button><button id="nextGame" class="primary" type="button" hidden>Next Game</button></div></div></section>
-<aside><div class="kicker">THE UPGRADE TREE</div><h2>Drill yard</h2><p>Spend battle points on Attack, Movement, Defense, or Intelligence. Each perk opens two specialties you can keep ranking up.</p><div id="renown"></div><p class="point-rules">Wins earn points for surviving troops, speed, and challenge, even on a replay. A first clear earns a bonus. Unspent points carry into the next battle.</p><div id="tree"></div><div class="reset-tools"><button id="resetUpgrades" type="button">Reset upgrades</button><p id="upgradeResetStatus" role="status">Clear all abilities and ranks. Keep your maps and refund the points.</p><button id="reset" type="button">Reset entire playtest</button></div></aside></div><footer>A separate experiment. The original Field Command and Dominion are unchanged.</footer></main><script>
+<aside><div class="kicker">THE UPGRADE TREE</div><h2>Drill yard</h2><p>Every battle earns points, win or lose. In each branch: <b>1</b> learn the foundation, <b>2</b> pick a specialty, <b>3</b> rank it up, <b>4</b> unlock its mastery. <b class="goldtxt">Gold cards</b> are ones you can buy now.</p><div id="renown"></div><p class="point-rules">Losses pay for the damage you dealt. Wins add surviving troops, speed, and challenge, even on a replay. A first clear earns a bonus. Unspent points carry into the next battle.</p><div id="tree"></div><div class="reset-tools"><button id="resetUpgrades" type="button">Reset upgrades</button><p id="upgradeResetStatus" role="status">Clear all abilities and ranks. Keep your maps and refund the points.</p><button id="reset" type="button">Reset entire playtest</button></div></aside></div><footer>A separate experiment. The original Field Command and Dominion are unchanged.</footer></main><script>
 'use strict';
 
 // Map geometry is in battlefield coordinates, not screen pixels.
@@ -519,39 +532,45 @@ if (typeof module !== 'undefined') module.exports = EXTRA_MAPS;
     return 46 + 12 * n + Math.floor(n * (n - 1) / 2);
   };
 
-  function render(container, { branch, ranks = {}, owned = [], points = 0, disabled = false, onBuy }) {
-    const unlocked = Object.entries(lanes).filter(([parent]) => parent[0] === branch && owned.includes(parent));
-    if (!unlocked.length) return;
+  function render(container, { branch, ranks = {}, owned = [], points = 0, disabled = false, onBuy, effect = () => '', specName = {}, offer = () => {} }) {
+    const groups = Object.entries(lanes).filter(([parent]) => parent[0] === branch);
     const doc = container.ownerDocument;
     const section = doc.createElement('div');
     section.className = 'mastery';
-    for (const [parent, entries] of unlocked) {
+    const step = doc.createElement('div');
+    step.className = 'tree-step';
+    step.textContent = '3 · Ranks: repeatable, each costs a little more';
+    section.append(step);
+    for (const [parent, entries] of groups) {
+      const open = owned.includes(parent), sname = specName[parent] || paths[parent][0];
       const group = doc.createElement('div');
-      group.className = 'mastery-group';
+      group.className = 'mastery-group' + (open ? '' : ' locked');
       const label = doc.createElement('div');
       label.className = 'mastery-group-title';
-      label.textContent = paths[parent][0] + ' mastery';
+      label.textContent = sname + ' ranks' + (open ? '' : ' · 🔒 learn ' + sname + ' to open');
       group.setAttribute('role', 'group');
       group.setAttribute('aria-label', label.textContent);
       group.append(label);
+      if (!open) { section.append(group); continue; }
       const list = doc.createElement('div');
       list.className = 'mastery-lanes';
       for (const lane of entries) {
-        const rank = rankOf(ranks[lane.id]), price = cost(rank);
+        const rank = rankOf(ranks[lane.id]), price = cost(rank), can = open && !disabled && points >= price;
+        if (open) offer(lane.name + ' rank ' + (rank + 1), price, can);
         const b = doc.createElement('button');
         b.type = 'button';
-        b.className = 'mastery-lane';
+        b.className = 'mastery-lane' + (can ? ' buyable' : '') + (open ? '' : ' locked');
         b.dataset.lane = lane.id;
-        b.disabled = disabled || points < price;
+        b.disabled = !can;
         b.setAttribute('aria-label', lane.name + ', rank ' + rank + '. Upgrade to rank ' + (rank + 1) + ' for ' + price + ' points. ' + lane.detail);
         const name = doc.createElement('span'), current = doc.createElement('span'), detail = doc.createElement('small'), next = doc.createElement('span');
         name.className = 'mastery-name';
         name.textContent = lane.name;
         current.className = 'mastery-rank';
-        current.textContent = 'Rank ' + rank;
+        current.textContent = 'Rank ' + rank + (rank ? ' · ' + effect(lane.id, rank) : '');
         detail.textContent = lane.detail;
         next.className = 'mastery-next';
-        next.textContent = 'Rank ' + (rank + 1) + ' · ' + price + ' pts';
+        next.textContent = !open ? '🔒 Locked' : disabled ? price + ' pts · between battles' : can ? 'Tap: rank ' + (rank + 1) + ' → ' + effect(lane.id, rank + 1) + ' · ' + price + ' pts' : 'Rank ' + (rank + 1) + ' · ' + price + ' pts · need ' + (price - points) + ' more';
         b.append(name, current, detail, next);
         b.addEventListener('click', () => onBuy(lane.id));
         list.append(b);
@@ -858,7 +877,7 @@ function challengeScore(map,redCount,redIntel){
 }
 function battleScore({win,b,r,redStart,time,limit=50,paceTarget=limit*.5,challenge={stage:0,army:0,intelligence:0}}){
  const damage=clamp((redStart-r)/Math.max(1,redStart),0,1);
- const outcome=win?12:damage>0?Math.max(1,Math.floor(damage*8)):0;
+ const outcome=win?12:damage>0?Math.max(2,Math.floor(damage*20)):0;
  const survivors=win?b:0;
  const pace=win?Math.floor(15*clamp((paceTarget*2.2-time)/(paceTarget*1.65),0,1)):0;
  const difficulty=win?challenge.stage+challenge.army+challenge.intelligence:0;
@@ -1042,7 +1061,7 @@ function boot(){
  const offerChrome=()=>{chrome.hidden=false};if(inApp||!document.fullscreenEnabled)offerChrome();
  chrome.addEventListener('click',()=>{navigator.clipboard?.writeText(ART_URL).then(()=>refresh('Opening Chrome. If it did not open, the game link is copied: paste it into Chrome.'),()=>{})});
  const portrait=matchMedia('(orientation: portrait)');
- const leaveOnPortrait=()=>{if(!portrait.matches||!inFocus())return;if(document.fullscreenElement===field)document.exitFullscreen().catch(()=>{});field.classList.remove('focus-mode');syncFocus();requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}))};
+ const leaveOnPortrait=()=>{if(!portrait.matches||!inFocus())return;if(document.fullscreenElement===field)document.exitFullscreen().catch(()=>{});field.classList.remove('focus-mode');syncFocus();setTimeout(()=>{const bb=document.querySelector('.boardbox').getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+bb.bottom-6),behavior:'smooth'})},350)};
  portrait.addEventListener?.('change',leaveOnPortrait);window.addEventListener('orientationchange',()=>setTimeout(leaveOnPortrait,250));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&field.classList.contains('focus-mode')){field.classList.remove('focus-mode');syncFocus();expand.focus();}});
  let save=blank();try{const s=JSON.parse(localStorage.getItem('war-council-01'));save=restoreSave(s)}catch{}
@@ -1091,20 +1110,33 @@ function boot(){
   $('go').hidden=mode==='done';$('go').disabled=!plan||!placed.size;$('go').textContent=plan?'Start battle':'Fighting…';
   const nextGame=$('nextGame');nextGame.hidden=mode!=='done'||level+1===MAPS.length;nextGame.disabled=!canAdvance();nextGame.title='Continue to the next battlefield';
   $('speed').hidden=mode!=='fight';$('orders').hidden=mode!=='fight';$('oPause').textContent=paused?'Resume':'Pause';$('oUndo').disabled=!orderHist.length;if(sim){const lb=liveBlue();$('oAll').setAttribute('aria-pressed',String(lb.length>0&&lb.every(u=>selected.has(u))))}if(sim)for(const k of keys){const b=$('oT_'+k);if(!b)continue;const us=sim.units.filter(u=>u.side==='blue'&&u.type===k&&fighting(u));b.disabled=!us.length;b.querySelector('small').textContent=us.length;b.setAttribute('aria-pressed',String(us.length>0&&us.every(u=>selected.has(u))))}$('oPause').classList.toggle('paused',paused);$('speed').textContent='Speed ×'+speed;
-  $('renown').textContent=save.renown+' battle points available';$('reset').disabled=mode==='fight';$('resetUpgrades').disabled=mode==='fight'||(!save.owned.length&&!Object.values(save.ranks).some(n=>n>0));
-  const node=(id,name,desc,cost,root)=>{const b=mk(name,()=>{save.owned.push(id);save.renown-=cost;persist();refresh()});const d=document.createElement('small');d.textContent=desc+' '+(save.owned.includes(id)?'Learned':'· '+cost+(cost===1?' point':' points'));b.append(d);b.disabled=mode==='fight'||save.owned.includes(id)||save.renown<cost||(root&&!save.owned.includes(root));if(save.owned.includes(id))b.className='owned';return b};
-  $('tree').replaceChildren(...BRANCHES.map(([name,id,base,d0,x,n1,d1,y,n2,d2])=>{const box=document.createElement('div');box.className='branch';const title=document.createElement('strong');const sb=styleBonus(id,save.owned,save.ranks);title.textContent=name+(id==='i'?' · '+intelligence(save.owned).percent+'%':'')+' · army +'+(id==='i'?sb+' '+STYLE[id][0]:sb+'% '+STYLE[id][0]);title.title='Every 25 points spent in this branch adds 1, up to 20.';const fork=document.createElement('div');fork.className='fork';fork.append(node(x,n1,d1,PERK_COST,id),node(y,n2,d2,PERK_COST,id));box.append(title,node(id,base,d0,FOUNDATION_COST),fork);
-   WarMastery.render(box,{branch:id,ranks:save.ranks,owned:save.owned,points:save.renown,disabled:mode==='fight',onBuy:buyRank});
+  {const rn=$('renown'),t='⚜ '+save.renown+' battle points to spend';if(rn.textContent&&rn.textContent!==t){rn.classList.remove('bump');void rn.offsetWidth;rn.classList.add('bump')}rn.textContent=t}$('reset').disabled=mode==='fight';$('resetUpgrades').disabled=mode==='fight'||(!save.owned.length&&!Object.values(save.ranks).some(n=>n>0));
+  const offers=[],offer=(name,cost,can)=>offers.push({name,cost,can}),baseName=Object.fromEntries(BRANCHES.map(r=>[r[1],r[2]]));
+  const node=(id,name,desc,cost,root)=>{const own=save.owned.includes(id),lockedBy=root&&!save.owned.includes(root),fight=mode==='fight',can=!own&&!lockedBy&&!fight&&save.renown>=cost;
+   const b=mk(name,()=>{if(b.disabled)return;save.owned.push(id);save.renown-=cost;persist();refresh();document.querySelector('[data-node="'+id+'"]')?.scrollIntoView({block:'nearest'})});b.dataset.node=id;
+   const d=document.createElement('small');d.textContent=desc;const st=document.createElement('span');st.className='nstat';
+   st.textContent=own?'✓ Learned':lockedBy?'🔒 Learn '+baseName[root]+' first · '+cost+' pts':fight?cost+' pts · between battles':can?'Tap to learn · '+cost+' pts':cost+' pts · need '+(cost-save.renown)+' more';
+   b.append(d,st);b.disabled=!can;if(own)b.className='owned';else if(can)b.classList.add('buyable');else if(lockedBy)b.classList.add('locked');
+   if(!own&&!lockedBy)offer(name,cost,can);return b};
+  const stepLbl=t=>{const e=document.createElement('div');e.className='tree-step';e.textContent=t;return e};
+  $('tree').replaceChildren(...BRANCHES.map(([name,id,base,d0,x,n1,d1,y,n2,d2])=>{const box=document.createElement('div');box.className='branch';const title=document.createElement('strong');const sb=styleBonus(id,save.owned,save.ranks);title.textContent=name+(id==='i'?' · '+intelligence(save.owned).percent+'%':'')+' · army +'+(id==='i'?sb+' '+STYLE[id][0]:sb+'% '+STYLE[id][0]);title.title='Every 25 points spent in this branch adds 1, up to 20.';const fork=document.createElement('div');fork.className='fork';fork.append(node(x,n1,d1,PERK_COST,id),node(y,n2,d2,PERK_COST,id));box.append(title,stepLbl('1 · Foundation'),node(id,base,d0,FOUNDATION_COST),stepLbl('2 · Specialty: pick one or both'),fork);
+   WarMastery.render(box,{branch:id,ranks:save.ranks,owned:save.owned,points:save.renown,disabled:mode==='fight',onBuy:buyRank,effect:rankText,specName:{[x]:n1,[y]:n2},offer});
    const caps=CAPSTONES.filter(([p])=>p[0]===id),specName={[x]:n1,[y]:n2};
-   {const head=document.createElement('div');head.className='mastery-head';head.textContent='Masteries · top tier';const row=document.createElement('div');row.className='capstones';
+   {const head=stepLbl('4 · Mastery: top tier');const row=document.createElement('div');row.className='capstones';
     for(const [p,cid,cname,cdesc] of caps){const have=(Number(save.ranks[p+'1'])||0)+(Number(save.ranks[p+'2'])||0),spec=save.owned.includes(p),ready=spec&&have>=CAPSTONE_RANKS,own=save.owned.includes(cid);
-     const need=!spec?'🔒 Learn '+specName[p]+', then put '+CAPSTONE_RANKS+' ranks into its upgrades.':'🔒 Put '+CAPSTONE_RANKS+' ranks into '+specName[p]+' upgrades ('+Math.min(have,CAPSTONE_RANKS)+'/'+CAPSTONE_RANKS+').';
-     const b=node(cid,'★ '+cname,ready||own?cdesc:cdesc+' '+need,CAPSTONE_COST);
-     if(!ready&&!own){b.disabled=true;b.classList.add('locked')}b.classList.add('capstone');row.append(b)}
+     const need=!spec?'🔒 Learn '+specName[p]+', then '+CAPSTONE_RANKS+' ranks in it':'🔒 '+CAPSTONE_RANKS+' ranks in '+specName[p]+' ('+Math.min(have,CAPSTONE_RANKS)+'/'+CAPSTONE_RANKS+')';
+     const before=offers.length,b=node(cid,'★ '+cname,cdesc,CAPSTONE_COST);
+     if(!ready&&!own){offers.length=before;b.disabled=true;b.classList.remove('buyable');b.classList.add('locked');b.querySelector('.nstat').textContent=need+' · '+CAPSTONE_COST+' pts'}b.classList.add('capstone');row.append(b)}
     box.append(head,row)}
    return box}));
+  {let g=$('nextStep');if(!g){g=document.createElement('p');g.id='nextStep';$('renown').after(g)}
+   const can=offers.filter(o=>o.can).sort((a,b)=>a.cost-b.cost),cheap=offers.filter(o=>!o.can).sort((a,b)=>a.cost-b.cost)[0];
+   g.className=can.length?'ready':'';
+   g.textContent=mode==='fight'?'Upgrades open again after the battle.':can.length?'You can buy now (gold cards): '+can.slice(0,4).map(o=>o.name+' '+o.cost).join(' · ')+(can.length>4?' · +'+(can.length-4)+' more':''):cheap?'Next upgrade: '+cheap.name+' · '+cheap.cost+' pts. You need '+(cheap.cost-save.renown)+' more. Every battle earns points, win or lose.':'Every upgrade is learned.'}
   paint();
  }
+ function rankText(id,r){const f=1-1/(1+.35*r),c={aa1:.36,aa2:.36,ab1:.36,ab2:.36,ma1:.25,ma2:.16,mb1:.23,mb2:.29,da2:.30,db1:.30,db2:.30}[id];
+  if(c)return '+'+Math.round(c*f*100)+'%';if(id==='da1')return '−'+Math.round(.24*f*100)+'% damage';return Math.round(f*100)+'% sharper'}
  function buyRank(id){
   const parent=Object.keys(WarMastery.lanes).find(key=>WarMastery.lanes[key].some(lane=>lane.id===id));
   if(mode==='fight'||!parent||!save.owned.includes(parent))return;
@@ -1334,6 +1366,7 @@ function boot(){
   const actions=document.createElement('div');actions.className='result-actions';
   const repeat=mk('Repeat battle',()=>{if(mode!=='done')return;mode='plan';sim=null;scout(true);persist();$('overlay').hidden=true;refresh('Your formation is unchanged. Scout the new Red line, then adjust or start again.');$('go').focus({preventScroll:true});});
   actions.append(repeat);
+  const spend=mk('Spend '+save.renown+' pts ↓',()=>{if(inFocus())expand.onclick();setTimeout(()=>{document.querySelector('aside').scrollIntoView({behavior:'smooth',block:'start'})},250)});spend.className='spend';actions.append(spend);
   const next=canAdvance()?mk('Next Game',advance):null;
   if(next){next.className='primary';actions.append(next);}
   $('overlay').replaceChildren(h,p,detail,actions);$('overlay').hidden=false;refresh();
