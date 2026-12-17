@@ -76,9 +76,15 @@
     </div>
   </aside>
 
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./prayers-sw.js", {scope:"./", updateViaCache:"none"}).catch(() => {});
+    }
+  </script>
   <script src="config.js?v=25"></script>
   <script src="prayers-offline.js?v=14"></script>
   <script src="app.js?v=33"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>
 </html>
+
