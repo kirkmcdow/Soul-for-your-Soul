@@ -399,20 +399,16 @@
       </form>`}
       ${sections.map((s) => {
         const library = s.playlists.find(p => p.featured);
-        const lists = library ? s.playlists.filter(p => p !== library) : s.playlists;
+        const lists = library ? s.playlists.filter(p => p.id !== library.id) : s.playlists;
         return `
         <section class="collection" aria-label="${esc(s.heading)}">
-          ${library ? `<h2 class="collection-title"><a class="tile big" href="#/${library.slug}">
+          ${library ? `<h2 class="collection-title"><a class="tile big" href="#/${library.slug}" aria-label="Play all: ${esc(s.heading)}" ${playlistStats(library) ? `aria-describedby="stats-${library.slug}"` : ""}>
             <span class="tile-name">${esc(s.heading)}</span>
-            <span class="tile-note">Full library</span>
-          </a></h2>` : `<h2>${esc(s.heading)}</h2>`}
+            <span class="tile-note">▶ Play all${library.note ? ` · ${esc(library.note)}` : ""}</span>
+            ${playlistStats(library)}
+          </a></h2>${hasOffline(library) ? `<div class="offline-menu-tile">${offlineMenu(library)}</div>` : ""}` : `<h2>${esc(s.heading)}</h2>`}
           ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
-          ${library || lists.length ? `<div class="grid">
-            ${library ? `${hasOffline(library)?'<div class="offline-menu-tile">':""}<a class="tile library-tile" href="#/${library.slug}" aria-label="All Tracks: ${esc(s.heading)}" ${Number.isFinite(library.seconds) ? `aria-describedby="stats-${library.slug}"` : ""}>
-              <span class="tile-name">All Tracks</span>
-              <span class="tile-note">Play the full library</span>
-              ${playlistStats(library)}
-            </a>${offlineMenu(library)}${hasOffline(library)?"</div>":""}` : ""}
+          ${lists.length ? `<div class="grid">
             ${lists.map((p) => `
               ${hasOffline(p)?'<div class="offline-menu-tile">':""}<a class="tile" href="#/${p.slug}">
                 <span class="tile-name">${esc(p.name)}</span>
@@ -444,7 +440,7 @@
         <h3>How do I listen without internet?</h3>
         <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
         <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> or <strong>Download available songs</strong>, depending on the playlist. Tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
-        <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads, and selected tracks are available from Soul for Your Soul and Sanctified.</p>
+        <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads, and selected tracks are available from Rooted, Soul for Your Soul, and Sanctified.</p>
         <div data-off-device>
           <h3>Manage downloads</h3>
           <p>Free up space by removing all music saved by this app on this device. Your playlists and YouTube downloads won’t change.</p>
