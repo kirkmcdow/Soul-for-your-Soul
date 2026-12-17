@@ -401,9 +401,9 @@
         <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-pressed="false">Full screen</button>
       </section>
       <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note" aria-live="polite">Checking the past 30 days…</span></a>
-      ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="tile release-entry" aria-labelledby="home-download-title">
-        <span class="tile-name" id="home-download-title">Downloaded Songs</span>
-        <span class="tile-note" data-offline-summary role="status">Checking this device…</span>
+      ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="download-status-strip" aria-labelledby="home-download-title">
+        <h2 id="home-download-title">Downloaded Songs</h2>
+        <p data-offline-summary role="status">Checking this device…</p>
       </section>` : ""}
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
