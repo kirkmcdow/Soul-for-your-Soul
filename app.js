@@ -334,12 +334,24 @@
     }
     return null;
   })();
+  const inReleaseMonth = song => {
+    const at=Date.parse(song.date);
+    return at>=openedAt-30*releaseDay && at<=openedAt;
+  };
+  const afterReleaseVisit = song => Date.parse(song.date)>previousVisit.at ||
+    (Date.parse(song.date)>previousVisit.checked && !previousVisit.ids?.includes(song.id));
+  const recentReleases = result => result.songs.filter(inReleaseMonth);
+  const personalReleases = result => {
+    const recent=recentReleases(result);
+    return previousVisit && Number.isFinite(previousVisit.at) ? recent.filter(afterReleaseVisit) : recent;
+  };
   function refreshReleaseNote() {
     const note = $("#release-note");
     releaseFetch().then(result => {
-      if (!note?.isConnected || !result || !previousVisit) return;
-      const size=result.latest.length;
-      if (size) note.textContent = size+" "+(size===1?"release":"releases")+" since your last visit";
+      if (!note?.isConnected) return;
+      if (!result) { note.textContent="Open to check the past 30 days"; return; }
+      const size=personalReleases(result).length;
+      note.textContent = `${size} new ${size===1?"release":"releases"} for you · past 30 days`;
     });
   }
   async function renderNewReleases() {
@@ -351,8 +363,8 @@
     if(!anchor?.isConnected) return;
     if(!data){anchor.textContent="Couldn’t check for new releases. Reconnect and refresh the page to try again.";return;}
     const previous=!!previousVisit;
-    const picks=showRecent?data.songs.filter(s=>Date.parse(s.date)>openedAt-30*releaseDay):data.latest;
-    const intro=showRecent?"The past 30 days, newest first.":previous?"Released since your last visit.":"Your first visit: releases from the past week.";
+    const picks=showRecent?recentReleases(data):personalReleases(data);
+    const intro=showRecent?"The past 30 days, newest first.":previous?"New since your last visit, from the past 30 days.":"Your first visit: releases from the past 30 days.";
     const checked=new Date(data.checked).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     const delayed=Date.now()-data.checked>4*3600000 || !navigator.onLine;
     const groups=s=>Array.from(new Set(s.playlists.map(id=>playlists.find(p=>p.id===id)?.section).filter(Boolean))).join(" · ");
@@ -388,12 +400,11 @@
         <div class="record" aria-hidden="true"></div>
         <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-pressed="false">Full screen</button>
       </section>
-      ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="home-download-summary" aria-labelledby="home-download-title">
-        <h2 id="home-download-title">Downloaded songs</h2>
-        <p data-offline-summary role="status">Checking this device…</p>
-        <p>Counts only songs this app can save. YouTube downloads are separate.</p>
+      <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note" aria-live="polite">Checking the past 30 days…</span></a>
+      ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="tile release-entry" aria-labelledby="home-download-title">
+        <span class="tile-name" id="home-download-title">Downloaded Songs</span>
+        <span class="tile-note" data-offline-summary role="status">Checking this device…</span>
       </section>` : ""}
-      <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note">See what’s new across all playlists</span></a>
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
       </form>`}
@@ -440,7 +451,7 @@
         <h3>How do I listen without internet?</h3>
         <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
         <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> or <strong>Download available songs</strong>, depending on the playlist. Tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
-        <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads, and selected tracks are available from Rooted, Soul for Your Soul, and Sanctified.</p>
+        <p>These are audio copies, separate from YouTube Downloads. Prayers and Narrow Road have in-app downloads. Selected tracks are available from Rooted, Soul for Your Soul, and Sanctified.</p>
         <div data-off-device>
           <h3>Manage downloads</h3>
           <p>Free up space by removing all music saved by this app on this device. Your playlists and YouTube downloads won’t change.</p>
