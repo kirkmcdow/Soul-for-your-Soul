@@ -622,7 +622,7 @@
       const rows = playlist ? (await loadPlaylistArt())[playlist.id] : null;
       if (playlist && !Array.isArray(rows)) throw Error("Playlist unavailable");
       const covers = playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
-        return ownArt.get(videoId) || {videoId,name:splitTitle(title).name,artist:playlist.section,art:`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`};
+        return ownArt.get(videoId) || {videoId,name:splitTitle(title).name,artist:playlist.section,autoArtwork:true,art:`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`};
       }) : curated.filter(cover => !cover.hideInLegacy);
       if (!gallery.isConnected || routeKey !== galleryActive) return;
       if (!covers.length) { status.textContent = "No covers are available yet."; return; }
@@ -686,10 +686,29 @@
       clearTimeout(slideTimer); slideTimer=null;
       deck.classList.remove("is-coasting"); translate(0);
     };
+    // Keep the list and moving slides lightweight. Only the open cover asks
+    // for its larger original; do not swap in a missing-image stand-in.
+    const sharpCoverUrls = new Map();
+    let coverArtRevision = 0;
+    const openArtwork = cover => {
+      const revision = ++coverArtRevision;
+      const ready = sharpCoverUrls.get(cover.videoId);
+      img.src = ready || cover.art;
+      if (!cover.autoArtwork || ready || !navigator.onLine) return;
+      const url = `https://i.ytimg.com/vi/${cover.videoId}/maxresdefault.jpg`;
+      const full = new Image();
+      full.src = url;
+      full.decode().then(() => {
+        if (full.naturalWidth < 800 || Math.abs(full.naturalWidth/full.naturalHeight - 16/9) > .03) return;
+        if (sharpCoverUrls.size >= 24) sharpCoverUrls.delete(sharpCoverUrls.keys().next().value);
+        sharpCoverUrls.set(cover.videoId,url);
+        if (revision === coverArtRevision && dialog.open) img.src = url;
+      }).catch(() => { /* Keep the original thumbnail when HD is unavailable. */ });
+    };
     const coverAt = (name, item) => {
       const photo=qs(name);
       photo.hidden=!item;
-      if(item) photo.src=item.art; else photo.removeAttribute("src");
+      if(item) photo.src=sharpCoverUrls.get(item.videoId) || item.art; else photo.removeAttribute("src");
     };
     const updateImage = () => {
       // Bound the drag to the enlarged image, not the viewport or the next sleeve.
@@ -729,7 +748,7 @@
       coverAt("following",covers[index+1]);
       dialog.querySelector("h2").textContent = cover.name;
       qs("page").textContent = `${cover.artist} · ${index + 1} of ${covers.length}`;
-      img.src = cover.art;
+      openArtwork(cover);
       img.alt = `Cover art for ${cover.name} by ${cover.artist}`;
       reset();
       refreshTransport();
