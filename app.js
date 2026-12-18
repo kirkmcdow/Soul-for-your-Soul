@@ -46,7 +46,7 @@
 
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const artLink = p => `<a class="playlist-art-link" href="#/cover-art/${p.slug}" aria-label="Cover art: ${esc(p.featured ? p.section : p.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m6 16 4-4 3 3 2-2 3 3"/><circle cx="15.5" cy="9.5" r="1"/></svg>Cover art</a>`;
+  const artLink = p => `<a class="playlist-art-link" data-art-playlist="${esc(p.id)}" href="#/cover-art/${p.slug}" aria-label="Cover art: ${esc(p.featured ? p.section : p.name)}"><span class="playlist-art-label">Cover art</span><span class="playlist-art-chevron" aria-hidden="true">›</span></a>`;
   const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>${Offline.partial(p.id)?"Download available songs":"Download playlist"}</a><span class="tile-stats" data-offline-saved="${p.id}">Checking downloads…</span>`:"";
   const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
@@ -525,6 +525,7 @@
     Offline?.refreshBadge(view);
     Offline?.mountDevice(view.querySelector("[data-off-device]"));
     setupHomeHelp();
+    void paintPlaylistArtStrips();
     refreshReleaseNote();
     syncScreen();
     $("#home-fullscreen").onclick = async () => {
@@ -580,6 +581,34 @@
     }).catch(error => { galleryRequest = null; throw error; });
     return galleryRequest;
   }
+  let stripRequest;
+  async function paintPlaylistArtStrips() {
+    const links = [...view.querySelectorAll("[data-art-playlist]")];
+    try {
+      if (!stripRequest) stripRequest = (async()=>{
+        const file = await fetch("./playlist-art-strips.json");
+        if (!file.ok) throw Error("Cover strips unavailable");
+        const index = await file.json();
+        const preview = new Image();
+        preview.src = "./playlist-art-strips.webp";
+        await preview.decode();
+        return index;
+      })().catch(error => {stripRequest=null;throw error;});
+      const index=await stripRequest;
+      const total=Object.keys(index).length;
+      for (const link of links) {
+        const entry=index[link.dataset.artPlaylist];
+        if (!link.isConnected || !entry || !Number.isInteger(entry[0]) || entry[0]<0 || entry[0]>=total) continue;
+        const art=document.createElement("span");
+        art.className="playlist-art-image";
+        art.setAttribute("aria-hidden","true");
+        art.style.backgroundSize=`100% ${total*100}%`;
+        art.style.backgroundPosition=`right ${total<2 ? 0 : entry[0]*100/(total-1)}%`;
+        link.prepend(art);
+      }
+    } catch { /* The gallery link remains clear and usable offline. */ }
+  }
+
   async function renderCoverGallery(playlist) {
     const routeKey=galleryActive;
     const name=playlist && (playlist.featured ? playlist.section : playlist.name);

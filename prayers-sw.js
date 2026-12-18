@@ -1,11 +1,11 @@
 "use strict";
 const root = new URL("./", self.location.href);
 const prefix = "music-for-the-spirit-shell-";
-const cacheName = prefix + "offline-v33";
+const cacheName = prefix + "offline-v34";
 const url = p => new URL(p, root).href;
 const index = url("index.html");
-const critical = ["style.css?v=34", "config.js?v=25", "prayers-offline.js?v=16", "app.js?v=43"];
-const optional = ["playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=7","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
+const critical = ["style.css?v=35", "config.js?v=25", "prayers-offline.js?v=16", "app.js?v=44"];
+const optional = ["playlist-art-strips.webp","playlist-art-strips.json","playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=7","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
 const files = new Map([...critical,...optional].map(p => [new URL(p, root).pathname,url(p)]));
 const rootPath = root.pathname;
 const appPaths = new Set([rootPath,rootPath.slice(0,-1),new URL(index).pathname]);
@@ -48,7 +48,7 @@ self.addEventListener("fetch", event => {
   const cache = await caches.open(cacheName);
   const exact = await cache.match(u.href);
   const fallback = exact || await cache.match(pinned);
-  if (u.pathname === new URL("config.js",root).pathname || u.pathname === new URL("recent-releases.json",root).pathname || u.pathname === new URL("playlist-covers.json",root).pathname || u.pathname === new URL("cover-gallery.json",root).pathname) {
+  if (u.pathname === new URL("config.js",root).pathname || u.pathname === new URL("recent-releases.json",root).pathname || u.pathname === new URL("playlist-covers.json",root).pathname || u.pathname === new URL("cover-gallery.json",root).pathname || u.pathname === new URL("playlist-art-strips.json",root).pathname || u.pathname === new URL("playlist-art-strips.webp",root).pathname) {
    if (self.navigator.onLine === false && fallback) return fallback;
    const response = await preferNetwork(request,fallback);
    if (response !== fallback) {
