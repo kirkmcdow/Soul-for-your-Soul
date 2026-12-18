@@ -46,6 +46,7 @@
 
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const artLink = p => `<a class="playlist-art-link" href="#/cover-art/${p.slug}" aria-label="Cover art: ${esc(p.featured ? p.section : p.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m6 16 4-4 3 3 2-2 3 3"/><circle cx="15.5" cy="9.5" r="1"/></svg>Cover art</a>`;
   const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>${Offline.partial(p.id)?"Download available songs":"Download playlist"}</a><span class="tile-stats" data-offline-saved="${p.id}">Checking downloads…</span>`:"";
   const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
@@ -219,11 +220,15 @@
     state.playlistPlayer = null;
     state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
-    if (h !== "cover-art") view.querySelector(".cover-viewer[open]")?.close();
-    if (galleryActive && h !== "cover-art") galleryPosition = window.scrollY;
-    galleryActive = h === "cover-art";
-    document.body.classList.toggle("cover-gallery-open", galleryActive);
-    if (galleryActive) return renderCoverGallery();
+    const artPlaylist = h.startsWith("cover-art/") ? bySlug[h.slice(10)] : null;
+    const artRoute = h === "cover-art" || Boolean(artPlaylist);
+    if (galleryActive && (!artRoute || galleryActive !== h)) {
+      galleryPositions.set(galleryActive,window.scrollY);
+      view.querySelector(".cover-viewer[open]")?.close();
+    }
+    galleryActive = artRoute ? h : "";
+    document.body.classList.toggle("cover-gallery-open", artRoute);
+    if (artRoute) return renderCoverGallery(artPlaylist);
     if (h === "new-releases") return renderNewReleases();
     if (h === "all") return renderList(null);
     if (bySlug[h]) {
@@ -244,6 +249,14 @@
   let jumpToDownloads=false;
   view.addEventListener("click", (e) => {
     if(e.target.closest("[data-download-menu]")&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)jumpToDownloads=true;
+    const galleryLink = e.target.closest(".playlist-art-link");
+    if (galleryLink && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      homeArtScroll = window.scrollY;
+      history.pushState({ openedGalleryFromHome: true }, "", galleryLink.getAttribute("href"));
+      route();
+      return;
+    }
     if (!buttonsOnly || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (!document.body.classList.contains("home")) return;
     const tile = e.target.closest("a.tile[href^='#/']");
@@ -407,7 +420,6 @@
         <div class="welcome-copy">
           <p class="eyebrow">Music for the Spirit</p>
           <p class="welcome-title">${esc(C.tagline)}</p>
-          <a class="welcome-gallery" href="#/cover-art"><span class="welcome-gallery-text">Flip Through the Covers <small>Look closer while the music plays.</small></span><span class="welcome-gallery-arrow" aria-hidden="true">›</span></a>
         </div>
         <div class="record" aria-hidden="true"></div>
         <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
@@ -429,15 +441,15 @@
             <span class="tile-name">${esc(s.heading)}</span>
             <span class="tile-note">▶ Play all${library.note ? ` · ${esc(library.note)}` : ""}</span>
             ${playlistStats(library)}
-          </a></h2>${hasOffline(library) ? `<div class="offline-menu-tile">${offlineMenu(library)}</div>` : ""}` : `<h2>${esc(s.heading)}</h2>`}
+          </a></h2><div class="playlist-actions">${artLink(library)}${offlineMenu(library)}</div>` : `<h2>${esc(s.heading)}</h2>`}
           ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
           ${lists.length ? `<div class="grid">
             ${lists.map((p) => `
-              ${hasOffline(p)?'<div class="offline-menu-tile">':""}<a class="tile" href="#/${p.slug}">
+              <div class="playlist-card"><a class="tile" href="#/${p.slug}">
                 <span class="tile-name">${esc(p.name)}</span>
                 ${p.note ? `<span class="tile-note">${esc(p.note)}</span>` : ""}
                 ${playlistStats(p)}
-              </a>${offlineMenu(p)}${hasOffline(p)?"</div>":""}`).join("")}
+              </a><div class="playlist-actions">${artLink(p)}${offlineMenu(p)}</div></div>`).join("")}
           </div>` : ""}
         </section>`;
       }).join("")}
@@ -515,12 +527,6 @@
     setupHomeHelp();
     refreshReleaseNote();
     syncScreen();
-    view.querySelector(".welcome-gallery").onclick = (event) => {
-      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      history.pushState({ openedGalleryFromHome: true }, "", "#/cover-art");
-      route();
-    };
     $("#home-fullscreen").onclick = async () => {
       const root = document.documentElement;
       try {
@@ -543,13 +549,22 @@
       state.q = $("#hq").value.trim();
       location.hash = "#/all";
     };
-    window.scrollTo(0, 0);
+    const y=homeArtScroll;
+    homeArtScroll=0;
+    window.scrollTo(0,y);
   }
 
-  // This is a curated art collection, not another copy of the music library.
-  let galleryActive = false;
-  let galleryPosition = 0;
-  let galleryRequest;
+  let galleryActive = "";
+  let homeArtScroll = 0;
+  const galleryPositions = new Map();
+  let galleryRequest, playlistArtRequest;
+  function loadPlaylistArt() {
+    if (!playlistArtRequest) playlistArtRequest = fetch("./playlist-covers.json").then(response => {
+      if (!response.ok) throw Error("Playlist cover index unavailable");
+      return response.json();
+    }).catch(error => { playlistArtRequest=null; throw error; });
+    return playlistArtRequest;
+  }
   let syncCoverTransport;
   function loadCoverArt() {
     if (!galleryRequest) galleryRequest = fetch("./cover-gallery.json").then(response => {
@@ -565,14 +580,22 @@
     }).catch(error => { galleryRequest = null; throw error; });
     return galleryRequest;
   }
-  async function renderCoverGallery() {
-    setHeader("Cover Art Gallery", true);
+  async function renderCoverGallery(playlist) {
+    const routeKey=galleryActive;
+    const name=playlist && (playlist.featured ? playlist.section : playlist.name);
+    setHeader(name ? name + " · Cover Art" : "Cover Art Gallery", true);
     view.innerHTML = '<section class="cover-gallery" aria-label="Song artwork"><p class="cover-intro">Tap a cover to play its song. Then flip through the artwork while it plays.</p><p class="cover-status" role="status">Opening the gallery…</p></section>';
     const gallery = view.querySelector(".cover-gallery");
     const status = gallery.querySelector(".cover-status");
     try {
-      const covers = await loadCoverArt();
-      if (!gallery.isConnected) return;
+      const curated = await loadCoverArt().catch(error => { if (!playlist) throw error; return []; });
+      const ownArt = new Map(curated.map(x => [x.videoId,x]));
+      const rows = playlist ? (await loadPlaylistArt())[playlist.id] : null;
+      if (playlist && !Array.isArray(rows)) throw Error("Playlist unavailable");
+      const covers = playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
+        return ownArt.get(videoId) || {videoId,name:splitTitle(title).name,artist:playlist.section,art:`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`};
+      }) : curated;
+      if (!gallery.isConnected || routeKey !== galleryActive) return;
       if (!covers.length) { status.textContent = "No covers are available yet."; return; }
       const queue = covers.map(cover => ({videoId:cover.videoId,title:cover.name + " — " + cover.artist}));
       status.remove();
@@ -586,7 +609,7 @@
         const button = event.target.closest("[data-cover-index]");
         if (button) openCover(Number(button.dataset.coverIndex), button);
       });
-      window.scrollTo(0, galleryPosition);
+      window.scrollTo(0, galleryPositions.get(routeKey) || 0);
     } catch {
       if (gallery.isConnected) status.textContent = "The covers aren’t available right now. Try again when you’re online.";
     }
@@ -594,11 +617,21 @@
 
   function setupCoverViewer(gallery, covers, queue) {
     gallery.insertAdjacentHTML("beforeend", `<dialog class="cover-viewer" aria-labelledby="cover-viewer-title">
+      <div class="cover-viewer-surface">
       <header class="cover-viewer-head">
         <div><h2 id="cover-viewer-title"></h2><span data-sleeve-page role="status"></span></div>
-        <button type="button" data-sleeve-close>Close <span aria-hidden="true">×</span></button>
+        <div class="cover-header-tools">
+          <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><span aria-hidden="true">⛶</span> Full screen</button>
+          <button type="button" data-sleeve-close>Close <span aria-hidden="true">×</span></button>
+        </div>
       </header>
-      <div class="cover-stage"><img draggable="false" data-sleeve-image alt=""></div>
+      <div class="cover-stage">
+        <div class="cover-deck">
+          <div class="cover-slide cover-slide-prior" aria-hidden="true"><img alt="" draggable="false" data-sleeve-prior></div>
+          <div class="cover-slide"><img alt="" draggable="false" data-sleeve-image></div>
+          <div class="cover-slide cover-slide-following" aria-hidden="true"><img alt="" draggable="false" data-sleeve-following></div>
+        </div>
+      </div>
       <div class="cover-viewer-controls">
         <div class="cover-viewer-browse" aria-label="Browse covers" role="group">
           <button type="button" data-sleeve-prev aria-label="Previous cover">‹</button>
@@ -609,6 +642,7 @@
         </div>
         <p class="cover-viewer-hint">Swipe to flip · Pinch to zoom · Drag to look around</p>
         <p class="cover-viewer-playing" data-sleeve-playing aria-live="polite"></p>
+        <p class="cover-viewer-screen-help" data-sleeve-screen-help role="status" hidden></p>
         <button type="button" class="cover-viewer-start" data-sleeve-play>Play this song</button>
         <div class="cover-viewer-transport" aria-label="Playback controls" role="group">
           <button type="button" data-sleeve-pause>Play / Pause</button>
@@ -616,14 +650,29 @@
           <button type="button" data-sleeve-full>Full screen player</button>
         </div>
       </div>
+      </div>
     </dialog>`);
     const dialog = gallery.querySelector(".cover-viewer");
+    const surface = dialog.querySelector(".cover-viewer-surface");
     const stage = dialog.querySelector(".cover-stage");
+    const deck = dialog.querySelector(".cover-deck");
     const img = dialog.querySelector("[data-sleeve-image]");
     const qs = name => dialog.querySelector("[data-sleeve-" + name + "]");
     const points = new Map();
     const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
     let index = 0, scale = 1, x = 0, y = 0, opener, originalScroll, gesture;
+    let slideTimer;
+    const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+    const translate = distance => { deck.style.setProperty("--slide-distance",`${distance}px`); };
+    const resetDeck = () => {
+      clearTimeout(slideTimer); slideTimer=null;
+      deck.classList.remove("is-coasting"); translate(0);
+    };
+    const coverAt = (name, item) => {
+      const photo=qs(name);
+      photo.hidden=!item;
+      if(item) photo.src=item.art; else photo.removeAttribute("src");
+    };
     const updateImage = () => {
       // Bound the drag to the enlarged image, not the viewport or the next sleeve.
       const dx = Math.max(0,(img.offsetWidth * scale - stage.clientWidth) / 2);
@@ -657,8 +706,11 @@
     };
     const show = target => {
       if (target < 0 || target >= covers.length) return;
+      resetDeck();
       index = target;
       const cover = covers[index];
+      coverAt("prior",covers[index-1]);
+      coverAt("following",covers[index+1]);
       dialog.querySelector("h2").textContent = cover.name;
       qs("page").textContent = `${cover.artist} · ${index + 1} of ${covers.length}`;
       img.src = cover.art;
@@ -673,18 +725,19 @@
       if (!navigator.onLine) { qs("playing").textContent = "Reconnect to play from the gallery. Your saved music stays on the home page."; return; }
       if (state.queue[state.qi]?.videoId !== covers[index].videoId) startQueue(queue, index, false);
     };
-    const point = e => ({x:e.clientX,y:e.clientY});
+    const point = e => ({x:e.clientX,y:e.clientY,t:e.timeStamp});
     const pinch = () => {
       const [a,b] = points.values();
       return {distance:Math.hypot(a.x-b.x,a.y-b.y), mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
     };
     stage.addEventListener("pointerdown", e => {
-      if (e.button !== 0 || points.size >= 2) return;
+      if (e.button !== 0 || points.size >= 2 || slideTimer) return;
       stage.setPointerCapture(e.pointerId);
       points.set(e.pointerId,point(e));
-      if (points.size === 1) gesture = {start:point(e), zoomed:scale>1.01};
+      if (points.size === 1) gesture = {start:point(e), zoomed:scale>1.01, velocity:0};
       else {
         const p=pinch();
+        resetDeck();
         gesture = {pinched:true, p};
       }
     });
@@ -702,15 +755,44 @@
         gesture.p=next;
       } else if (scale>1.01) {
         x+=here.x-prior.x; y+=here.y-prior.y; updateImage();
+      } else if (!gesture.pinched && !gesture.zoomed) {
+        const dx=here.x-gesture.start.x, dy=here.y-gesture.start.y;
+        if (!gesture.axis && Math.max(Math.abs(dx),Math.abs(dy))>8)
+          gesture.axis=Math.abs(dx)>Math.abs(dy)*1.25?"horizontal":"vertical";
+        if (gesture.axis==="horizontal") {
+          const edge=(dx>0 && index===0)||(dx<0 && index===covers.length-1);
+          translate(clamp(dx*(edge ? .22 : 1),-stage.clientWidth,stage.clientWidth));
+          const dt=here.t-prior.t;
+          if (dt>0) gesture.velocity=gesture.velocity*.2+(here.x-prior.x)/dt*.8;
+          gesture.lastMove=here.t;
+          gesture.dx=dx;
+        }
       }
     });
+    const settle = (target,distance,velocity) => {
+      if (reducedMotion.matches) { if(target!==index)show(target);else resetDeck(); return; }
+      const duration=clamp(230+(Math.abs(distance)/Math.max(1,stage.clientWidth))*80-Math.abs(velocity)*57,155,285);
+      // Commit at most one sleeve; fast flicks coast farther, never skip tracks or covers.
+      deck.style.setProperty("--slide-duration",`${duration}ms`);
+      deck.classList.add("is-coasting");
+      translate(target===index?0:stage.clientWidth*(target<index?1:-1));
+      slideTimer=setTimeout(()=>{
+        if(!dialog.open){resetDeck();return;}
+        if(target!==index)show(target);else resetDeck();
+      },duration+12);
+    };
     const end = (e, allowSwipe) => {
       if (!points.has(e.pointerId)) return;
       points.delete(e.pointerId);
       if (points.size) return;
-      if (allowSwipe && !gesture.pinched && !gesture.zoomed && gesture.start && scale<=1.01) {
-        const dx=e.clientX-gesture.start.x, dy=e.clientY-gesture.start.y;
-        if (Math.abs(dx)>=55 && Math.abs(dx)>=Math.abs(dy)*1.5) show(index + (dx < 0 ? 1 : -1));
+      if (gesture?.axis==="horizontal" && !gesture.pinched && !gesture.zoomed && scale<=1.01) {
+        const dx=gesture.dx||0;
+        const velocity=e.timeStamp-gesture.lastMove<115 ? gesture.velocity : 0;
+        const directed=Math.sign(velocity)===Math.sign(dx);
+        const release=Math.abs(dx)>=Math.max(55,stage.clientWidth*.16) ||
+          (Math.abs(dx)>=22 && directed && Math.abs(velocity)>.38 && Math.abs(dx+velocity*115)>55);
+        const target=allowSwipe && release ? clamp(index+(dx<0?1:-1),0,covers.length-1) : index;
+        settle(target,dx,velocity);
       }
       gesture=null;
     };
@@ -723,6 +805,32 @@
       dialog.addEventListener("close",()=>observer.unobserve(stage));
       dialog.addEventListener("coveropen",()=>observer.observe(stage));
     }
+    const syncArtFull = () => {
+      const active=fullscreen()===surface;
+      const button=qs("art-full");
+      button.setAttribute("aria-pressed",String(active));
+      button.setAttribute("aria-label",active?"Exit full screen art":"Full screen art");
+      button.innerHTML=active ? '<span aria-hidden="true">⛶</span> Exit full screen' : '<span aria-hidden="true">⛶</span> Full screen';
+    };
+    const fullscreenHelp = () => {
+      const tip=qs("screen-help");tip.hidden=false;
+      tip.textContent="This browser keeps its top bar. If you opened the link in another app, tap its ⋮ menu and choose Open in Chrome. For no browser bar, use Chrome’s Install option and open Music for the Spirit from your Home screen.";
+      tip.scrollIntoView?.({block:"nearest"});
+    };
+    const exitArtFull = () => {
+      if(fullscreen()!==surface) return Promise.resolve();
+      const exit=document.exitFullscreen||document.webkitExitFullscreen;
+      if(!exit) return Promise.resolve();
+      try{return Promise.resolve(exit.call(document)).catch(()=>{});}catch{return Promise.resolve();}
+    };
+    qs("art-full").onclick=async()=>{
+      const tip=qs("screen-help");tip.hidden=true;
+      if(fullscreen()===surface){await exitArtFull();syncArtFull();return;}
+      const request=surface.requestFullscreen||surface.webkitRequestFullscreen;
+      if(!request){fullscreenHelp();return;}
+      try { await request.call(surface); syncArtFull(); }
+      catch { fullscreenHelp(); }
+    };
     qs("close").onclick=()=>dialog.close();
     qs("prev").onclick=()=>show(index-1);
     qs("next").onclick=()=>show(index+1);
@@ -732,7 +840,7 @@
     qs("play").onclick=start;
     qs("pause").onclick=()=>$("#queue-toggle").click();
     qs("skip").onclick=()=>{ next();refreshTransport(); };
-    qs("full").onclick=()=>{ dialog.close();goFull($("#player-wrap")); };
+    qs("full").onclick=async()=>{ await exitArtFull();dialog.close();goFull($("#player-wrap")); };
     dialog.addEventListener("keydown", e => {
       if (e.key==="+" || e.key==="=") { e.preventDefault();qs("in").click(); }
       else if (e.key==="-") { e.preventDefault();qs("out").click(); }
@@ -750,7 +858,10 @@
     });
     dialog.addEventListener("close",() => {
       document.body.classList.remove("sleeve-open");
-      points.clear();
+      void exitArtFull();
+      document.removeEventListener("fullscreenchange",syncArtFull);
+      document.removeEventListener("webkitfullscreenchange",syncArtFull);
+      resetDeck(); points.clear();
       if(syncCoverTransport===refreshTransport) syncCoverTransport=null;
       if (!opener?.isConnected || !galleryActive) return;
       opener.focus({preventScroll:true});
@@ -762,6 +873,9 @@
       dialog.showModal();
       document.body.classList.add("sleeve-open");
       dialog.dispatchEvent(new Event("coveropen"));
+      document.addEventListener("fullscreenchange",syncArtFull);
+      document.addEventListener("webkitfullscreenchange",syncArtFull);
+      qs("screen-help").hidden=true;syncArtFull();
       syncCoverTransport=refreshTransport;
       qs("close").focus();
       start();
