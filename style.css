@@ -531,3 +531,77 @@ body.home {
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
+
+/* A shorter welcome; the artwork room is optional, not another menu row. */
+.home .welcome { padding-block: clamp(14px, 2.2vw, 25px); }
+.home .welcome-copy { padding-top: 0; }
+.home .welcome-title { max-width: 19ch; }
+.home .welcome .eyebrow { min-height: 34px; margin: 0 49px 2px 0; display:flex; align-items:center; }
+.home .welcome .home-fullscreen { width:44px; height:44px; min-height:44px; display:grid; place-items:center; padding:0; top:9px; right:10px; border-radius:12px; background:#fff5dbb8; border-color:#702e4a67; color:#522840; }
+.home .welcome .home-fullscreen:hover { background:#fff8eb; }
+.home-fullscreen svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.home-fullscreen .collapse-icon, .home-fullscreen[aria-pressed="true"] .expand-icon { display:none; }
+.home-fullscreen[aria-pressed="true"] .collapse-icon { display:initial; }
+.welcome-gallery { display:inline-flex; align-items:center; gap:10px; color:#632b48; background:#fff5e28f; border:1px solid #8f4b658c; border-radius:12px; min-height:44px; margin-top:8px; padding:3px 12px; text-decoration:none; font-size:1.05rem; font-weight:750; }
+.welcome-gallery:hover { background:#fff8ec; }
+.welcome-gallery span { font-size:1.32em; line-height:1; }
+@media(min-width:760px) { .home .welcome .home-fullscreen { right:16px; top:14px; } }
+
+body.cover-gallery-open { background: #fff8ed; color:#281521; color-scheme:light; }
+.cover-gallery-open .top { background: #fff8ed; color:#281521; border-color:#8f4b6550; }
+.cover-gallery-open .back { color:#632b48; }
+.cover-gallery { max-width:1080px; margin:auto; }
+.cover-intro, .cover-status { margin:0 0 14px; color:#4e3041; font-size:1.1rem; }
+.cover-tiles { margin:0; padding:0; list-style:none; display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+.cover-song { display:block; width:100%; padding:0; border:1px solid #8f4b6552; border-radius:13px; overflow:hidden; background:#fffdf9; color:#281521; cursor:pointer; text-align:left; }
+.cover-song img { display:block; width:100%; height:auto; aspect-ratio:16 / 9; object-fit:contain; background:#382131; }
+.cover-song:hover { background:#f8e9ea; }
+.cover-song:focus-visible { outline:3px solid #681b46; outline-offset:3px; }
+.cover-label { display:flex; min-height:58px; align-items:center; justify-content:space-between; padding:8px 12px; gap:8px; }
+.cover-label strong, .cover-label small { display:block; }
+.cover-label strong { line-height:1.25; font-size:1.12rem; }
+.cover-label small { color:#4e3041; }
+.cover-play { font-size:1.17rem; color:#632b48; padding:3px 5px; }
+.cover-gallery-open #player-wrap:not(:fullscreen):not(.theater) { position:fixed; top:auto; inset-inline:0; bottom:0; z-index:5; }
+.cover-gallery-open #player-wrap:not(:fullscreen):not(.theater) .frame { max-height:20vh; }
+.cover-gallery-open:has(#player-wrap:not([hidden])) main { padding-bottom:calc(23vh + 116px); }
+@media(min-width:800px) { .cover-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Record-sleeve viewer: artwork navigation and the playback queue are separate. */
+.welcome-gallery .welcome-gallery-text { font-size:1em; line-height:1.27; }
+.welcome-gallery .welcome-gallery-text small { display:block; font-size:.75em; font-weight:500; }
+.welcome-gallery .welcome-gallery-arrow { font-size:1.5em; }
+.sleeve-open { overflow:hidden; }
+.cover-viewer {
+  position:fixed; inset:0; margin:0; width:100%; max-width:none; height:100%; max-height:none;
+  border:0; border-radius:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background:#1e1520; color:#fff4e7; color-scheme:dark;
+}
+.cover-viewer[open] { display:flex; flex-direction:column; }
+.cover-viewer::backdrop { background:#1e1520; }
+.cover-viewer-head { flex:0 0 auto; display:flex; padding:12px 14px; gap:10px; align-items:start; justify-content:space-between; border-bottom:1px solid #f5d7a738; }
+.cover-viewer h2 { margin:0; text-transform:none; letter-spacing:normal; color:inherit; font-size:clamp(1.14rem,5.3vw,1.6rem); line-height:1.15; }
+.cover-viewer-head [data-sleeve-page] { display:block; color:#e8cdc0; font-size:.8rem; margin-top:4px; }
+.cover-stage { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; touch-action:none; user-select:none; display:grid; place-items:center; container-type:size; background:#140f15; }
+.cover-stage img { display:block; width:min(100cqw,177.778cqh); aspect-ratio:16/9; height:auto; object-fit:contain; pointer-events:none; transform-origin:center; }
+.cover-stage.zoomed { cursor:grab; }
+.cover-stage.zoomed:active { cursor:grabbing; }
+.cover-viewer-controls { flex:0 0 auto; text-align:center; padding:8px 12px 13px; }
+.cover-viewer-browse, .cover-viewer-transport { display:flex; justify-content:center; gap:5px; }
+.cover-viewer button { min-height:44px; min-width:44px; padding:4px 9px; border:1px solid #f5d7a758; border-radius:8px; background:#382638; color:#fff4e7; cursor:pointer; line-height:1.15; font-size:.85rem; }
+.cover-viewer button:hover { background:#543750; }
+.cover-viewer button:disabled { opacity:.36; cursor:default; }
+.cover-viewer button:focus-visible { outline:2px solid #ffd68d; outline-offset:2px; }
+.cover-viewer-browse button { font-size:1.12rem; }
+.cover-viewer-hint, .cover-viewer-playing { color:#edcdbd; font-size:.77rem; margin:5px 0; line-height:1.3; }
+.cover-viewer-playing { min-height:18px; }
+.cover-viewer .cover-viewer-start { background:#ffdf9e; color:#2c1725; font-weight:750; margin:0 0 7px; }
+.cover-viewer .cover-viewer-start:hover { background:#fff0c8; }
+@media (orientation:landscape) and (max-height:540px) {
+  .cover-viewer[open] { display:grid; grid-template-rows:auto minmax(0,1fr); grid-template-columns:minmax(0,1fr) minmax(185px,24vw); }
+  .cover-viewer-head { grid-column:1/-1; }
+  .cover-viewer-controls { overflow:auto; padding-inline:5px; }
+  .cover-viewer-browse, .cover-viewer-transport { flex-wrap:wrap; }
+}
+.cover-song, .cover-stage, .cover-viewer button { -webkit-tap-highlight-color:transparent; }
+.cover-stage::before { content:""; position:absolute; inset:-22px; background:var(--sleeve-tint) center / cover no-repeat; filter:blur(27px) brightness(.48) saturate(.85); opacity:.76; pointer-events:none; }
+.cover-stage img { position:relative; }
