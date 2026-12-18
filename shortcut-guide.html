@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Save a shortcut · Music for the Spirit</title>
+  <title>Save a shortcut · Kingdom Groove Music</title>
   <meta name="theme-color" content="#fff8ed">
   <link rel="icon" href="icon.jpg">
   <style>
@@ -27,7 +27,7 @@
 </head>
 <body>
 <main>
-  <a href="./">‹ Back to Music for the Spirit</a>
+  <a href="./">‹ Back to Kingdom Groove Music</a>
   <h1 id="guide-title">Save a shortcut</h1>
   <p>One click or tap to get back to the music. No app installation needed.</p>
   <video id="guide-video" controls playsinline preload="metadata" aria-labelledby="guide-title"></video>
@@ -45,23 +45,23 @@
 <script>
 const guides = {
   android: ["Android phone", "android-shortcut-deep.mp4", [
-    "Open Music for the Spirit in Chrome.", "Tap the three dots (⋮). Look for Add to Home screen, or Install and create shortcut.",
+    "Open Kingdom Groove Music in Chrome.", "Tap the three dots (⋮). Look for Add to Home screen, or Install and create shortcut.",
     "Choose Create shortcut, not Install, and tap Add."]],
   iphone: ["iPhone", "iphone-shortcut-deep.mp4", [
-    "Open Music for the Spirit in Safari.", "Tap Share (the square with an up arrow). If you don’t see it, tap More (⋯) first.",
+    "Open Kingdom Groove Music in Safari.", "Tap Share (the square with an up arrow). If you don’t see it, tap More (⋯) first.",
     "Tap Add to Home Screen. If you see Open as Web App, turn it off, then tap Add."]],
   windows: ["Windows computer", "windows-shortcut-deep.mp4", [
     "Copy the music page link below.", "Right-click a blank spot on the desktop. Select New, then Shortcut.",
-    "Paste the link and click Next. Type Music for the Spirit, then click Finish."]],
+    "Paste the link and click Next. Type Kingdom Groove Music, then click Finish."]],
   mac: ["Mac computer", "mac-shortcut-deep.mp4", [
-    "Open Music for the Spirit in Safari. Leave a bit of the Desktop visible beside the window.",
+    "Open Kingdom Groove Music in Safari. Leave a bit of the Desktop visible beside the window.",
     "Press Command + L to highlight the website address. Drag the highlighted link onto the Desktop.",
     "Double-click the new shortcut whenever you want to listen."]]
 };
 const key = new URLSearchParams(location.search).get("device");
 const [device,file,steps] = Object.hasOwn(guides,key) ? guides[key] : guides.android;
 document.querySelector("#guide-title").textContent = "Save a shortcut: " + device;
-document.title = device + " shortcut · Music for the Spirit";
+document.title = device + " shortcut · Kingdom Groove Music";
 document.querySelector("#guide-video").src = file;
 for (const step of steps) {
   const li = document.createElement("li");

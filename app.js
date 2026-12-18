@@ -418,7 +418,7 @@
       ${demo ? `<p class="banner">Preview mode — showing sample songs. Add your API key and playlist links in <b>config.js</b>.</p>` : ""}
       <section class="welcome" aria-label="Welcome">
         <div class="welcome-copy">
-          <p class="eyebrow">Music for the Spirit</p>
+          <p class="eyebrow">${esc(C.title)}</p>
           <p class="welcome-title">${esc(C.tagline)}</p>
         </div>
         <div class="record" aria-hidden="true"></div>
@@ -473,7 +473,7 @@
         <p>Want to listen with the screen off? While a song is playing, tap <strong>Open in YouTube</strong>. Use the YouTube app while signed in with YouTube Premium.</p>
         <p>Saved audio can play without internet. Playing with the screen off also depends on your phone and browser. If it stops when you lock your phone, use the YouTube app with Premium for screen-off listening.</p>
         <h3>How do I listen without internet?</h3>
-        <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Music for the Spirit can’t see or play the copies saved inside YouTube.</p>
+        <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Kingdom Groove Music can’t see or play the copies saved inside YouTube.</p>
         <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> or <strong>Download available songs</strong>, depending on the playlist. Tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
         <p>These are audio copies, separate from YouTube Downloads. Rooted, Prayers, and Narrow Road have full-playlist downloads. Selected tracks are also available from Soul for Your Soul and Sanctified.</p>
         <div data-off-device>
@@ -515,7 +515,7 @@
         <details>
           <summary>Need to open it in another browser?</summary>
           <p>Copy this link and paste it into Chrome or Safari.</p>
-          <input type="url" id="home-link" aria-label="Music for the Spirit link" readonly>
+          <input type="url" id="home-link" aria-label="Kingdom Groove Music link" readonly>
           <button type="button" class="pill" id="copy-home-link">Copy link</button>
           <p id="copy-home-status" role="status"></p>
         </details>
@@ -613,7 +613,7 @@
     const routeKey=galleryActive;
     const name=playlist && (playlist.featured ? playlist.section : playlist.name);
     setHeader(name ? name + " · Cover Art" : "Cover Art Gallery", true);
-    view.innerHTML = '<section class="cover-gallery" aria-label="Song artwork"><p class="cover-intro">Tap a cover to play its song. Then flip through the artwork while it plays.</p><p class="cover-status" role="status">Opening the gallery…</p></section>';
+    view.innerHTML = '<section class="cover-gallery" aria-label="Song artwork"><p class="cover-intro">Tap to play. Swipe to browse.</p><p class="cover-status" role="status">Opening the gallery…</p></section>';
     const gallery = view.querySelector(".cover-gallery");
     const status = gallery.querySelector(".cover-status");
     try {
@@ -631,7 +631,7 @@
       gallery.insertAdjacentHTML("beforeend", `<ul class="cover-tiles">${covers.map((cover, index) => `
         <li><button class="cover-song" data-cover-index="${index}" type="button" aria-label="Open cover and play ${esc(cover.name)} by ${esc(cover.artist)}">
           <img src="${esc(cover.art)}" width="800" height="450" ${index > 1 ? 'loading="lazy"' : ''} decoding="async" alt="">
-          <span class="cover-label"><span><strong>${esc(cover.name)}</strong><small>${esc(cover.artist)}</small></span><span class="cover-play" aria-hidden="true">▶</span></span>
+          <span class="cover-label"><strong>${esc(cover.name)}</strong></span>
         </button></li>`).join("")}</ul>`);
       const openCover = setupCoverViewer(gallery, covers, queue);
       gallery.addEventListener("click", event => {
@@ -650,7 +650,7 @@
       <header class="cover-viewer-head">
         <div><h2 id="cover-viewer-title"></h2><span data-sleeve-page role="status"></span></div>
         <div class="cover-header-tools">
-          <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><span aria-hidden="true">⛶</span></button>
+          <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
           <button type="button" data-sleeve-close aria-label="Close cover art" title="Close">×</button>
         </div>
       </header>
@@ -662,10 +662,7 @@
         </div>
       </div>
       <div class="cover-viewer-controls">
-        <div class="cover-minimal-controls">
-          <input type="range" data-sleeve-scrub min="1" max="${covers.length}" step="1" value="1" aria-label="Browse covers">
-          <button type="button" class="cover-minimal-play" data-sleeve-play>Play</button>
-        </div>
+        <button type="button" class="cover-minimal-play" data-sleeve-play>Play</button>
         <p class="cover-viewer-playing" data-sleeve-playing aria-live="polite"></p>
         <p class="cover-viewer-screen-help" data-sleeve-screen-help role="status" hidden></p>
       </div>
@@ -717,7 +714,7 @@
       const playingStatus = current && state.playerReady && listening;
       qs("playing").textContent = current ? `${playingStatus ? "Playing" : "Selected"}: ${splitTitle(current.title).name}` : "No song selected.";
       const transport = qs("play");
-      transport.textContent = same && playingStatus ? "Ⅱ Pause" : "▶ Play";
+      transport.textContent = same && playingStatus ? "Pause" : "Play";
       transport.setAttribute("aria-label", !same ? "Play this song" : playingStatus ? "Pause" : "Play");
     };
     const show = target => {
@@ -730,12 +727,7 @@
       dialog.querySelector("h2").textContent = cover.name;
       qs("page").textContent = `${cover.artist} · ${index + 1} of ${covers.length}`;
       img.src = cover.art;
-      stage.style.setProperty("--sleeve-tint", `url("${cover.art}")`);
       img.alt = `Cover art for ${cover.name} by ${cover.artist}`;
-      const scrub = qs("scrub");
-      scrub.value = index + 1;
-      scrub.disabled = covers.length < 2;
-      scrub.setAttribute("aria-valuetext",`${cover.name}, ${index + 1} of ${covers.length}`);
       reset();
       refreshTransport();
     };
@@ -829,11 +821,10 @@
       button.setAttribute("aria-pressed",String(active));
       button.setAttribute("aria-label",active?"Exit full screen art":"Full screen art");
       button.title=active ? "Exit full screen" : "Full screen";
-      button.textContent=active ? "↙" : "⛶";
     };
     const fullscreenHelp = () => {
       const tip=qs("screen-help");tip.hidden=false;
-      tip.textContent="This browser keeps its top bar. If you opened the link in another app, tap its ⋮ menu and choose Open in Chrome. For no browser bar, use Chrome’s Install option and open Music for the Spirit from your Home screen.";
+      tip.textContent="This browser keeps its top bar. If you opened the link in another app, tap its ⋮ menu and choose Open in Chrome. For no browser bar, use Chrome’s Install option and open Kingdom Groove Music from your Home screen.";
       tip.scrollIntoView?.({block:"nearest"});
     };
     const exitArtFull = () => {
@@ -851,21 +842,11 @@
       catch { fullscreenHelp(); }
     };
     qs("close").onclick=()=>dialog.close();
-    const scrub=qs("scrub");
-    scrub.oninput=()=>{
-      const n=Number(scrub.value)-1, item=covers[n];
-      if(item) {
-        qs("page").textContent=`${item.name} · ${n + 1} of ${covers.length}`;
-        scrub.setAttribute("aria-valuetext",`${item.name}, ${n + 1} of ${covers.length}`);
-      }
-    };
-    scrub.onchange=()=>show(Number(scrub.value)-1);
     qs("play").onclick=()=>{
       if (state.queue[state.qi]?.videoId===covers[index].videoId && state.playerReady) $("#queue-toggle").click();
       else start();
     };
     dialog.addEventListener("keydown", e => {
-      if (e.target === scrub) return;
       if (e.key==="+" || e.key==="=") { e.preventDefault();zoom(scale*1.35); }
       else if (e.key==="-") { e.preventDefault();zoom(scale/1.35); }
       else if (e.key==="0") { e.preventDefault();reset(); }
@@ -1267,26 +1248,26 @@
       android:{label:"Android shortcut",steps:[
         {title:"Open this page in Chrome",body:"Already in Chrome? Tap Next step. If you opened this from a message, tap that app’s three dots (⋮), then tap Open in Chrome or Open in browser.",example:"⋮  →  Open in Chrome",copy:"guide",hint:"Only if you don’t see Open in Chrome:"},
         {title:"Tap Chrome’s three dots",body:"Now look beside Chrome’s address bar. Tap its three dots. Choose Install and create shortcut. On some phones it says Add to Home screen.",example:"⋮  →  Install and create shortcut"},
-        {title:"Choose Create shortcut",body:"If Chrome gives you a choice, tap Create shortcut, not Install. Keep the name Music for the Spirit, then tap Add.",example:"Create shortcut  →  Add"},
-        {title:"Find the new icon",body:"Go to your phone’s Home screen and look for Music for the Spirit. If it isn’t on the first screen, swipe to the next one. Tap the icon anytime to come back.",example:"Music for the Spirit  ·  Home screen"}
+        {title:"Choose Create shortcut",body:"If Chrome gives you a choice, tap Create shortcut, not Install. Keep the name Kingdom Groove Music, then tap Add.",example:"Create shortcut  →  Add"},
+        {title:"Find the new icon",body:"Go to your phone’s Home screen and look for Kingdom Groove Music. If it isn’t on the first screen, swipe to the next one. Tap the icon anytime to come back.",example:"Kingdom Groove Music  ·  Home screen"}
       ]},
       iphone:{label:"iPhone shortcut",steps:[
         {title:"Open this page in Safari",body:"Already in Safari? Tap Next step. If a message opened this page, look in its menu or Share options for Open in Safari. If you don’t see it, copy the guide link, then paste it into Safari’s address bar.",example:"Open in Safari",copy:"guide",hint:"Only if you don’t see Open in Safari:"},
         {title:"Tap Share in Safari",body:"Look for a square with an arrow pointing up. If you don’t see Share, tap More (⋯) first.",example:"↑  Share"},
         {title:"Add it to your Home Screen",body:"Scroll down and tap Add to Home Screen. If that option is missing, look under Edit Actions. If you see Open as Web App, turn it off to keep opening in Safari. Then tap Add.",example:"Add to Home Screen  →  Add"},
-        {title:"Find the new icon",body:"Go to your iPhone’s Home Screen and look for Music for the Spirit. Tap it whenever you want to listen.",example:"Music for the Spirit  ·  Home Screen"}
+        {title:"Find the new icon",body:"Go to your iPhone’s Home Screen and look for Kingdom Groove Music. Tap it whenever you want to listen.",example:"Kingdom Groove Music  ·  Home Screen"}
       ]},
       windows:{label:"Windows shortcut",steps:[
         {title:"Copy the music link",body:"Click Copy music link below. This copies the music page itself, not the guide.",example:"Copy music link",copy:"music",hint:"Click once, then go to the next step:"},
         {title:"Make a desktop shortcut",body:"Go to your Windows desktop. Right-click an empty spot. Move the pointer over New, then click Shortcut.",example:"Right-click desktop  →  New  →  Shortcut"},
         {title:"Paste the link",body:"Click in the box that asks for the location. Press Ctrl + V to paste the music link, then click Next.",example:"Ctrl + V  →  Next"},
-        {title:"Name it and finish",body:"Type Music for the Spirit, then click Finish. Double-click the new desktop icon whenever you want to listen.",example:"Music for the Spirit  →  Finish"}
+        {title:"Name it and finish",body:"Type Kingdom Groove Music, then click Finish. Double-click the new desktop icon whenever you want to listen.",example:"Kingdom Groove Music  →  Finish"}
       ]},
       mac:{label:"Mac shortcut",steps:[
-        {title:"Open this page in Safari",body:"Already in Safari? Tap Next step. Otherwise, copy the guide link and paste it into Safari’s address bar. Leave a bit of your desktop showing next to Safari.",example:"Safari  ·  Music for the Spirit",copy:"guide",hint:"Only if you’re not already in Safari:"},
+        {title:"Open this page in Safari",body:"Already in Safari? Tap Next step. Otherwise, copy the guide link and paste it into Safari’s address bar. Leave a bit of your desktop showing next to Safari.",example:"Safari  ·  Kingdom Groove Music",copy:"guide",hint:"Only if you’re not already in Safari:"},
         {title:"Highlight the music page address",body:"Press Command + L to highlight the address at the top of Safari. This is the address of the music page, not a separate app.",example:"⌘ + L  →  Highlight the address"},
         {title:"Drag the link onto the desktop",body:"Click and hold the highlighted address. Drag it to a blank part of your desktop and let go. If the page icon appears beside the address, you can drag that instead.",example:"Website address  →  Desktop"},
-        {title:"Find your new shortcut",body:"Double-click the new shortcut whenever you want to listen. Nothing was installed.",example:"Music for the Spirit  ·  Desktop"}
+        {title:"Find your new shortcut",body:"Double-click the new shortcut whenever you want to listen. Nothing was installed.",example:"Kingdom Groove Music  ·  Desktop"}
       ]}
     };
     let device="android";
