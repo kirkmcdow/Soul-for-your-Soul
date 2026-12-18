@@ -738,3 +738,8 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 @media (orientation:landscape) {
   .cover-viewer-controls { left:max(calc(env(safe-area-inset-left) + 6px),calc((100vw - 177.778dvh)/2 + 7px)); }
 }
+
+.download-status-strip:has([data-save-remaining]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem .8rem}
+.save-remaining-copy{min-width:0}
+.download-status-strip .save-remaining{min-height:46px;min-width:clamp(58px,17vw,84px);padding:.35rem .55rem;justify-self:end}
+.download-status-strip .save-remaining-status{grid-column:1/-1;margin:0;font-size:.94rem}

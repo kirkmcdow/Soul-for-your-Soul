@@ -173,7 +173,7 @@ function mountDevice(root){
  cancel.onclick=()=>{close();button.focus();};
  yes.onclick=async()=>{
   if(saving){status.textContent="A download is in progress. Wait for it to finish, then try again.";return;}
-  saving=true;yes.disabled=true;cancel.disabled=true;status.textContent="Removing downloads…";
+  saving=true;yes.disabled=true;cancel.disabled=true;status.textContent="Removing downloads…";refreshBadge(document);
   try{
    await locked(clearCopies);
    resetPlayback(mounted);
@@ -186,7 +186,7 @@ function mountDevice(root){
   }catch{
    status.textContent="Couldn’t remove the downloads. Try again.";
    yes.disabled=false;cancel.disabled=false;
-  }finally{saving=false;void refreshDevice();}
+  }finally{saving=false;void refreshDevice();refreshBadge(document);}
  };
  void refreshDevice();
 }
@@ -259,9 +259,15 @@ function announce(msg){
 }
 const downloadProgress=(saved,total)=>`${saved} saved · ${total-saved} left to download`;
 let badgeRevision=0;
+function homeSaveStatus(message){
+ const node=document.querySelector("[data-save-remaining-status]");
+ if(node){node.hidden=!message;node.textContent=message||"";}
+}
 function refreshBadge(view){
  const nodes=[...view.querySelectorAll("[data-offline-saved]")].filter(node=>catalogs[node.dataset.offlineSaved]);
  const home=view.querySelector("[data-offline-summary]");
+ const button=view.querySelector("[data-save-remaining]");
+ if(button){button.disabled=true;button.textContent=saving?"Saving…":"Save";}
  if(!nodes.length&&!home)return;
  const version=++badgeRevision;
  const list=nodes.map(node=>catalogs[node.dataset.offlineSaved]);
@@ -274,7 +280,15 @@ function refreshBadge(view){
    const node=nodes[i],c=list[i];if(!node.isConnected)continue;
    node.textContent=downloadProgress(count(c,files),c.tracks.length);
   }
-  if(home?.isConnected)home.textContent=`${downloadProgress(count(catalog,files),catalog.tracks.length)} on this device`;
+  const saved=count(catalog,files), remaining=catalog.tracks.length-saved;
+  if(home?.isConnected)home.textContent=`${saved} saved · ${remaining} left to save`;
+  if(button?.isConnected){
+   button.disabled=saving||!remaining||!navigator.onLine;
+   button.textContent=saving?"Saving…":remaining?"Save":"Saved";
+   const label=saving?"Saving songs":!remaining?"All available songs are saved":!navigator.onLine?"Reconnect to save the remaining songs":"Save all remaining songs";
+   button.title=label;button.setAttribute("aria-label",label);
+   button.onclick=()=>{if(!button.disabled)void save({catalog,homeBulk:true},catalog.tracks.map(t=>t.key));};
+  }
  }).catch(()=>{
   if(version!==badgeRevision)return;
   for(const node of nodes)if(node.isConnected)node.textContent="Download count unavailable";
@@ -282,7 +296,7 @@ function refreshBadge(view){
  });
 }
 function render(m,message){
- if(!m?.root.isConnected)return;
+ if(!m?.root?.isConnected)return;
  const {catalog:c}=m;const n=count(c,m.files),online=navigator.onLine;
  const progress=m.root.querySelector("[data-offline-playlist-count]");
  if(m.storageState==="ready")progress.textContent=`${downloadProgress(n,c.tracks.length)} on this device`;
@@ -379,13 +393,16 @@ function step(m,d){
 async function save(m,keys){
  if(saving)return;
  saving=true;render(m,"Getting ready to save…");
+ if(m.homeBulk)homeSaveStatus("Getting ready to save…");
+ refreshBadge(document);void refreshDevice();
  let outcome;
  try{
   await locked(async()=>{
   await readyWorker();
   const c=m.catalog, files=await read(c), missing=c.tracks.filter(t=>keys.includes(t.key)&&!(files[t.key] instanceof Blob));
   for(const [i,t] of missing.entries()){
-   announce(missing.length===1?"Downloading "+t.name+"…":`Downloading song ${i+1} of ${missing.length}…`);
+   if(m.homeBulk)homeSaveStatus(`Saving song ${i+1} of ${missing.length}…`);
+   else announce(missing.length===1?"Downloading "+t.name+"…":`Downloading song ${i+1} of ${missing.length}…`);
    const r=await fetch("./"+t.file);
    if(!r.ok||!/^audio\//i.test(r.headers.get("Content-Type")||""))throw Error("Couldn’t download audio.");
    const blob=await r.blob();if(!blob.size||(t.bytes&&blob.size!==t.bytes))throw Error("Incomplete audio download.");
@@ -399,6 +416,7 @@ async function save(m,keys){
   saving=false;
   const active=mounted;
   if(active){try{active.files=await read(active.catalog);}catch{}render(active,outcome);}
+  if(m.homeBulk)homeSaveStatus(outcome||"All available songs are saved.");
   refreshBadge(document);void refreshDevice();changes?.postMessage("updated");
  }
 }
@@ -415,7 +433,7 @@ function resumeSaved(videoId,seconds,videoOrder,slot){
  play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true});
  return {audio:m.audio,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true})};
 }
-function refreshConnection(){render(mounted);void refreshDevice();}
+function refreshConnection(){render(mounted);void refreshDevice();refreshBadge(document);}
 function mount(root,{playlistId,offline,pauseYouTube}){
  const catalog=catalogs[playlistId];if(!root||!catalog)return;
  const audio=root.querySelector("[data-off-audio]"),now=root.querySelector("[data-off-now]");

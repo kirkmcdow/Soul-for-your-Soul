@@ -426,8 +426,12 @@
       </section>
       <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note" aria-live="polite">Checking the past 30 days…</span></a>
       ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="download-status-strip" aria-labelledby="home-download-title">
-        <h2 id="home-download-title">Downloaded Songs</h2>
-        <p data-offline-summary role="status">Checking this device…</p>
+        <div class="save-remaining-copy">
+          <h2 id="home-download-title">Saved Songs</h2>
+          <p data-offline-summary role="status">Checking this device…</p>
+        </div>
+        <button class="pill save-remaining" type="button" data-save-remaining aria-label="Save all remaining songs" title="Save all remaining songs" disabled>Save</button>
+        <p class="save-remaining-status" data-save-remaining-status aria-live="polite" hidden></p>
       </section>` : ""}
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
