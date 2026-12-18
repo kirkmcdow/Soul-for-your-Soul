@@ -70,7 +70,8 @@
     const appScreen = $("#home-fullscreen");
     if (appScreen) {
       const full = fullscreen() === document.documentElement;
-      appScreen.textContent = full ? "Exit full screen" : "Full screen";
+      appScreen.setAttribute("aria-label", full ? "Exit full screen" : "Full screen");
+      appScreen.title = full ? "Exit full screen" : "Full screen";
       appScreen.setAttribute("aria-pressed", String(full));
     }
   }
@@ -218,6 +219,11 @@
     state.playlistPlayer = null;
     state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    if (h !== "cover-art") view.querySelector(".cover-viewer[open]")?.close();
+    if (galleryActive && h !== "cover-art") galleryPosition = window.scrollY;
+    galleryActive = h === "cover-art";
+    document.body.classList.toggle("cover-gallery-open", galleryActive);
+    if (galleryActive) return renderCoverGallery();
     if (h === "new-releases") return renderNewReleases();
     if (h === "all") return renderList(null);
     if (bySlug[h]) {
@@ -248,7 +254,13 @@
     history.pushState(null, "", target);
     route({ autoplay: true });
   });
-  $("#back").onclick = () => (state.cameFromHome ? history.back() : (location.hash = ""));
+  $("#back").onclick = () => {
+    if (galleryActive) {
+      if (history.state?.openedGalleryFromHome) history.back();
+      else location.hash = "";
+    } else if (state.cameFromHome) history.back();
+    else location.hash = "";
+  };
 
   function setHeader(title, back) {
     $("#title").textContent = title;
@@ -395,10 +407,10 @@
         <div class="welcome-copy">
           <p class="eyebrow">Music for the Spirit</p>
           <p class="welcome-title">${esc(C.tagline)}</p>
-          <p class="welcome-note">Choose a playlist. Stay for a song.</p>
+          <a class="welcome-gallery" href="#/cover-art"><span class="welcome-gallery-text">Flip Through the Covers <small>Look closer while the music plays.</small></span><span class="welcome-gallery-arrow" aria-hidden="true">›</span></a>
         </div>
         <div class="record" aria-hidden="true"></div>
-        <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-pressed="false">Full screen</button>
+        <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
       </section>
       <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note" aria-live="polite">Checking the past 30 days…</span></a>
       ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="download-status-strip" aria-labelledby="home-download-title">
@@ -503,6 +515,12 @@
     setupHomeHelp();
     refreshReleaseNote();
     syncScreen();
+    view.querySelector(".welcome-gallery").onclick = (event) => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState({ openedGalleryFromHome: true }, "", "#/cover-art");
+      route();
+    };
     $("#home-fullscreen").onclick = async () => {
       const root = document.documentElement;
       try {
@@ -526,6 +544,228 @@
       location.hash = "#/all";
     };
     window.scrollTo(0, 0);
+  }
+
+  // This is a curated art collection, not another copy of the music library.
+  let galleryActive = false;
+  let galleryPosition = 0;
+  let galleryRequest;
+  let syncCoverTransport;
+  function loadCoverArt() {
+    if (!galleryRequest) galleryRequest = fetch("./cover-gallery.json").then(response => {
+      if (!response.ok) throw Error("Cover art unavailable");
+      return response.json();
+    }).then(rows => {
+      if (!Array.isArray(rows)) throw Error("Cover art unavailable");
+      const seen = new Set();
+      return rows.filter(row => /^[A-Za-z0-9_-]{11}$/.test(row?.videoId) &&
+        typeof row.name === "string" && typeof row.artist === "string" &&
+        row.art === "cover-gallery-" + row.videoId + ".webp" &&
+        !seen.has(row.videoId) && seen.add(row.videoId));
+    }).catch(error => { galleryRequest = null; throw error; });
+    return galleryRequest;
+  }
+  async function renderCoverGallery() {
+    setHeader("Cover Art Gallery", true);
+    view.innerHTML = '<section class="cover-gallery" aria-label="Song artwork"><p class="cover-intro">Tap a cover to play its song. Then flip through the artwork while it plays.</p><p class="cover-status" role="status">Opening the gallery…</p></section>';
+    const gallery = view.querySelector(".cover-gallery");
+    const status = gallery.querySelector(".cover-status");
+    try {
+      const covers = await loadCoverArt();
+      if (!gallery.isConnected) return;
+      if (!covers.length) { status.textContent = "No covers are available yet."; return; }
+      const queue = covers.map(cover => ({videoId:cover.videoId,title:cover.name + " — " + cover.artist}));
+      status.remove();
+      gallery.insertAdjacentHTML("beforeend", `<ul class="cover-tiles">${covers.map((cover, index) => `
+        <li><button class="cover-song" data-cover-index="${index}" type="button" aria-label="Open cover and play ${esc(cover.name)} by ${esc(cover.artist)}">
+          <img src="${esc(cover.art)}" width="800" height="450" ${index > 1 ? 'loading="lazy"' : ''} decoding="async" alt="">
+          <span class="cover-label"><span><strong>${esc(cover.name)}</strong><small>${esc(cover.artist)}</small></span><span class="cover-play" aria-hidden="true">▶</span></span>
+        </button></li>`).join("")}</ul>`);
+      const openCover = setupCoverViewer(gallery, covers, queue);
+      gallery.addEventListener("click", event => {
+        const button = event.target.closest("[data-cover-index]");
+        if (button) openCover(Number(button.dataset.coverIndex), button);
+      });
+      window.scrollTo(0, galleryPosition);
+    } catch {
+      if (gallery.isConnected) status.textContent = "The covers aren’t available right now. Try again when you’re online.";
+    }
+  }
+
+  function setupCoverViewer(gallery, covers, queue) {
+    gallery.insertAdjacentHTML("beforeend", `<dialog class="cover-viewer" aria-labelledby="cover-viewer-title">
+      <header class="cover-viewer-head">
+        <div><h2 id="cover-viewer-title"></h2><span data-sleeve-page role="status"></span></div>
+        <button type="button" data-sleeve-close>Close <span aria-hidden="true">×</span></button>
+      </header>
+      <div class="cover-stage"><img draggable="false" data-sleeve-image alt=""></div>
+      <div class="cover-viewer-controls">
+        <div class="cover-viewer-browse" aria-label="Browse covers" role="group">
+          <button type="button" data-sleeve-prev aria-label="Previous cover">‹</button>
+          <button type="button" data-sleeve-out aria-label="Zoom out">−</button>
+          <button type="button" data-sleeve-reset aria-label="Reset zoom">Fit</button>
+          <button type="button" data-sleeve-in aria-label="Zoom in">+</button>
+          <button type="button" data-sleeve-next aria-label="Next cover">›</button>
+        </div>
+        <p class="cover-viewer-hint">Swipe to flip · Pinch to zoom · Drag to look around</p>
+        <p class="cover-viewer-playing" data-sleeve-playing aria-live="polite"></p>
+        <button type="button" class="cover-viewer-start" data-sleeve-play>Play this song</button>
+        <div class="cover-viewer-transport" aria-label="Playback controls" role="group">
+          <button type="button" data-sleeve-pause>Play / Pause</button>
+          <button type="button" data-sleeve-skip>Next song</button>
+          <button type="button" data-sleeve-full>Full screen player</button>
+        </div>
+      </div>
+    </dialog>`);
+    const dialog = gallery.querySelector(".cover-viewer");
+    const stage = dialog.querySelector(".cover-stage");
+    const img = dialog.querySelector("[data-sleeve-image]");
+    const qs = name => dialog.querySelector("[data-sleeve-" + name + "]");
+    const points = new Map();
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+    let index = 0, scale = 1, x = 0, y = 0, opener, originalScroll, gesture;
+    const updateImage = () => {
+      // Bound the drag to the enlarged image, not the viewport or the next sleeve.
+      const dx = Math.max(0,(img.offsetWidth * scale - stage.clientWidth) / 2);
+      const dy = Math.max(0,(img.offsetHeight * scale - stage.clientHeight) / 2);
+      x = clamp(x,-dx,dx); y = clamp(y,-dy,dy);
+      img.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale})`;
+      stage.classList.toggle("zoomed", scale > 1.01);
+      qs("out").disabled = scale <= 1;
+      qs("in").disabled = scale >= 4;
+    };
+    const zoom = (factor, at) => {
+      const next = clamp(factor,1,4);
+      if (at) {
+        const bounds=stage.getBoundingClientRect();
+        const ox=at.x-bounds.left-bounds.width/2, oy=at.y-bounds.top-bounds.height/2;
+        x=ox-(ox-x)*next/scale;
+        y=oy-(oy-y)*next/scale;
+      }
+      scale=next; updateImage();
+    };
+    const reset = () => { scale=1; x=0; y=0; updateImage(); };
+    const refreshTransport = () => {
+      const current = state.queue[state.qi];
+      const same = current?.videoId === covers[index].videoId;
+      const playingStatus = current && state.playerReady && listening;
+      qs("playing").textContent = current ? `${playingStatus ? "Playing" : "Selected"}: ${splitTitle(current.title).name}` : "No song selected.";
+      qs("play").hidden = same;
+      qs("pause").disabled = !current;
+      qs("skip").disabled = !current || state.qi >= state.queue.length - 1;
+      qs("full").disabled = !current;
+    };
+    const show = target => {
+      if (target < 0 || target >= covers.length) return;
+      index = target;
+      const cover = covers[index];
+      dialog.querySelector("h2").textContent = cover.name;
+      qs("page").textContent = `${cover.artist} · ${index + 1} of ${covers.length}`;
+      img.src = cover.art;
+      stage.style.setProperty("--sleeve-tint", `url("${cover.art}")`);
+      img.alt = `Cover art for ${cover.name} by ${cover.artist}`;
+      qs("prev").disabled = index === 0;
+      qs("next").disabled = index === covers.length - 1;
+      reset();
+      refreshTransport();
+    };
+    const start = () => {
+      if (!navigator.onLine) { qs("playing").textContent = "Reconnect to play from the gallery. Your saved music stays on the home page."; return; }
+      if (state.queue[state.qi]?.videoId !== covers[index].videoId) startQueue(queue, index, false);
+    };
+    const point = e => ({x:e.clientX,y:e.clientY});
+    const pinch = () => {
+      const [a,b] = points.values();
+      return {distance:Math.hypot(a.x-b.x,a.y-b.y), mid:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+    };
+    stage.addEventListener("pointerdown", e => {
+      if (e.button !== 0 || points.size >= 2) return;
+      stage.setPointerCapture(e.pointerId);
+      points.set(e.pointerId,point(e));
+      if (points.size === 1) gesture = {start:point(e), zoomed:scale>1.01};
+      else {
+        const p=pinch();
+        gesture = {pinched:true, p};
+      }
+    });
+    stage.addEventListener("pointermove", e => {
+      const prior=points.get(e.pointerId);
+      if (!prior) return;
+      const here=point(e);
+      points.set(e.pointerId,here);
+      if (points.size === 2) {
+        const next=pinch(), before=gesture.p;
+        if (before.distance>0 && next.distance>0) {
+          x+=next.mid.x-before.mid.x; y+=next.mid.y-before.mid.y;
+          zoom(scale * next.distance / before.distance,next.mid);
+        }
+        gesture.p=next;
+      } else if (scale>1.01) {
+        x+=here.x-prior.x; y+=here.y-prior.y; updateImage();
+      }
+    });
+    const end = (e, allowSwipe) => {
+      if (!points.has(e.pointerId)) return;
+      points.delete(e.pointerId);
+      if (points.size) return;
+      if (allowSwipe && !gesture.pinched && !gesture.zoomed && gesture.start && scale<=1.01) {
+        const dx=e.clientX-gesture.start.x, dy=e.clientY-gesture.start.y;
+        if (Math.abs(dx)>=55 && Math.abs(dx)>=Math.abs(dy)*1.5) show(index + (dx < 0 ? 1 : -1));
+      }
+      gesture=null;
+    };
+    stage.addEventListener("pointerup", e => end(e,true));
+    stage.addEventListener("pointercancel", e => end(e,false));
+    img.addEventListener("load",updateImage);
+    if ("ResizeObserver" in window) {
+      const observer=new ResizeObserver(updateImage);
+      observer.observe(stage);
+      dialog.addEventListener("close",()=>observer.unobserve(stage));
+      dialog.addEventListener("coveropen",()=>observer.observe(stage));
+    }
+    qs("close").onclick=()=>dialog.close();
+    qs("prev").onclick=()=>show(index-1);
+    qs("next").onclick=()=>show(index+1);
+    qs("out").onclick=()=>zoom(scale/1.35);
+    qs("in").onclick=()=>zoom(scale*1.35);
+    qs("reset").onclick=reset;
+    qs("play").onclick=start;
+    qs("pause").onclick=()=>$("#queue-toggle").click();
+    qs("skip").onclick=()=>{ next();refreshTransport(); };
+    qs("full").onclick=()=>{ dialog.close();goFull($("#player-wrap")); };
+    dialog.addEventListener("keydown", e => {
+      if (e.key==="+" || e.key==="=") { e.preventDefault();qs("in").click(); }
+      else if (e.key==="-") { e.preventDefault();qs("out").click(); }
+      else if (e.key==="0") { e.preventDefault();reset(); }
+      else if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) {
+        if (scale>1.01) {
+          e.preventDefault();
+          if(e.key==="ArrowLeft")x+=48;if(e.key==="ArrowRight")x-=48;
+          if(e.key==="ArrowUp")y+=48;if(e.key==="ArrowDown")y-=48;
+          updateImage();
+        } else if (e.key==="ArrowLeft" || e.key==="ArrowRight") {
+          e.preventDefault();show(index + (e.key==="ArrowLeft"?-1:1));
+        }
+      }
+    });
+    dialog.addEventListener("close",() => {
+      document.body.classList.remove("sleeve-open");
+      points.clear();
+      if(syncCoverTransport===refreshTransport) syncCoverTransport=null;
+      if (!opener?.isConnected || !galleryActive) return;
+      opener.focus({preventScroll:true});
+      window.scrollTo(0,originalScroll);
+    });
+    return (target,button) => {
+      opener=button; originalScroll=window.scrollY;
+      show(target);
+      dialog.showModal();
+      document.body.classList.add("sleeve-open");
+      dialog.dispatchEvent(new Event("coveropen"));
+      syncCoverTransport=refreshTransport;
+      qs("close").focus();
+      start();
+    };
   }
 
   // ── List ──────────────────────────────────────────────────
@@ -816,13 +1056,13 @@
   }
 
   // ── Player ────────────────────────────────────────────────
-  function startQueue(list, i) {
+  function startQueue(list, i, full = true) {
     if (!list.length) return;
     if (list[i].demo) return toast("Preview mode — add your API key in config.js to play real songs.");
     state.queue = list;
     state.errors = 0;
     play(i);
-    goFull($("#player-wrap"));
+    if (full) goFull($("#player-wrap"));
   }
 
   function play(i) {
@@ -836,6 +1076,7 @@
     document.querySelectorAll(".songs li").forEach((li) => li.classList.toggle("playing", li.dataset.v === s.videoId));
     if (state.playerReady) state.player.loadVideoById(s.videoId);
     else ensurePlayer();
+    syncCoverTransport?.();
   }
 
   function ensurePlayer() {
@@ -852,6 +1093,7 @@
         },
         onStateChange: (e) => {
           playerWakeState(e.data);
+          syncCoverTransport?.();
           if (e.data === YT.PlayerState.PLAYING) state.errors = 0;
           if (e.data === YT.PlayerState.ENDED) next();
         },
