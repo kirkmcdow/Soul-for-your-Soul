@@ -341,7 +341,11 @@
         const data = await response.json();
         if (!Array.isArray(data.videos) || !Number.isFinite(Date.parse(data.checkedAt))) continue;
         const seen = new Set();
-        const songs = data.videos.filter(v => /^[\w-]{11}$/.test(v.id) && Number.isFinite(Date.parse(v.date)) &&
+        // The revised Betrayed upload is the same release, not a new song.
+        const canonicalVideos = data.videos.map(v => v.id === "A7RrvCuG1Mg" || v.id === "uHJSlUFrWtE"
+          ? {...v,id:"uHJSlUFrWtE",date:"2026-12-15T10:49:51+00:00",firstIndexedAt:"2026-12-15T11:38:42.986963+00:00"}
+          : v);
+        const songs = canonicalVideos.filter(v => /^[\w-]{11}$/.test(v.id) && Number.isFinite(Date.parse(v.date)) &&
           typeof v.title === "string" && Array.isArray(v.playlists) && !seen.has(v.id) && seen.add(v.id))
           .map(v => ({...v,videoId:v.id,thumb:"https://i.ytimg.com/vi/"+v.id+"/mqdefault.jpg"}))
           .sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
