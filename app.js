@@ -594,7 +594,7 @@
       if (playlist && !Array.isArray(rows)) throw Error("Playlist unavailable");
       const covers = playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
         return ownArt.get(videoId) || {videoId,name:splitTitle(title).name,artist:playlist.section,art:`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`};
-      }) : curated;
+      }) : curated.filter(cover => !cover.hideInLegacy);
       if (!gallery.isConnected || routeKey !== galleryActive) return;
       if (!covers.length) { status.textContent = "No covers are available yet."; return; }
       const queue = covers.map(cover => ({videoId:cover.videoId,title:cover.name + " — " + cover.artist}));
@@ -621,8 +621,8 @@
       <header class="cover-viewer-head">
         <div><h2 id="cover-viewer-title"></h2><span data-sleeve-page role="status"></span></div>
         <div class="cover-header-tools">
-          <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><span aria-hidden="true">⛶</span> Full screen</button>
-          <button type="button" data-sleeve-close>Close <span aria-hidden="true">×</span></button>
+          <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><span aria-hidden="true">⛶</span></button>
+          <button type="button" data-sleeve-close aria-label="Close cover art" title="Close">×</button>
         </div>
       </header>
       <div class="cover-stage">
@@ -633,22 +633,12 @@
         </div>
       </div>
       <div class="cover-viewer-controls">
-        <div class="cover-viewer-browse" aria-label="Browse covers" role="group">
-          <button type="button" data-sleeve-prev aria-label="Previous cover">‹</button>
-          <button type="button" data-sleeve-out aria-label="Zoom out">−</button>
-          <button type="button" data-sleeve-reset aria-label="Reset zoom">Fit</button>
-          <button type="button" data-sleeve-in aria-label="Zoom in">+</button>
-          <button type="button" data-sleeve-next aria-label="Next cover">›</button>
+        <div class="cover-minimal-controls">
+          <input type="range" data-sleeve-scrub min="1" max="${covers.length}" step="1" value="1" aria-label="Browse covers">
+          <button type="button" class="cover-minimal-play" data-sleeve-play>Play</button>
         </div>
-        <p class="cover-viewer-hint">Swipe to flip · Pinch to zoom · Drag to look around</p>
         <p class="cover-viewer-playing" data-sleeve-playing aria-live="polite"></p>
         <p class="cover-viewer-screen-help" data-sleeve-screen-help role="status" hidden></p>
-        <button type="button" class="cover-viewer-start" data-sleeve-play>Play this song</button>
-        <div class="cover-viewer-transport" aria-label="Playback controls" role="group">
-          <button type="button" data-sleeve-pause>Play / Pause</button>
-          <button type="button" data-sleeve-skip>Next song</button>
-          <button type="button" data-sleeve-full>Full screen player</button>
-        </div>
       </div>
       </div>
     </dialog>`);
@@ -680,8 +670,6 @@
       x = clamp(x,-dx,dx); y = clamp(y,-dy,dy);
       img.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale})`;
       stage.classList.toggle("zoomed", scale > 1.01);
-      qs("out").disabled = scale <= 1;
-      qs("in").disabled = scale >= 4;
     };
     const zoom = (factor, at) => {
       const next = clamp(factor,1,4);
@@ -699,10 +687,9 @@
       const same = current?.videoId === covers[index].videoId;
       const playingStatus = current && state.playerReady && listening;
       qs("playing").textContent = current ? `${playingStatus ? "Playing" : "Selected"}: ${splitTitle(current.title).name}` : "No song selected.";
-      qs("play").hidden = same;
-      qs("pause").disabled = !current;
-      qs("skip").disabled = !current || state.qi >= state.queue.length - 1;
-      qs("full").disabled = !current;
+      const transport = qs("play");
+      transport.textContent = same && playingStatus ? "Ⅱ Pause" : "▶ Play";
+      transport.setAttribute("aria-label", !same ? "Play this song" : playingStatus ? "Pause" : "Play");
     };
     const show = target => {
       if (target < 0 || target >= covers.length) return;
@@ -716,8 +703,10 @@
       img.src = cover.art;
       stage.style.setProperty("--sleeve-tint", `url("${cover.art}")`);
       img.alt = `Cover art for ${cover.name} by ${cover.artist}`;
-      qs("prev").disabled = index === 0;
-      qs("next").disabled = index === covers.length - 1;
+      const scrub = qs("scrub");
+      scrub.value = index + 1;
+      scrub.disabled = covers.length < 2;
+      scrub.setAttribute("aria-valuetext",`${cover.name}, ${index + 1} of ${covers.length}`);
       reset();
       refreshTransport();
     };
@@ -810,7 +799,8 @@
       const button=qs("art-full");
       button.setAttribute("aria-pressed",String(active));
       button.setAttribute("aria-label",active?"Exit full screen art":"Full screen art");
-      button.innerHTML=active ? '<span aria-hidden="true">⛶</span> Exit full screen' : '<span aria-hidden="true">⛶</span> Full screen';
+      button.title=active ? "Exit full screen" : "Full screen";
+      button.textContent=active ? "↙" : "⛶";
     };
     const fullscreenHelp = () => {
       const tip=qs("screen-help");tip.hidden=false;
@@ -832,18 +822,23 @@
       catch { fullscreenHelp(); }
     };
     qs("close").onclick=()=>dialog.close();
-    qs("prev").onclick=()=>show(index-1);
-    qs("next").onclick=()=>show(index+1);
-    qs("out").onclick=()=>zoom(scale/1.35);
-    qs("in").onclick=()=>zoom(scale*1.35);
-    qs("reset").onclick=reset;
-    qs("play").onclick=start;
-    qs("pause").onclick=()=>$("#queue-toggle").click();
-    qs("skip").onclick=()=>{ next();refreshTransport(); };
-    qs("full").onclick=async()=>{ await exitArtFull();dialog.close();goFull($("#player-wrap")); };
+    const scrub=qs("scrub");
+    scrub.oninput=()=>{
+      const n=Number(scrub.value)-1, item=covers[n];
+      if(item) {
+        qs("page").textContent=`${item.name} · ${n + 1} of ${covers.length}`;
+        scrub.setAttribute("aria-valuetext",`${item.name}, ${n + 1} of ${covers.length}`);
+      }
+    };
+    scrub.onchange=()=>show(Number(scrub.value)-1);
+    qs("play").onclick=()=>{
+      if (state.queue[state.qi]?.videoId===covers[index].videoId && state.playerReady) $("#queue-toggle").click();
+      else start();
+    };
     dialog.addEventListener("keydown", e => {
-      if (e.key==="+" || e.key==="=") { e.preventDefault();qs("in").click(); }
-      else if (e.key==="-") { e.preventDefault();qs("out").click(); }
+      if (e.target === scrub) return;
+      if (e.key==="+" || e.key==="=") { e.preventDefault();zoom(scale*1.35); }
+      else if (e.key==="-") { e.preventDefault();zoom(scale/1.35); }
       else if (e.key==="0") { e.preventDefault();reset(); }
       else if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) {
         if (scale>1.01) {
