@@ -8,7 +8,7 @@ window.MUSIC_CONFIG = {
   // YouTube Data API key (see README.md, step 1). Leave empty for live YouTube playlist playback without search.
   apiKey: "",
 
-  title: "Music for the Spirit",
+  title: "Kingdom Groove Music",
   tagline: "Music to lift your spirit and move your feet.",
 
   playlistStatsChecked: "December 14, 2026",
