@@ -673,3 +673,25 @@ body.cover-gallery-open { background: #fff8ed; color:#281521; color-scheme:light
   .cover-viewer-surface { --cover-rail:clamp(114px,15.7vw,150px); }
   .cover-minimal-controls { grid-template-columns:1fr; gap:2px; }
 }
+
+
+/* A quiet, readable label over a slice of real playlist artwork. */
+.playlist-actions { row-gap:2px; margin-top:4px; }
+.playlist-art-link {
+  position:relative; display:flex; width:100%; overflow:hidden; isolation:isolate;
+  justify-content:space-between; min-height:44px; padding:0 12px;
+  color:#fff4e7; background:#37252f; border:1px solid #795969;
+  border-radius:10px; text-decoration:none;
+}
+.playlist-art-link::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:linear-gradient(90deg,#37252f 5%,#37252f 28%,#37252f99 56%,#2b1c25a6 100%);
+}
+.playlist-art-link:hover { background:#442e3b; text-decoration:none; }
+.playlist-art-link:hover .playlist-art-label { text-decoration:underline; text-underline-offset:.17em; }
+.playlist-art-link:focus-visible { outline:2px solid #dca55b; outline-offset:2px; }
+.playlist-art-image {
+  position:absolute; z-index:-2; inset:0 0 0 auto; width:75%; height:100%;
+  background-image:url("./playlist-art-strips.webp"); background-repeat:no-repeat; pointer-events:none;
+}
+.playlist-art-chevron { font-size:1.45em; line-height:1; }
