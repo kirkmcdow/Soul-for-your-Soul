@@ -632,7 +632,6 @@ body.cover-gallery-open { background: #fff8ed; color:#281521; color-scheme:light
 .cover-viewer-surface:-webkit-full-screen { width:100%; height:100%; }
 .cover-header-tools { display:flex; align-items:center; gap:3px; flex:none; }
 .cover-header-tools button { white-space:normal; }
-.cover-viewer-head > div:first-child { min-width:0; }
 .cover-viewer-screen-help { background:#382638; border:1px solid #f5d7a758; border-radius:8px; color:#fff4e7; font-size:.87rem; padding:7px; text-align:left; }
 .cover-viewer-controls { overflow-y:auto; max-height:48%; }
 .cover-deck { --slide-distance:0px; position:absolute; inset:0; transform:translate3d(var(--slide-distance),0,0); will-change:transform; }
@@ -645,7 +644,6 @@ body.cover-gallery-open { background: #fff8ed; color:#281521; color-scheme:light
 @media(orientation:landscape) {
   .cover-viewer[open] { display:block; }
   .cover-viewer-surface { display:grid; grid-template-rows:auto minmax(0,1fr); grid-template-columns:minmax(0,1fr) var(--cover-rail,150px); padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
-  .cover-viewer-head > div:first-child { grid-row:2; grid-column:1/-1; }
   .cover-viewer-head > .cover-header-tools { grid-row:1; grid-column:1/-1; display:grid; grid-template-columns:minmax(44px,1fr) auto; }
   .cover-header-tools button { grid-column:auto; grid-row:auto; }
   .cover-viewer-controls { max-height:none; }
@@ -718,9 +716,8 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .cover-viewer-head > .cover-header-tools {
   position:absolute; display:flex; top:calc(env(safe-area-inset-top) + 5px); right:calc(env(safe-area-inset-right) + 5px); gap:4px;
 }
-.cover-viewer-head > div:first-child { position:fixed; bottom:calc(env(safe-area-inset-bottom) + 6px); left:calc(env(safe-area-inset-left) + 6px); max-width:min(68vw, calc(100vw - 114px)); }
 .cover-viewer h2 { display:inline-block; color:#fff8ed; margin:0; font-size:.83rem; padding:3px 6px; border-radius:5px; background:#130e15bf; }
-.cover-viewer-head [data-sleeve-page], .cover-viewer-playing {
+.cover-viewer [data-sleeve-page], .cover-viewer-playing {
   position:absolute; width:1px; height:1px; min-height:0; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
 .cover-viewer-controls { inset:auto calc(env(safe-area-inset-right) + 5px) calc(env(safe-area-inset-bottom) + 5px) auto; text-align:right; overflow:visible; }
@@ -730,3 +727,14 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .cover-viewer [data-sleeve-art-full] svg { display:block; margin:auto; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
 .cover-viewer [data-sleeve-art-full] .collapse-icon, .cover-viewer [data-sleeve-art-full][aria-pressed="true"] .expand-icon { display:none; }
 .cover-viewer [data-sleeve-art-full][aria-pressed="true"] .collapse-icon { display:initial; }
+
+/* Visually join the cue and action, while letting the artwork fill the screen. */
+.cover-viewer-controls { left:calc(env(safe-area-inset-left) + 6px); right:auto; text-align:left; max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px); }
+.cover-viewer-dock { display:flex; align-items:center; gap:8px; max-width:min(100%,650px); padding:2px 2px 2px 7px; border-radius:9px; background:#130e15d9; }
+.cover-viewer-dock > div { flex:0 1 auto; min-width:0; }
+.cover-viewer-dock h2 { display:block; padding:1px 2px; background:none; font-size:.86rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cover-viewer .cover-minimal-play { flex:0 1 auto; min-width:65px; min-height:44px; padding-inline:9px; text-align:center; color:#ffe4b7; background:#372735; border-color:#d9b896a0; font-weight:650; }
+@media (max-width:375px) { .cover-viewer-dock { gap:4px; } .cover-viewer .cover-minimal-play { font-size:.8rem; padding-inline:6px; } }
+@media (orientation:landscape) {
+  .cover-viewer-controls { left:max(calc(env(safe-area-inset-left) + 6px),calc((100vw - 177.778dvh)/2 + 7px)); }
+}
