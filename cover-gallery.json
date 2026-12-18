@@ -120,9 +120,16 @@
     "art": "cover-gallery-OPfpQaiQM9o.webp"
   },
   {
+    "videoId": "b4lhti49bx8",
+    "name": "What Will You Leave People With?",
+    "artist": "What the Funk",
+    "art": "cover-gallery-b4lhti49bx8.webp"
+  },
+  {
     "videoId": "t70rLhw8ziI",
     "name": "What Will You Leave People With",
     "artist": "What the Funk",
-    "art": "cover-gallery-t70rLhw8ziI.webp"
+    "art": "cover-gallery-t70rLhw8ziI.webp",
+    "hideInLegacy": true
   }
 ]
