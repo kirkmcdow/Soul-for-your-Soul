@@ -65,7 +65,7 @@ window.MUSIC_CONFIG = {
       heading: "Sanctified",
       intro: "Christian New Orleans second-line funk.",
       playlists: [
-        { name: "Sanctified", note: "Christian New Orleans second-line funk", featured: true, url: "PLK4BVnSdL3T8", tracks: 5, seconds: 1181 },
+        { name: "Sanctified", note: "Christian New Orleans second-line funk", featured: true, url: "PLK4BVnSdL3T8", tracks: 6, seconds: 1447 },
       ],
     },
   ],

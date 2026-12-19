@@ -460,32 +460,34 @@ body.home {
   }
   .player-panel:is(:fullscreen,.theater) .player-rail {
     grid-column:2; grid-row:1; display:block; min-width:0; min-height:0;
-    padding:4px 4px 6px; overflow:auto; overscroll-behavior:contain;
-    border-left:1px solid #ffffff28; scrollbar-width:thin; align-content:safe center;
+    padding:4px; overflow:auto; overscroll-behavior:contain;
+    border-left:1px solid #ffffff28; scrollbar-width:thin;
   }
-  .player-rail .autoplay-note { font-size:.82rem; line-height:1.15; padding:3px 0; margin:0 0 4px; }
-  .player-panel:is(:fullscreen,.theater) .transport {
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:0;
+  .player-panel:is(:fullscreen,.theater) [data-off-continue] {
+    grid-column:1; border:0;
   }
-  .player-panel:is(:fullscreen,.theater) :is(.transport,.pl-full-handoff,.queue-rail) .pill {
-    min-height:44px; min-width:0; padding:4px 5px; text-align:center;
-    font-size:clamp(.83rem,1.8vw,1.09rem); line-height:1.17; white-space:normal;
+  .player-panel:is(:fullscreen,.theater) :is(.transport,.queue-rail) {
+    display:grid; grid-template-columns:minmax(0,1fr);
+    grid-template-rows:repeat(4,minmax(44px,1fr));
+    align-items:center; gap:0; height:100%; padding:0;
   }
-  .player-panel:is(:fullscreen,.theater) :is(#pl-play,#pl-screen,[data-current-offline]) { grid-column:1/-1; }
-  .player-panel:is(:fullscreen,.theater) #pl-play { grid-row:1; }
-  .pl-panel:is(:fullscreen,.theater) .pl-full-handoff {
-    display:grid; grid-template-columns:1fr; gap:4px; padding:4px 0 0;
+  .player-panel:is(:fullscreen,.theater) .queue-rail { padding:4px; }
+  .player-panel:is(:fullscreen,.theater) :is(.transport,.queue-rail) button {
+    width:100%; min-height:44px; min-width:0; margin:0; padding:4px 5px;
+    text-align:center; font-size:clamp(.83rem,1.8vw,1.09rem);
+    line-height:1.17; white-space:normal;
+  }
+  .player-panel:is(:fullscreen,.theater) :is(.pl-full-handoff,[data-current-offline]) {
+    display:none; /* Still available after leaving the expanded player. */
+  }
+  .player-panel:is(:fullscreen,.theater) :is(.autoplay-note,.queue-rail .now-text) {
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip-path:inset(50%); white-space:nowrap;
   }
   #player-wrap.player-panel:is(:fullscreen,.theater) { max-width:none; top:0; }
   #player-wrap.player-panel.theater { position:fixed; }
-  .player-panel:is(:fullscreen,.theater) .queue-rail .now {
-    display:block; border-radius:8px; padding:6px;
-  }
-  .player-panel:is(:fullscreen,.theater) .queue-rail .controls {
-    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px;
-  }
-  .player-panel:is(:fullscreen,.theater) .queue-rail .controls button { min-height:44px; padding:3px 1px; font-size:1.06rem; }
-  .player-panel:is(:fullscreen,.theater) #queue-screen { display:block; width:100%; margin:5px 0 0; }
+  .player-panel:is(:fullscreen,.theater) .queue-rail :is(.now,.controls) { display:contents; }
+  .player-panel:is(:fullscreen,.theater) #queue-screen { display:block; }
 }
 
 /* A prominent but separate invitation above the album libraries. */

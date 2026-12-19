@@ -107,7 +107,8 @@ const catalogs = {
   {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]},
  PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",partial:true,tracks:[
   {key:"sanctified-father-father",name:"Father, Father",id:"YIXNI07T9ic",time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
-  {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"}]}
+  {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"},
+  {key:"sanctified-holy-fear",name:"Holy Fear",id:"0RGH6N9b-oE",time:"4:26",bytes:6384533,file:"sanctified-holy-fear.mp3"}]}
 };
 const supports=id=>Boolean(catalogs[id]);
 const partial=id=>Boolean(catalogs[id]?.partial);

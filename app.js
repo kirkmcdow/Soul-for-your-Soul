@@ -85,7 +85,7 @@
     }
     syncScreen();
   }
-  async function goFull(el) {
+  async function goFull(el, { native = true } = {}) {
     if (!el || expanded(el)) return;
     if (fullscreen() === document.documentElement) {
       el.classList.add("theater");
@@ -95,7 +95,9 @@
     if (fullscreen()) return;
     const op = ++screenOp;
     const request = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (request) {
+    // Native fullscreen must begin inside a user gesture. Iframe callbacks may
+    // only expand the app's own layout; never request native fullscreen there.
+    if (native && request && navigator.userActivation?.isActive !== false) {
       try { await request.call(el); syncScreen(); return; } catch {}
     }
     if (op !== screenOp || !el.isConnected) return;
@@ -863,17 +865,26 @@
       if(!exit) return Promise.resolve();
       try{return Promise.resolve(exit.call(document)).catch(()=>{});}catch{return Promise.resolve();}
     };
-    qs("art-full").onclick=async()=>{
-      const tip=qs("screen-help");tip.hidden=true;
-      if(fullscreen()===surface){await exitArtFull();syncArtFull();return;}
-      const request=surface.requestFullscreen||surface.webkitRequestFullscreen;
-      if(!request){fullscreenHelp();return;}
+    const expandArt = async (showHelp = false) => {
+      if (fullscreen() === surface) return;
+      const request = surface.requestFullscreen || surface.webkitRequestFullscreen;
+      // The modal already fills the viewport if browser fullscreen is denied.
+      if (!request) { if (showHelp) fullscreenHelp(); return; }
       try { await request.call(surface); syncArtFull(); }
-      catch { fullscreenHelp(); }
+      catch { if (showHelp) fullscreenHelp(); }
+    };
+    qs("art-full").onclick=async()=>{
+      qs("screen-help").hidden=true;
+      if(fullscreen()===surface){await exitArtFull();syncArtFull();return;}
+      await expandArt(true);
     };
     qs("close").onclick=()=>dialog.close();
     qs("play").onclick=()=>{
-      if (state.queue[state.qi]?.videoId===covers[index].videoId && state.playerReady) $("#queue-toggle").click();
+      if (!navigator.onLine) { start(); return; }
+      const selected = state.queue[state.qi]?.videoId === covers[index].videoId && state.playerReady;
+      const phase = selected ? state.player.getPlayerState() : null;
+      if (!selected || ![YT.PlayerState.PLAYING, YT.PlayerState.BUFFERING].includes(phase)) void expandArt();
+      if (selected) $("#queue-toggle").click();
       else start();
     };
     dialog.addEventListener("keydown", e => {
@@ -913,6 +924,7 @@
       qs("screen-help").hidden=true;syncArtFull();
       syncCoverTransport=refreshTransport;
       qs("close").focus();
+      if (navigator.onLine) void expandArt();
       start();
     };
   }
@@ -1012,10 +1024,10 @@
       if (offlinePrayers) return;
     }
     let pl, ready = false, started = false, autoExpanded = false;
-    const autoExpand = () => {
+    const autoExpand = (native = false) => {
       if (autoExpanded) return;
       autoExpanded = true;
-      goFull(panel);
+      goFull(panel, { native });
     };
     const panel = view.querySelector(".pl-panel");
     const playButton = $("#pl-play");
@@ -1145,28 +1157,33 @@
       });
     });
     state.apiReady ? make() : (state.onApi = make);
-    if (autoplay) autoExpand();
+    if (autoplay) autoExpand(true);
     $("#pl-screen").onclick = () => { autoExpanded = true; toggleScreen(panel); };
     $("#pl-prev").onclick = () => { if (local) local.prev(); else if (ready) pl.previousVideo(); };
     $("#pl-next").onclick = () => { if (local) local.next(); else if (ready) pl.nextVideo(); };
     playButton.onclick = () => {
       if (local) {
-        if (local.audio.paused) void local.audio.play().catch(()=>{});
-        else local.audio.pause();
+        if (local.audio.paused) {
+          void goFull(panel);
+          void local.audio.play().catch(()=>{});
+        } else local.audio.pause();
         return;
       }
       if (!ready) return;
       autoplayNote.hidden = true;
       const phase = pl.getPlayerState();
       if (phase === YT.PlayerState.PLAYING || phase === YT.PlayerState.BUFFERING) {streamActive=false;return pl.pauseVideo();}
-      if (!started) { started = true; autoExpand(); pl.playVideoAt(0); }
+      autoExpanded = true;
+      void goFull(panel);
+      if (!started) { started = true; pl.playVideoAt(0); }
       else pl.playVideo();
     };
     $("#pl-shuffle").onclick = $("#pl-full-shuffle").onclick = () => {
       if (local) {local.shuffle();return;}
       if (!ready) return;
       started = true;
-      autoExpand();
+      autoExpanded = true;
+      void goFull(panel);
       pl.setShuffle(true);
       pl.playVideoAt(0);
     };
@@ -1258,11 +1275,16 @@
   function next() { if (state.qi < state.queue.length - 1) play(state.qi + 1); }
   $("#player-wrap").classList.add("player-panel");
   $("#queue-screen").onclick = () => toggleScreen($("#player-wrap"));
-  $("#queue-toggle").onclick = () => {
+  $("#queue-toggle").onclick = (event) => {
     if (!state.playerReady) return;
     const p = state.player;
     if (p.getPlayerState() === YT.PlayerState.PLAYING || p.getPlayerState() === YT.PlayerState.BUFFERING) p.pauseVideo();
-    else p.playVideo();
+    else {
+      // The art viewer reuses this control through a synthetic click. Keep
+      // that modal visible instead of expanding the video behind it.
+      if (event.isTrusted) void goFull($("#player-wrap"));
+      p.playVideo();
+    }
   };
   $("#next").onclick = next;
   $("#prev").onclick = () => {
