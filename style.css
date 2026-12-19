@@ -556,11 +556,6 @@ body.cover-gallery-open { background: #fff8ed; color:#281521; color-scheme:light
 .cover-song img { display:block; width:100%; height:auto; aspect-ratio:16 / 9; object-fit:contain; background:#382131; }
 .cover-song:hover { background:#f8e9ea; }
 .cover-song:focus-visible { outline:3px solid #681b46; outline-offset:3px; }
-.cover-label { display:flex; min-height:58px; align-items:center; justify-content:space-between; padding:8px 12px; gap:8px; }
-.cover-label strong, .cover-label small { display:block; }
-.cover-label strong { line-height:1.25; font-size:1.12rem; }
-.cover-label small { color:#4e3041; }
-.cover-play { font-size:1.17rem; color:#632b48; padding:3px 5px; }
 .cover-gallery-open #player-wrap:not(:fullscreen):not(.theater) { position:fixed; top:auto; inset-inline:0; bottom:0; z-index:5; }
 .cover-gallery-open #player-wrap:not(:fullscreen):not(.theater) .frame { max-height:20vh; }
 .cover-gallery-open:has(#player-wrap:not([hidden])) main { padding-bottom:calc(23vh + 116px); }
@@ -692,7 +687,7 @@ body.cover-gallery-open { background: #fff8ed; color:#281521; color-scheme:light
 }
 .playlist-art-chevron { font-size:1.45em; line-height:1; }
 
-/* Let the cover artwork run to the edge; labels and controls float above it. */
+/* Let the cover artwork run to the edge; only controls float above it. */
 body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; }
 .cover-gallery-open main { max-width:none; padding:0; }
 .cover-gallery-open .top { padding:env(safe-area-inset-top) 9px 0; min-height:45px; gap:6px; background:#141015; color:#fff8ed; border:0; }
@@ -700,12 +695,19 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .cover-gallery-open .back { min-width:44px; min-height:44px; padding:0; color:inherit; }
 .cover-gallery { max-width:none; margin:0; }
 .cover-intro, .cover-status { color:#eee0dc; font-size:.85rem; margin:0; padding:2px 12px 7px; }
-.cover-tiles { gap:1px; }
+/* Copper hairlines separate artwork rows without outlining any image. */
+.cover-tiles { --cover-separator:#975f49; gap:1px; }
+.cover-tiles > li { position:relative; }
+.cover-tiles > li:not(:last-child)::after {
+  content:""; position:absolute; inset:auto 0 -1px; height:1px;
+  background:var(--cover-separator); pointer-events:none;
+}
+@media(min-width:800px) {
+  .cover-tiles > li:nth-last-child(2):nth-child(odd)::after { content:none; }
+}
 .cover-song { position:relative; border:0; border-radius:0; background:#100d11; }
 .cover-song:focus-visible { z-index:1; outline:3px solid #ffd68d; outline-offset:-3px; }
 .cover-song img { background:#100d11; }
-.cover-label { position:absolute; inset:auto 0 0; min-height:0; padding:15px 9px 5px; gap:0; color:white; background:linear-gradient(transparent,#100c10b8); pointer-events:none; }
-.cover-label strong { font-size:.86rem; font-weight:650; line-height:1.15; text-shadow:0 1px 3px #000; }
 
 .cover-viewer, .cover-viewer::backdrop, .cover-viewer-surface, .cover-stage { background:#0a090b; }
 .cover-viewer-surface { display:block; position:relative; padding:0; }
@@ -718,8 +720,8 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .cover-viewer-head > .cover-header-tools {
   position:absolute; display:flex; top:calc(env(safe-area-inset-top) + 5px); right:calc(env(safe-area-inset-right) + 5px); gap:4px;
 }
-.cover-viewer h2 { display:inline-block; color:#fff8ed; margin:0; font-size:.83rem; padding:3px 6px; border-radius:5px; background:#130e15bf; }
-.cover-viewer [data-sleeve-page], .cover-viewer-playing {
+/* Keep the dialog name and announcements available to assistive technology. */
+.cover-viewer #cover-viewer-title, .cover-viewer [data-sleeve-page], .cover-viewer-playing {
   position:absolute; width:1px; height:1px; min-height:0; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
 .cover-viewer-controls { inset:auto calc(env(safe-area-inset-right) + 5px) calc(env(safe-area-inset-bottom) + 5px) auto; text-align:right; overflow:visible; }
@@ -745,3 +747,29 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .save-remaining-copy{min-width:0}
 .download-status-strip .save-remaining{min-height:46px;min-width:clamp(58px,17vw,84px);padding:.35rem .55rem;justify-self:end}
 .download-status-strip .save-remaining-status{grid-column:1/-1;margin:0;font-size:.94rem}
+
+/* Cover artwork keeps its own surface; landscape controls never overlap it. */
+@media (orientation:landscape) {
+  .cover-viewer-surface {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) clamp(98px,15vw,156px);
+    grid-template-rows:repeat(3,minmax(44px,1fr)) auto;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .cover-stage { position:relative; inset:auto; grid-column:1; grid-row:1/-1; }
+  .cover-viewer-head, .cover-viewer-head > .cover-header-tools,
+  .cover-viewer-controls, .cover-viewer-dock { display:contents; }
+  .cover-viewer-dock > div, .cover-viewer-playing { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .cover-viewer:is([open]) :is([data-sleeve-art-full],[data-sleeve-play],[data-sleeve-close]) {
+    grid-column:2; width:calc(100% - 12px); max-width:none; min-width:0;
+    min-height:44px; padding-inline:4px; margin:0; place-self:center;
+    white-space:normal; pointer-events:auto;
+  }
+  .cover-viewer [data-sleeve-art-full] { grid-row:1; }
+  .cover-viewer [data-sleeve-play] { grid-row:2; }
+  .cover-viewer [data-sleeve-close] { grid-row:3; }
+  .cover-viewer-screen-help:not([hidden]) {
+    grid-area:4 / 2; margin:0 4px 4px; max-height:min(28dvh,100px);
+    overflow:auto; pointer-events:auto;
+  }
+}

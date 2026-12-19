@@ -641,7 +641,6 @@
       gallery.insertAdjacentHTML("beforeend", `<ul class="cover-tiles">${covers.map((cover, index) => `
         <li><button class="cover-song" data-cover-index="${index}" type="button" aria-label="Open cover and play ${esc(cover.name)} by ${esc(cover.artist)}">
           <img src="${esc(cover.art)}" width="800" height="450" ${index > 1 ? 'loading="lazy"' : ''} decoding="async" alt="">
-          <span class="cover-label"><strong>${esc(cover.name)}</strong></span>
         </button></li>`).join("")}</ul>`);
       const openCover = setupCoverViewer(gallery, covers, queue);
       gallery.addEventListener("click", event => {
