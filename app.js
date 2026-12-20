@@ -1035,46 +1035,110 @@
     let local = null, latest = null, streamActive = false, buffering = false, lastAdvance = 0;
     function remember() {
       try {
-        const videoId = pl.getVideoData?.().video_id
-          || new URL(pl.getVideoUrl()).searchParams.get("v");
-        const at = Number(pl.getCurrentTime());
-        if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId || "") || !Number.isFinite(at)) return;
+        const get = read => { try { return read(); } catch { return undefined; } };
+        const order = get(() => pl.getPlaylist());
+        const valid = id => /^[a-zA-Z0-9_-]{11}$/.test(id || "");
+        const videoId = [get(() => pl.getVideoData().video_id),
+          get(() => new URL(pl.getVideoUrl(),"https://www.youtube.com").searchParams.get("v")),
+          get(() => order[pl.getPlaylistIndex()])].find(valid);
+        const observed = Number(get(() => pl.getCurrentTime()));
+        if (!videoId) return;
+        const prior = latest?.videoId === videoId ? latest.at : 0;
+        const at = !Number.isFinite(observed) || observed < 0 ||
+          (!navigator.onLine && observed === 0 && prior > 1) ? prior : observed;
         if (!latest || latest.videoId !== videoId || at > latest.at + .05) lastAdvance = Date.now();
-        const order = pl.getPlaylist?.();
         latest = {videoId,at,order:Array.isArray(order)&&order.includes(videoId)?order:
           latest?.order?.includes(videoId)?latest.order:[videoId]};
       } catch { /* Keep the last known stream position if the iframe stops answering. */ }
     }
+    let networkLostAt = null, offlineStalled = false, retryStream = false;
+    const savedPlay = () => view.querySelector('[data-off-action="play-all"]:not([hidden])');
+    const showNetworkNote = message => {
+      autoplayNote.textContent = message;
+      autoplayNote.dataset.connection = "true";
+      autoplayNote.hidden = false;
+    };
+    const clearNetworkNote = () => {
+      autoplayNote.hidden = true;
+      delete autoplayNote.dataset.connection;
+    };
+    function refreshOfflineControls() {
+      $("#pl-prev").disabled = $("#pl-next").disabled = offlineStalled;
+      $("#pl-shuffle").disabled = $("#pl-full-shuffle").disabled = offlineStalled;
+      playButton.disabled = !ready || (offlineStalled && !savedPlay());
+      if (offlineStalled) {
+        const button = savedPlay();
+        playButton.textContent = button ? "▶ Play saved songs" : "▶ Play";
+        showNetworkNote(button
+          ? "Connection lost. This song isn’t saved here. You can play your saved songs instead."
+          : "Connection lost. No saved copy is available. Reconnect to keep listening.");
+      }
+    }
     function handOff() {
-      if (local || !latest || !panel.isConnected || !streamActive) return false;
+      if (!hasDownloads || local || !latest || !panel.isConnected || !streamActive) return false;
+      if (view.querySelector("[data-off-audio]")?.getAttribute("src")) return false;
       local = Offline?.resumeSaved(latest.videoId,latest.at,latest.order,offlineSlot);
       if (!local) return false;
-      buffering = false;streamActive = false;
+      buffering = false;streamActive = false;offlineStalled = false;retryStream = false;
+      refreshOfflineControls();
       try {pl.pauseVideo();} catch {}
       updateListening(false);
       offlineSlot.style.display = "";offlineSlot.hidden = false;
       panel.querySelector(".pl-frame").style.display = "none";
-      const update = () => {playButton.textContent = local.audio.paused ? "▶ Play" : "❚❚ Pause";};
+      const update = () => {
+        playButton.textContent = local.audio.paused ? "▶ Resume saved song" : "❚❚ Pause";
+        if (!local.audio.paused) clearNetworkNote();
+      };
+      const blocked = () => {
+        if (!panel.isConnected || !local.audio.paused) return;
+        update();
+        showNetworkNote("Tap Resume saved song to keep listening.");
+      };
       local.audio.addEventListener("play",update);
       local.audio.addEventListener("pause",update);
       local.audio.addEventListener("ended",update);
-      update();autoplayNote.hidden = true;
+      local.audio.addEventListener("error",()=>{
+        if (panel.isConnected) showNetworkNote("Couldn’t play this saved copy. Resave it when you’re online.");
+      });
+      clearNetworkNote();
+      update();
+      local.started?.catch(blocked);
       return true;
     }
-    if (hasDownloads) {
+    function checkOfflineStream() {
+      if (!streamActive || local || navigator.onLine || !panel.isConnected) return;
+      if (view.querySelector("[data-off-audio]")?.getAttribute("src")) return;
+      networkLostAt ??= Date.now();
+      remember();
+      if (handOff()) return;
+      const stalled = buffering || Date.now()-Math.max(networkLostAt,lastAdvance)>=4000;
+      if (!stalled && !offlineStalled) return;
+      if (!offlineStalled) { offlineStalled = true;updateListening(false); }
+      refreshOfflineControls();
+    }
+    // All simple-mode playlists share network-loss feedback, even without an offline catalog.
+    {
       state.onNetwork = event => {
         if (local || view.querySelector("[data-off-audio]")?.getAttribute("src")) return true;
-        if (event === "offline" && streamActive) {
-          // Keep the iframe and its last state if this song isn't saved; it may still have a buffer.
-          handOff();
+        if (event === "offline") checkOfflineStream();
+        else {
+          networkLostAt = null;
+          if (offlineStalled) {
+            offlineStalled = false;
+            retryStream = true;
+            playButton.textContent = "▶ Play";
+            showNetworkNote("Back online. Tap Play to continue streaming.");
+            refreshOfflineControls();
+          }
         }
-        // Never rebuild mid-song, even if switching between Wi-Fi and cell data.
         return true;
       };
       const timer = setInterval(()=>{
         if (!streamActive || local || !panel.isConnected) return;
+        if (!navigator.onLine) return checkOfflineStream();
+        if (retryStream) return;
         remember();
-        if (buffering && (!navigator.onLine || Date.now()-lastAdvance>=6500)) handOff();
+        if (buffering && Date.now()-lastAdvance>=6500) handOff();
       },1000);
       state.releaseNetwork = () => clearInterval(timer);
     }
@@ -1096,11 +1160,19 @@
           },
           onStateChange: (e) => {
             if (!panel.isConnected || local) return;
-            playerWakeState(e.data);
             buffering = e.data === YT.PlayerState.BUFFERING;
+            if (!navigator.onLine && streamActive && e.data !== YT.PlayerState.PLAYING) {
+              checkOfflineStream();
+              if (offlineStalled || local) return;
+            }
+            playerWakeState(e.data);
             if (e.data === YT.PlayerState.PLAYING) {
-              streamActive = true;lastAdvance = Date.now();remember();
-              if (!navigator.onLine && handOff()) return;
+              streamActive = true;retryStream = false;remember();
+              if (navigator.onLine && autoplayNote.dataset.connection) clearNetworkNote();
+              if (!navigator.onLine) {
+                checkOfflineStream();
+                if (offlineStalled || local) return;
+              }
             } else if (!buffering && (navigator.onLine || !streamActive)) {
               streamActive = false;
             } else if (buffering && streamActive && !navigator.onLine && handOff()) return;
@@ -1115,7 +1187,12 @@
             playButton.textContent = playing ? "❚❚ Pause" : "▶ Play";
           },
           onError: () => {
-            if (local || !navigator.onLine && handOff()) return;
+            if (local) return;
+            if (!navigator.onLine && streamActive) {
+              buffering = true;
+              checkOfflineStream();
+              return;
+            }
             updateListening(false);
             toast("Can't play this song here. Try Next or Open in YouTube.");
           },
@@ -1164,23 +1241,48 @@
       if (local) {
         if (local.audio.paused) {
           void goFull(panel);
-          void local.audio.play().catch(()=>{});
+          void local.audio.play().catch(()=>{
+            if (!panel.isConnected || !local.audio.paused) return;
+            showNetworkNote("Couldn’t resume this saved copy. Resave it when you’re online.");
+          });
         } else local.audio.pause();
         return;
       }
       if (!ready) return;
-      autoplayNote.hidden = true;
+      if (offlineStalled) {
+        const button = savedPlay();
+        if (!button) return;
+        streamActive = false;
+        closeScreen(panel);
+        button.click();
+        view.querySelector("#prayers-downloads")?.scrollIntoView({block:"start"});
+        return;
+      }
+      clearNetworkNote();
+      if (retryStream) {
+        retryStream = false;streamActive = true;
+        if (latest) {
+          try {
+            const id = pl.getVideoData?.()?.video_id || pl.getPlaylist?.()?.[pl.getPlaylistIndex?.()];
+            if (id === latest.videoId) pl.seekTo(latest.at,true);
+          } catch {}
+        }
+        pl.playVideo();
+        return;
+      }
       const phase = pl.getPlayerState();
       if (phase === YT.PlayerState.PLAYING || phase === YT.PlayerState.BUFFERING) {streamActive=false;return pl.pauseVideo();}
       autoExpanded = true;
+      streamActive = true;
       void goFull(panel);
       if (!started) { started = true; pl.playVideoAt(0); }
       else pl.playVideo();
     };
     $("#pl-shuffle").onclick = $("#pl-full-shuffle").onclick = () => {
       if (local) {local.shuffle();return;}
-      if (!ready) return;
+      if (!ready || offlineStalled) return;
       started = true;
+      streamActive = true;
       autoExpanded = true;
       void goFull(panel);
       pl.setShuffle(true);

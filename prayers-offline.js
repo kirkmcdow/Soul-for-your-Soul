@@ -354,7 +354,8 @@ function play(m,key,{at=0,automatic=false}={}){
  if(at>0)try{m.audio.currentTime=at;}catch{}
  m.now.hidden=false;m.now.textContent=(automatic?"Switched to saved audio: ":"Playing saved audio: ")+t.name;
  const url=m.url;
- m.audio.play().catch(()=>{if(mounted===m&&m.url===url)m.now.textContent="Tap Play to hear "+t.name+".";});
+ const started=m.audio.play();
+ started.catch(()=>{if(mounted===m&&m.url===url)m.now.textContent="Tap Play to hear "+t.name+".";});
  if(navigator.mediaSession && "MediaMetadata" in window){
   try{
    navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:m.catalog.artist,album:m.catalog.title});
@@ -364,6 +365,7 @@ function play(m,key,{at=0,automatic=false}={}){
    }
   }catch{}
  }
+ return started;
 }
 function startSaved(m,{shuffle=false,key}={}){
  const order=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
@@ -431,8 +433,8 @@ function resumeSaved(videoId,seconds,videoOrder,slot){
  m.order=[...new Set(exact.includes(t.key)?exact:available)];
  slot.append(m.now,m.audio);
  m.audio.style.width="100%";
- play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true});
- return {audio:m.audio,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true})};
+ const started=play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true});
+ return {audio:m.audio,started,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true})};
 }
 function refreshConnection(){render(mounted);void refreshDevice();refreshBadge(document);}
 function mount(root,{playlistId,offline,pauseYouTube}){
