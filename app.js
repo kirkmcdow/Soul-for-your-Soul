@@ -629,12 +629,6 @@
   function setupCoverViewer(gallery, covers, queue) {
     gallery.insertAdjacentHTML("beforeend", `<dialog class="cover-viewer" aria-labelledby="cover-viewer-title">
       <div class="cover-viewer-surface">
-      <header class="cover-viewer-head">
-        <div class="cover-header-tools">
-          <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
-          <button type="button" data-sleeve-close aria-label="Close cover art" title="Close">×</button>
-        </div>
-      </header>
       <div class="cover-stage">
         <div class="cover-deck">
           <div class="cover-slide cover-slide-prior" aria-hidden="true"><img alt="" draggable="false" data-sleeve-prior></div>
@@ -642,14 +636,16 @@
           <div class="cover-slide cover-slide-following" aria-hidden="true"><img alt="" draggable="false" data-sleeve-following></div>
         </div>
       </div>
-      <div class="cover-viewer-controls">
-        <div class="cover-viewer-dock">
-        <div><h2 id="cover-viewer-title"></h2><span data-sleeve-page role="status"></span></div>
-          <button type="button" class="cover-minimal-play" data-sleeve-play>Play this cover’s song</button>
-        </div>
-        <p class="cover-viewer-playing" data-sleeve-playing aria-live="polite"></p>
-        <p class="cover-viewer-screen-help" data-sleeve-screen-help role="status" hidden></p>
+      <div class="cover-control-bar" role="group" aria-label="Cover player controls">
+        <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
+        <button type="button" data-sleeve-play>Play</button>
+        <button type="button" data-sleeve-close aria-label="Close cover art" title="Close">×</button>
       </div>
+      <div class="cover-accessible-status">
+        <h2 id="cover-viewer-title"></h2><span data-sleeve-page role="status"></span>
+        <p class="cover-viewer-playing" data-sleeve-playing aria-live="polite"></p>
+      </div>
+      <p class="cover-viewer-screen-help cover-floating-help" data-sleeve-screen-help role="status" hidden></p>
       </div>
     </dialog>`);
     const dialog = gallery.querySelector(".cover-viewer");
@@ -718,7 +714,7 @@
       qs("playing").textContent = current ? `${playingStatus ? "Playing" : "Selected"}: ${splitTitle(current.title).name}` : "No song selected.";
       const transport = qs("play");
       const pauseThisSong = same && playingStatus;
-      transport.textContent = pauseThisSong ? "Pause" : "Play this cover’s song";
+      transport.textContent = pauseThisSong ? "Pause" : "Play";
       transport.setAttribute("aria-label", pauseThisSong ? "Pause " + covers[index].name : "Play this cover’s song: " + covers[index].name);
     };
     const show = target => {

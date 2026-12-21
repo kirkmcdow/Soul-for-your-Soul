@@ -1,10 +1,10 @@
 "use strict";
 const root = new URL("./", self.location.href);
 const prefix = "music-for-the-spirit-shell-";
-const cacheName = prefix + "offline-v45";
+const cacheName = prefix + "offline-v46";
 const url = p => new URL(p, root).href;
 const index = url("index.html");
-const critical = ["style.css?v=41", "config.js?v=27", "prayers-offline.js?v=20", "app.js?v=53"];
+const critical = ["style.css?v=42", "config.js?v=27", "prayers-offline.js?v=20", "app.js?v=54"];
 const optional = ["playlist-art-strips.webp","playlist-art-strips.json","playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=8","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
 const files = new Map([...critical,...optional].map(p => [new URL(p, root).pathname,url(p)]));
 const rootPath = root.pathname;
