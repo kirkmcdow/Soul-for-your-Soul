@@ -223,15 +223,15 @@
     state.onApi = null;
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const artPlaylist = h.startsWith("cover-art/") ? bySlug[h.slice(10)] : null;
-    const artRoute = h === "cover-art" || Boolean(artPlaylist);
+    const newReleases = h === "new-releases";
+    const artRoute = newReleases || h === "cover-art" || Boolean(artPlaylist);
     if (galleryActive && (!artRoute || galleryActive !== h)) {
       galleryPositions.set(galleryActive,window.scrollY);
       view.querySelector(".cover-viewer[open]")?.close();
     }
     galleryActive = artRoute ? h : "";
     document.body.classList.toggle("cover-gallery-open", artRoute);
-    if (artRoute) return renderCoverGallery(artPlaylist);
-    if (h === "new-releases") return renderNewReleases();
+    if (artRoute) return renderCoverGallery(artPlaylist, newReleases);
     if (h === "all") return renderList(null);
     if (bySlug[h]) {
       const p = bySlug[h];
@@ -329,91 +329,53 @@
   }
   const releaseRemote = "https://raw.githubusercontent.com/kirkmcdow/Soul-for-your-Soul/release-feed/recent-releases.json";
   const releaseDay = 86400000;
-  const openedAt = Date.now();
-  const readReleaseVisit = () => {
-    try { return JSON.parse(localStorage.getItem("spirit-release-visit") || "null"); } catch { return null; }
-  };
-  const previousVisit = readReleaseVisit();
-  let releaseRequest, showRecent = false;
-  const releaseFetch = () => releaseRequest ||= (async () => {
-    for (const url of [releaseRemote, "./recent-releases.json"]) {
-      try {
-        const response = await fetch(url, {cache:"no-store", signal:AbortSignal.timeout(6500)});
-        if (!response.ok) continue;
-        const data = await response.json();
-        if (!Array.isArray(data.videos) || !Number.isFinite(Date.parse(data.checkedAt))) continue;
-        const seen = new Set();
-        // The revised Betrayed upload is the same release, not a new song.
-        const canonicalVideos = data.videos.map(v => v.id === "A7RrvCuG1Mg" || v.id === "uHJSlUFrWtE"
-          ? {...v,id:"uHJSlUFrWtE",date:"2026-12-15T10:49:51+00:00",firstIndexedAt:"2026-12-15T11:38:42.986963+00:00"}
-          : v);
-        const songs = canonicalVideos.filter(v => /^[\w-]{11}$/.test(v.id) && Number.isFinite(Date.parse(v.date)) &&
-          typeof v.title === "string" && Array.isArray(v.playlists) && !seen.has(v.id) && seen.add(v.id))
-          .map(v => ({...v,videoId:v.id,thumb:"https://i.ytimg.com/vi/"+v.id+"/mqdefault.jpg"}))
-          .sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
-        const checked = Date.parse(data.checkedAt);
-        const cutoff = previousVisit?.at ?? openedAt - 7 * releaseDay;
-        const latest = songs.filter(s => Date.parse(s.date) > cutoff ||
-          (previousVisit && Date.parse(s.date) > previousVisit.checked &&
-           !previousVisit.ids?.includes(s.id)));
-        // Only advance the baseline once a complete, current snapshot is available.
-        if (!data.failedPlaylists?.length && openedAt-checked < 4*3600000 && navigator.onLine) {
-          try { localStorage.setItem("spirit-release-visit", JSON.stringify({at:openedAt,checked,ids:songs.map(s=>s.id)})); } catch {}
-        }
-        return {songs,latest,checked,failed:data.failedPlaylists?.length || 0};
-      } catch {}
-    }
-    return null;
-  })();
-  const inReleaseMonth = song => {
-    const at=Date.parse(song.date);
-    return at>=openedAt-30*releaseDay && at<=openedAt;
-  };
-  const afterReleaseVisit = song => Date.parse(song.date)>previousVisit.at ||
-    (Date.parse(song.date)>previousVisit.checked && !previousVisit.ids?.includes(song.id));
-  const recentReleases = result => result.songs.filter(inReleaseMonth);
-  const personalReleases = result => {
-    const recent=recentReleases(result);
-    return previousVisit && Number.isFinite(previousVisit.at) ? recent.filter(afterReleaseVisit) : recent;
-  };
+  let releaseRequest, releaseRequestedAt = 0;
+  function releaseFetch() {
+    if (releaseRequest && Date.now() - releaseRequestedAt < 5 * 60000) return releaseRequest;
+    releaseRequestedAt = Date.now();
+    releaseRequest = (async () => {
+      for (const url of [releaseRemote, "./recent-releases.json"]) {
+        try {
+          const response = await fetch(url, {cache:"no-store", signal:AbortSignal.timeout(6500)});
+          if (!response.ok) continue;
+          const data = await response.json();
+          const checked = Date.parse(data.checkedAt);
+          if (!Array.isArray(data.videos) || !Number.isFinite(checked)) continue;
+          const seen = new Set();
+          const songs = data.videos.filter(v => /^[\w-]{11}$/.test(v?.id) && Number.isFinite(Date.parse(v.date)) &&
+            typeof v.title === "string" && Array.isArray(v.playlists) && !seen.has(v.id) && seen.add(v.id))
+            .map(v => ({...v,videoId:v.id,thumb:"https://i.ytimg.com/vi/"+v.id+"/mqdefault.jpg"}))
+            .sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
+          return {songs,checked,failed:data.failedPlaylists?.length || 0};
+        } catch {}
+      }
+      return null;
+    })();
+    return releaseRequest;
+  }
+  function recentReleases(result, now = Date.now()) {
+    return result.songs.filter(song => {
+      const date = Date.parse(song.date);
+      return date >= now - 30 * releaseDay && date <= now;
+    });
+  }
+  function releaseCovers(data, curated) {
+    const artwork = new Map(curated.map(cover => [cover.videoId,cover]));
+    return recentReleases(data).map(song => artwork.get(song.videoId) || {
+      videoId:song.videoId,
+      name:splitTitle(song.title).name,
+      artist:song.playlists.map(id => playlists.find(p => p.id === id)?.section).find(Boolean) || "Kingdom Groove Music",
+      autoArtwork:true,
+      art:song.thumb
+    });
+  }
   function refreshReleaseNote() {
     const note = $("#release-note");
     releaseFetch().then(result => {
       if (!note?.isConnected) return;
-      if (!result) { note.textContent="Open to check the past 30 days"; return; }
-      const size=personalReleases(result).length;
-      note.textContent = `${size} new ${size===1?"release":"releases"} for you · past 30 days`;
-    });
-  }
-  async function renderNewReleases() {
-    setHeader("New Releases",true);
-    view.innerHTML = '<p class="section-intro" data-release-view role="status">Checking for new music…</p>';
-    window.scrollTo(0,0);
-    const anchor=view.querySelector("[data-release-view]");
-    const data=await releaseFetch();
-    if(!anchor?.isConnected) return;
-    if(!data){anchor.textContent="Couldn’t check for new releases. Reconnect and refresh the page to try again.";return;}
-    const previous=!!previousVisit;
-    const picks=showRecent?recentReleases(data):personalReleases(data);
-    const intro=showRecent?"The past 30 days, newest first.":previous?"New since your last visit, from the past 30 days.":"Your first visit: releases from the past 30 days.";
-    const checked=new Date(data.checked).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-    const delayed=Date.now()-data.checked>4*3600000 || !navigator.onLine;
-    const groups=s=>Array.from(new Set(s.playlists.map(id=>playlists.find(p=>p.id===id)?.section).filter(Boolean))).join(" · ");
-    view.innerHTML=`<p class="section-intro">${esc(intro)}</p>
-      <p class="playlist-stats-date">${data.failed || delayed ? "Some releases may not be up to date. " : ""}Last checked ${esc(checked)}.</p>
-      ${picks.length?"":'<p class="section-intro">No new releases in this view.</p>'}
-      <button class="pill release-recent" id="release-recent" type="button">${showRecent?"Show what’s new since my last visit":"Show the past 30 days"}</button>
-      <ul class="release-list" aria-label="New releases">${picks.map((song,i)=>`<li>
-        <button class="tile release-track" type="button" data-release-index="${i}">
-          <img loading="lazy" src="${song.thumb}" alt="">
-          <span><strong>${esc(splitTitle(song.title).name)}</strong><small>${esc(groups(song))} · ${esc(fmtDate(song.date))}</small></span><span aria-hidden="true">▶</span>
-        </button>
-        <a href="https://www.youtube.com/watch?v=${song.id}" target="_blank" rel="noopener" class="release-yt" aria-label="Open ${esc(splitTitle(song.title).name)} in YouTube">Open in YouTube ↗</a>
-      </li>`).join("")}</ul>`;
-    $("#release-recent").onclick=()=>{showRecent=!showRecent;renderNewReleases();};
-    view.querySelector(".release-list").addEventListener("click",e=>{
-      const playButton=e.target.closest("[data-release-index]");
-      if(playButton)startQueue(picks,Number(playButton.dataset.releaseIndex));
+      if (!result) { note.textContent="Past 30 days · reconnect to check"; return; }
+      const size=recentReleases(result).length;
+      note.textContent = `${size} ${size===1?"release":"releases"} · past 30 days`;
     });
   }
 
@@ -619,23 +581,34 @@
     } catch { /* The gallery link remains clear and usable offline. */ }
   }
 
-  async function renderCoverGallery(playlist) {
+  async function renderCoverGallery(playlist, newReleases = false) {
     const routeKey=galleryActive;
     const name=playlist && (playlist.featured ? playlist.section : playlist.name);
-    setHeader(name ? name + " · Cover Art" : "Cover Art Gallery", true);
+    setHeader(newReleases ? "New Releases" : name ? name + " · Cover Art" : "Cover Art Gallery", true);
     view.innerHTML = '<section class="cover-gallery" aria-label="Song artwork"><p class="cover-intro">Tap to play. Swipe to browse.</p><p class="cover-status" role="status">Opening the gallery…</p></section>';
     const gallery = view.querySelector(".cover-gallery");
     const status = gallery.querySelector(".cover-status");
     try {
-      const curated = await loadCoverArt().catch(error => { if (!playlist) throw error; return []; });
+      const [curated, releaseData] = await Promise.all([
+        loadCoverArt().catch(error => { if (!playlist && !newReleases) throw error; return []; }),
+        newReleases ? releaseFetch() : null
+      ]);
+      if (!gallery.isConnected || routeKey !== galleryActive) return;
+      if (newReleases && !releaseData) { status.textContent = "Couldn’t check for new releases. Reconnect and try again."; return; }
+      if (newReleases && (releaseData.failed || Date.now() - releaseData.checked > 4*3600000)) {
+        const note = document.createElement("p");
+        note.className = "playlist-stats-date";
+        note.textContent = "The latest uploads may not be in this gallery yet.";
+        gallery.insertBefore(note, status);
+      }
       const ownArt = new Map(curated.map(x => [x.videoId,x]));
       const rows = playlist ? (await loadPlaylistArt())[playlist.id] : null;
       if (playlist && !Array.isArray(rows)) throw Error("Playlist unavailable");
-      const covers = playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
+      const covers = newReleases ? releaseCovers(releaseData, curated) : playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
         return ownArt.get(videoId) || {videoId,name:splitTitle(title).name,artist:playlist.section,autoArtwork:true,art:`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`};
       }) : curated.filter(cover => !cover.hideInLegacy);
       if (!gallery.isConnected || routeKey !== galleryActive) return;
-      if (!covers.length) { status.textContent = "No covers are available yet."; return; }
+      if (!covers.length) { status.textContent = newReleases ? "No releases in the past 30 days." : "No covers are available yet."; return; }
       const queue = covers.map(cover => ({videoId:cover.videoId,title:cover.name + " — " + cover.artist}));
       status.remove();
       gallery.insertAdjacentHTML("beforeend", `<ul class="cover-tiles">${covers.map((cover, index) => `
