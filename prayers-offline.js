@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:25 */
+/* kingdom-groove-offline-build:26 */
 (() => {
 "use strict";
 const catalogs = {
@@ -129,13 +129,15 @@ const directAudio = id => {
   .map(t=>t.file));
  return files.size===1 ? new URL("./"+files.values().next().value,document.baseURI).href : null;
 };
+const usableCopy=blob=>blob instanceof Blob&&blob.size>0;
+const savedCopy=(modern,legacy)=>usableCopy(modern)?modern:usableCopy(legacy)?legacy:null;
 const supports=id=>Boolean(catalogs[id]);
 const partial=id=>Boolean(catalogs[id]?.partial);
 const forVideo=(c,id)=>id?c.tracks.find(t=>t.id===id||t.aliases?.includes(id)):undefined;
 const batchLabel=c=>c.partial?"Download available songs":"Download playlist";
 const remainingLabel=(c,files,n)=>{
  if(!n)return `${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}`;
- const missing=c.tracks.filter(t=>!(files[t.key] instanceof Blob));
+ const missing=c.tracks.filter(t=>!(usableCopy(files[t.key])));
  const size=missing.every(t=>t.bytes)?` · ${mb(missing.reduce((sum,t)=>sum+t.bytes,0))}`:"";
  return `Download remaining ${missing.length} ${missing.length===1?"song":"songs"}${size}`;
 };
@@ -242,7 +244,7 @@ async function read(c){
  return access("readonly",s=>{
   const entries=c.tracks.map(t=>[t.key,s.get("recording:"+t.key)]);
   const legacy=(c.title==="Prayers"||c.tracks.some(t=>t.sharedPrayer))?s.get("prayers-v1"):null;
-  return ()=>Object.fromEntries(entries.map(([key,r])=>[key,r.result||legacy?.result?.[key]]));
+  return ()=>Object.fromEntries(entries.map(([key,r])=>[key,savedCopy(r.result,legacy?.result?.[key])]));
  });
 }
 // Reuse checked catalog IDs; never choose a saved recording by title alone.
@@ -257,8 +259,7 @@ async function readSavedAudio(id){
   const row=s.get("recording:"+key);
   const legacy=all.some(t=>t.key===key&&t.sharedPrayer)?s.get("prayers-v1"):null;
   return ()=>{
-   const blob=row.result||legacy?.result?.[key];
-   return blob instanceof Blob&&blob.size>0?blob:null;
+   return savedCopy(row.result,legacy?.result?.[key]);
   };
  });
 }
@@ -267,12 +268,12 @@ const del=c=>access("readwrite",s=>{
  if(c.title==="Prayers")s.delete("prayers-v1");
  return ()=>true;
 });
-const count=(c,files)=>c.tracks.filter(t=>files[t.key] instanceof Blob).length;
+const count=(c,files)=>new Set(c.tracks.filter(t=>usableCopy(files[t.key])).map(t=>t.key)).size;
 function markup(playlistId){
  const c=catalogs[playlistId];if(!c)return "";
  return `<section id="prayers-downloads" class="prayers-downloads" aria-label="${LABEL}">
  <h2>Listen offline</h2>
- <p>${c.partial?`${c.tracks.length} songs are available to download now. The rest of the playlist still plays through YouTube.${c.tracks.length>=20?" Use Wi‑Fi if you’re downloading the whole batch.":""}`:"Save audio here while you’re online. It will play in this browser without YouTube or an internet connection."}</p>
+ <p>${c.partial?`${c.tracks.length} songs have an in-app download. Other tracks play through YouTube. Copies saved in YouTube or elsewhere aren’t counted here.${c.tracks.length>=20?" Use Wi‑Fi if you’re downloading the whole batch.":""}`:"Save audio here while you’re online. It will play in this browser without YouTube or an internet connection."}</p>
  <p class="offline-download-count" data-offline-playlist-count>Checking downloads on this device…</p>
  <button type="button" class="pill primary" data-off-action="album" disabled>${batchLabel(c)} · ${c.tracks.length} songs · ${total(c)}</button>
  <button type="button" class="pill primary" data-off-action="play-all" hidden>Play saved songs</button>
@@ -296,7 +297,7 @@ function announce(msg){
  const node=mounted?.root.querySelector("[data-off-status]");
  if(node)node.textContent=msg;
 }
-const downloadProgress=(saved,total)=>`${saved} saved · ${total-saved} left to download`;
+const downloadProgress=(saved,total)=>`${saved} of ${total} in-app downloads saved`;
 let badgeRevision=0;
 function homeSaveStatus(message){
  const node=document.querySelector("[data-save-remaining-status]");
@@ -317,10 +318,16 @@ function refreshBadge(view){
   if(version!==badgeRevision)return;
   for(let i=0;i<nodes.length;i++){
    const node=nodes[i],c=list[i];if(!node.isConnected)continue;
-   node.textContent=downloadProgress(count(c,files),c.tracks.length);
+   const saved=count(c,files), total=new Set(c.tracks.map(t=>t.key)).size;
+   node.textContent=downloadProgress(saved,total);
+   const link=node.previousElementSibling;
+   if(link?.matches("[data-download-menu]")){
+    link.textContent=saved===total?"View saved songs":navigator.onLine?batchLabel(c):"View downloads";
+    link.setAttribute("aria-label",link.textContent+": "+c.title);
+   }
   }
   const saved=count(catalog,files), remaining=catalog.tracks.length-saved;
-  if(home?.isConnected)home.textContent=`${saved} saved · ${remaining} left to save`;
+  if(home?.isConnected)home.textContent=downloadProgress(saved,catalog.tracks.length);
   if(button?.isConnected){
    button.disabled=saving||!remaining||!navigator.onLine;
    button.textContent=saving?"Saving…":remaining?"Save":"Saved";
@@ -348,18 +355,18 @@ function render(m,message){
  shuffleButton.hidden=!n;shuffleButton.disabled=n<2;
  shuffleButton.title=n===1?"Save at least two songs to shuffle.":"";
  for(const t of c.tracks){
-  const already=m.files[t.key] instanceof Blob;
+  const already=usableCopy(m.files[t.key]);
   const d=m.root.querySelector(`[data-off-action="song"][data-track="${t.key}"]`);
   d.disabled=m.storageState!=="ready"||saving||already||!online;
   d.textContent=already?"✓ Saved offline":"Download song"+(t.bytes?" · "+mb(t.bytes):"");
   d.setAttribute("aria-label",(already?"Saved offline: ":"Download song: ")+t.name);
   m.root.querySelector(`[data-off-action="play"][data-track="${t.key}"]`).hidden=!already;
  }
- m.root.querySelector("[data-off-manage]").hidden=!c.tracks.some(t=>!t.sharedPrayer&&m.files[t.key] instanceof Blob);
+ m.root.querySelector("[data-off-manage]").hidden=!c.tracks.some(t=>!t.sharedPrayer&&usableCopy(m.files[t.key]));
  m.root.querySelector("[data-off-status]").textContent=message||(m.storageState==="ready"&&!online&&n<c.tracks.length?"Reconnect to download more songs.":"");
  if(m.currentButton){
   const t=forVideo(c,m.currentVideo);
-  const saved=t&&m.files[t.key] instanceof Blob;
+  const saved=t&&usableCopy(m.files[t.key]);
   m.currentButton.hidden=!t;
   m.currentButton.disabled=m.storageState!=="ready"||saving||Boolean(saved)||!online;
   m.currentButton.textContent=saved?"✓ Song saved offline":saving?"Downloading…":"Download song";
@@ -387,7 +394,7 @@ function reportStartFailure(m,url,name,error){
  clearTimeout(m.startTimer);
  m.failedUrl=url;
  if(error==="unreadable"){
-  const next=m.order.slice(m.order.indexOf(m.current)+1).find(key=>m.files[key] instanceof Blob);
+  const next=m.order.slice(m.order.indexOf(m.current)+1).find(key=>usableCopy(m.files[key]));
   if(m.allowSkip&&next){
    play(m,next,{allowSkip:true,skipped:true});
    return;
@@ -401,7 +408,7 @@ function reportStartFailure(m,url,name,error){
 }
 function play(m,key,{at=0,automatic=false,allowSkip=false,skipped=null}={}){
  const {tracks}=m.catalog;
- const i=tracks.findIndex(t=>t.key===key && m.files[key] instanceof Blob);
+ const i=tracks.findIndex(t=>t.key===key && usableCopy(m.files[key]));
  if(i<0)return;
  clearTimeout(m.startTimer);
  const t=tracks[i], old=m.url, url=URL.createObjectURL(m.files[key]);
@@ -440,14 +447,14 @@ function play(m,key,{at=0,automatic=false,allowSkip=false,skipped=null}={}){
 }
 function startSaved(m,{shuffle=false,key}={}){
  m.mixed=null;
- const order=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
+ const order=m.catalog.tracks.filter(t=>usableCopy(m.files[t.key])).map(t=>t.key);
  if(!order.length||shuffle&&order.length<2)return;
  if(shuffle){
   for(let i=order.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1));
    [order[i],order[j]]=[order[j],order[i]];
   }
-  const avoid=key||m.current||m.catalog.tracks.find(t=>m.files[t.key] instanceof Blob)?.key;
+  const avoid=key||m.current||m.catalog.tracks.find(t=>usableCopy(m.files[t.key]))?.key;
   if(order[0]===avoid){
    const j=1+Math.floor(Math.random()*(order.length-1));
    [order[0],order[j]]=[order[j],order[0]];
@@ -461,7 +468,7 @@ function step(m,d){
   const plan=m.mixed;
   for(let i=plan.index+d;i>=0&&i<plan.order.length;i+=d){
    const song=forVideo(m.catalog,plan.order[i]);
-   if(song&&m.files[song.key] instanceof Blob){plan.index=i;play(m,song.key);return;}
+   if(song&&usableCopy(m.files[song.key])){plan.index=i;play(m,song.key);return;}
    if(navigator.onLine){plan.onStream(i);return;}
   }
   if(d===1)m.now.textContent="End of saved songs.";
@@ -471,7 +478,7 @@ function step(m,d){
  if(position<0)return;
  for(let i=position+d;i>=0&&i<m.order.length;i+=d){
   const key=m.order[i];
-  if(m.files[key] instanceof Blob){play(m,key,{allowSkip:d===1});return;}
+  if(usableCopy(m.files[key])){play(m,key,{allowSkip:d===1});return;}
  }
  if(d===1)m.now.textContent="End of saved songs.";
 }
@@ -484,7 +491,7 @@ async function save(m,keys){
  try{
   await locked(async()=>{
   await readyWorker();
-  const c=m.catalog, files=await read(c), missing=c.tracks.filter(t=>keys.includes(t.key)&&!(files[t.key] instanceof Blob));
+  const c=m.catalog, files=await read(c), missing=c.tracks.filter(t=>keys.includes(t.key)&&!(usableCopy(files[t.key])));
   for(const [i,t] of missing.entries()){
    if(m.homeBulk)homeSaveStatus(`Saving song ${i+1} of ${missing.length}…`);
    else announce(missing.length===1?"Downloading "+t.name+"…":`Downloading song ${i+1} of ${missing.length}…`);
@@ -509,8 +516,8 @@ function resumeSaved(videoId,seconds,videoOrder,slot,onStream=null){
  const m=mounted;
  if(!m?.root.isConnected||!slot?.isConnected)return null;
  const t=forVideo(m.catalog,videoId);
- if(!t||!(m.files[t.key] instanceof Blob))return null;
- const available=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
+ if(!t||!(usableCopy(m.files[t.key])))return null;
+ const available=m.catalog.tracks.filter(t=>usableCopy(m.files[t.key])).map(t=>t.key);
  const exact=videoOrder.map(id=>forVideo(m.catalog,id)?.key).filter(k=>available.includes(k));
  m.order=[...new Set(exact.includes(t.key)?exact:available)];
  const index=videoOrder.indexOf(videoId);
