@@ -420,6 +420,7 @@ function play(m,key,{at=0,automatic=false,allowSkip=false,skipped=null}={}){
  return started;
 }
 function startSaved(m,{shuffle=false,key}={}){
+ m.mixed=null;
  const order=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
  if(!order.length||shuffle&&order.length<2)return;
  if(shuffle){
@@ -437,6 +438,16 @@ function startSaved(m,{shuffle=false,key}={}){
  play(m,key||order[0],{allowSkip:!key});
 }
 function step(m,d){
+ if(m.mixed){
+  const plan=m.mixed;
+  for(let i=plan.index+d;i>=0&&i<plan.order.length;i+=d){
+   const song=forVideo(m.catalog,plan.order[i]);
+   if(song&&m.files[song.key] instanceof Blob){plan.index=i;play(m,song.key);return;}
+   if(navigator.onLine){plan.onStream(i);return;}
+  }
+  if(d===1)m.now.textContent="End of saved songs.";
+  return;
+ }
  const position=m.order.indexOf(m.current);
  if(position<0)return;
  for(let i=position+d;i>=0&&i<m.order.length;i+=d){
@@ -475,7 +486,7 @@ async function save(m,keys){
   refreshBadge(document);void refreshDevice();changes?.postMessage("updated");
  }
 }
-function resumeSaved(videoId,seconds,videoOrder,slot){
+function resumeSaved(videoId,seconds,videoOrder,slot,onStream=null){
  const m=mounted;
  if(!m?.root.isConnected||!slot?.isConnected)return null;
  const t=forVideo(m.catalog,videoId);
@@ -483,10 +494,14 @@ function resumeSaved(videoId,seconds,videoOrder,slot){
  const available=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
  const exact=videoOrder.map(id=>forVideo(m.catalog,id)?.key).filter(k=>available.includes(k));
  m.order=[...new Set(exact.includes(t.key)?exact:available)];
+ const index=videoOrder.indexOf(videoId);
+ m.mixed=onStream && index>=0 ? {order:[...videoOrder],index,onStream} : null;
  slot.append(m.now,m.retry,m.audio);
  m.audio.style.width="100%";
  const started=play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true});
- return {audio:m.audio,started,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true})};
+ return {audio:m.audio,started,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true}),
+  currentVideo:()=>m.mixed?.order[m.mixed.index] || m.catalog.tracks.find(t=>t.key===m.current)?.id,
+  release:()=>{resetPlayback(m);m.mixed=null;m.root.append(m.now,m.retry,m.audio);}};
 }
 function refreshConnection(){render(mounted);void refreshDevice();refreshBadge(document);}
 function mount(root,{playlistId,offline,pauseYouTube}){

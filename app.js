@@ -1071,12 +1071,34 @@
           : "Connection lost. No saved copy is available. Reconnect to keep listening.");
       }
     }
-    function handOff() {
+    let localEvents = null;
+    function returnToStream(index) {
+      localEvents?.abort(); localEvents = null;
+      local?.release(); local = null; latest = null;
+      offlineSlot.hidden = true; offlineSlot.style.display = "none";
+      panel.querySelector(".pl-frame").style.display = "";
+      if (!panel.isConnected) return;
+      if (!navigator.onLine) return;
+      streamActive = true;
+      pl.playVideoAt(index);
+    }
+    function startSavedFirst() {
+      if (!hasDownloads || !ready) return false;
+      let order;
+      try { order=pl.getPlaylist(); } catch { return false; }
+      if (!Array.isArray(order) || !/^[a-zA-Z0-9_-]{11}$/.test(order[0]||"")) return false;
+      latest={videoId:order[0],at:0,order};
+      return handOff(true);
+    }
+    function handOff(preferSaved = false) {
       if (!hasDownloads || local || !latest || !panel.isConnected || !streamActive) return false;
       if (view.querySelector("[data-off-audio]")?.getAttribute("src")) return false;
-      local = Offline?.resumeSaved(latest.videoId,latest.at,latest.order,offlineSlot);
+      local = Offline?.resumeSaved(latest.videoId,latest.at,latest.order,offlineSlot,
+        preferSaved ? returnToStream : null);
       if (!local) return false;
-      buffering = false;streamActive = false;offlineStalled = false;retryStream = false;
+      started = true;buffering = false;streamActive = false;offlineStalled = false;retryStream = false;
+      localEvents?.abort(); localEvents = new AbortController();
+      const opts = {signal:localEvents.signal};
       refreshOfflineControls();
       try {pl.pauseVideo();} catch {}
       updateListening(false);
@@ -1087,16 +1109,16 @@
         if (!local.audio.paused) clearNetworkNote();
       };
       const blocked = () => {
-        if (!panel.isConnected || !local.audio.paused) return;
+        if (!panel.isConnected || !local?.audio.paused) return;
         update();
         showNetworkNote("Tap Resume saved song to keep listening.");
       };
-      local.audio.addEventListener("play",update);
-      local.audio.addEventListener("pause",update);
-      local.audio.addEventListener("ended",update);
+      local.audio.addEventListener("play",update,opts);
+      local.audio.addEventListener("pause",update,opts);
+      local.audio.addEventListener("ended",update,opts);
       local.audio.addEventListener("error",()=>{
         if (panel.isConnected) showNetworkNote("Couldn’t play this saved copy. Resave it when you’re online.");
-      });
+      },opts);
       clearNetworkNote();
       update();
       local.started?.catch(blocked);
@@ -1166,6 +1188,7 @@
             if (e.data === YT.PlayerState.PLAYING) {
               yieldCoverPlayback();
               streamActive = true;retryStream = false;remember();
+              if (navigator.onLine && handOff(true)) { autoExpand(); return; }
               if (navigator.onLine && autoplayNote.dataset.connection) clearNetworkNote();
               if (!navigator.onLine) {
                 checkOfflineStream();
@@ -1202,12 +1225,12 @@
       if (ready && started) {
         try {
           const current = new URL(pl.getVideoUrl(), "https://www.youtube.com");
-          const id = current.searchParams.get("v") || pl.getPlaylist()?.[pl.getPlaylistIndex()];
+          const id = local?.currentVideo() || current.searchParams.get("v") || pl.getPlaylist()?.[pl.getPlaylistIndex()];
           if (/^[a-zA-Z0-9_-]{11}$/.test(id || "")) {
             const watch = new URL("https://www.youtube.com/watch");
             watch.searchParams.set("v", id);
             watch.searchParams.set("list", p.id);
-            const elapsed = Number(pl.getCurrentTime());
+            const elapsed = Number(local ? local.audio.currentTime : pl.getCurrentTime());
             if (Number.isFinite(elapsed) && elapsed >= 1) watch.searchParams.set("t", `${Math.floor(elapsed)}s`);
             url = watch.href;
             exact = true;
@@ -1226,7 +1249,8 @@
         const exact = updateHandoff();
         if (exact && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
           streamActive = false;
-          try { pl.pauseVideo(); } catch {}
+          if(local) local.audio.pause();
+          else try { pl.pauseVideo(); } catch {}
         }
       });
     });
@@ -1240,7 +1264,7 @@
         if (local.audio.paused) {
           void goFull(panel);
           void local.audio.play().catch(()=>{
-            if (!panel.isConnected || !local.audio.paused) return;
+            if (!panel.isConnected || !local?.audio.paused) return;
             showNetworkNote("Couldn’t resume this saved copy. Resave it when you’re online.");
           });
         } else local.audio.pause();
@@ -1273,8 +1297,10 @@
       autoExpanded = true;
       streamActive = true;
       void goFull(panel);
-      if (!started) { started = true; pl.playVideoAt(0); }
-      else pl.playVideo();
+      if (!started) {
+        if (startSavedFirst()) return;
+        started = true; pl.playVideoAt(0);
+      } else pl.playVideo();
     };
     $("#pl-shuffle").onclick = $("#pl-full-shuffle").onclick = () => {
       if (local) {local.shuffle();return;}
