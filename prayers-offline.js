@@ -1,3 +1,4 @@
+/* kingdom-groove-offline-build:24 */
 (() => {
 "use strict";
 const catalogs = {

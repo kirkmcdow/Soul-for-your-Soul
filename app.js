@@ -1,3 +1,4 @@
+/* kingdom-groove-app-build:58 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -8,7 +9,7 @@
   const SORTS = { newest: "Newest", oldest: "Oldest", az: "A–Z", za: "Z–A", list: "Playlist order" };
 
   const state = {
-    sort: SORTS[localStorage.getItem("sort")] ? localStorage.getItem("sort") : "newest",
+    sort: (() => { try { const key = localStorage.getItem("sort"); return Object.hasOwn(SORTS,key) ? key : "newest"; } catch { return "newest"; } })(),
     q: "",
     songs: [],     // songs in the open view
     shown: [],     // after search + sort
@@ -221,7 +222,8 @@
     if (state.playlistPlayer) { updateListening(false); state.playlistPlayer.destroy(); }
     state.playlistPlayer = null;
     state.onApi = null;
-    const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    let h = "";
+    try { h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch { /* Use Home if a shortcut has an invalid hash. */ }
     const artPlaylist = h.startsWith("cover-art/") ? bySlug[h.slice(10)] : null;
     const newReleases = h === "new-releases";
     const artRoute = newReleases || h === "cover-art" || Boolean(artPlaylist);
@@ -486,7 +488,7 @@
           <ol>
             <li>If you came from a message, open this page in <strong>Chrome</strong> first.</li>
             <li>Tap the <strong>three dots ⋮</strong> at the top of Chrome.</li>
-            <li>Tap <strong>Add to Home screen</strong> or <strong>Install and create shortcut</strong>. If you see a choice, pick <strong>Create shortcut</strong>, then tap <strong>Add</strong>.</li>
+            <li>Tap <strong>Install app</strong> if Chrome offers it. Otherwise tap <strong>Add to Home screen</strong>, then follow the prompt.</li>
           </ol>
         </details>
         <details data-home-guide="apple">
@@ -955,7 +957,7 @@
       const k = e.target.dataset.sort;
       if (!k) return;
       state.sort = k;
-      localStorage.setItem("sort", k);
+      try { localStorage.setItem("sort", k); } catch { /* In-memory sorting still works. */ }
       view.querySelectorAll(".sorts button").forEach((b) => b.classList.toggle("on", b.dataset.sort === k));
       draw();
     };
@@ -1530,7 +1532,7 @@
       android:{label:"Android shortcut",steps:[
         {title:"Open this page in Chrome",body:"Already in Chrome? Tap Next step. If you opened this from a message, tap that app’s three dots (⋮), then tap Open in Chrome or Open in browser.",example:"⋮  →  Open in Chrome",copy:"guide",hint:"Only if you don’t see Open in Chrome:"},
         {title:"Tap Chrome’s three dots",body:"Now look beside Chrome’s address bar. Tap its three dots. Choose Install and create shortcut. On some phones it says Add to Home screen.",example:"⋮  →  Install and create shortcut"},
-        {title:"Choose Create shortcut",body:"If Chrome gives you a choice, tap Create shortcut, not Install. Keep the name Kingdom Groove Music, then tap Add.",example:"Create shortcut  →  Add"},
+        {title:"Install Kingdom Groove Music",body:"Choose Install app if available. Otherwise choose Add to Home screen. Keep the name Kingdom Groove Music and open it once while connected.",example:"Install app  →  Open once online"},
         {title:"Find the new icon",body:"Go to your phone’s Home screen and look for Kingdom Groove Music. If it isn’t on the first screen, swipe to the next one. Tap the icon anytime to come back.",example:"Kingdom Groove Music  ·  Home screen"}
       ]},
       iphone:{label:"iPhone shortcut",steps:[
