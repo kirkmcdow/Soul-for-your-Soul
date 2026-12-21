@@ -330,26 +330,43 @@
   const releaseRemote = "https://raw.githubusercontent.com/kirkmcdow/Soul-for-your-Soul/release-feed/recent-releases.json";
   const releaseDay = 86400000;
   let releaseRequest, releaseRequestedAt = 0;
+  const releaseCacheKey = "kingdom-groove-release-feed-v1";
+  function parseReleaseFeed(data) {
+    const checked = Date.parse(data?.checkedAt);
+    if (!Array.isArray(data?.videos) || !Number.isFinite(checked)) return null;
+    const seen = new Set();
+    const songs = data.videos.filter(v => /^[\w-]{11}$/.test(v?.id) && Number.isFinite(Date.parse(v.date)) &&
+      typeof v.title === "string" && Array.isArray(v.playlists) && !seen.has(v.id) && seen.add(v.id))
+      .map(v => ({...v,videoId:v.id,thumb:"https://i.ytimg.com/vi/"+v.id+"/mqdefault.jpg"}))
+      .sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
+    return {songs,checked,failed:data.failedPlaylists?.length || 0};
+  }
+  function cachedReleases() {
+    try {
+      const feed=parseReleaseFeed(JSON.parse(localStorage.getItem(releaseCacheKey)));
+      if(feed)return {...feed,cached:true};
+    } catch { /* Storage can be unavailable or evicted. */ }
+    return null;
+  }
   function releaseFetch() {
     if (releaseRequest && Date.now() - releaseRequestedAt < 5 * 60000) return releaseRequest;
     releaseRequestedAt = Date.now();
     releaseRequest = (async () => {
-      for (const url of [releaseRemote, "./recent-releases.json"]) {
+      const saved=cachedReleases();
+      if (!navigator.onLine && saved) return saved;
+      for (const url of navigator.onLine ? [releaseRemote, "./recent-releases.json"] : ["./recent-releases.json"]) {
         try {
           const response = await fetch(url, {cache:"no-store", signal:AbortSignal.timeout(6500)});
           if (!response.ok) continue;
           const data = await response.json();
-          const checked = Date.parse(data.checkedAt);
-          if (!Array.isArray(data.videos) || !Number.isFinite(checked)) continue;
-          const seen = new Set();
-          const songs = data.videos.filter(v => /^[\w-]{11}$/.test(v?.id) && Number.isFinite(Date.parse(v.date)) &&
-            typeof v.title === "string" && Array.isArray(v.playlists) && !seen.has(v.id) && seen.add(v.id))
-            .map(v => ({...v,videoId:v.id,thumb:"https://i.ytimg.com/vi/"+v.id+"/mqdefault.jpg"}))
-            .sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
-          return {songs,checked,failed:data.failedPlaylists?.length || 0};
+          const feed = parseReleaseFeed(data);
+          if (!feed) continue;
+          if(saved && feed.checked < saved.checked) return saved;
+          try { localStorage.setItem(releaseCacheKey, JSON.stringify(data)); } catch {}
+          return feed;
         } catch {}
       }
-      return null;
+      return saved;
     })();
     return releaseRequest;
   }
@@ -538,6 +555,11 @@
     }).catch(error => { playlistArtRequest=null; throw error; });
     return playlistArtRequest;
   }
+  const playerTransport = (key, attr, disabled = false) => {
+    const labels={prev:"‹ Prev",play:"▶ Play",next:"Next ›",screen:"Full screen"};
+    const spoken=key==="prev"?'aria-label="Previous song"':key==="next"?'aria-label="Next song"':'';
+    return `<button type="button" ${attr} class="pill ${key==="play"?"primary":key==="screen"?"screen-toggle":""}" ${spoken} ${key==="screen"?'aria-pressed="false"':""} ${disabled?"disabled":""}>${labels[key]}</button>`;
+  };
   let syncCoverTransport;
   function loadCoverArt() {
     if (!galleryRequest) galleryRequest = fetch("./cover-gallery.json").then(response => {
@@ -595,7 +617,7 @@
       ]);
       if (!gallery.isConnected || routeKey !== galleryActive) return;
       if (newReleases && !releaseData) { status.textContent = "Couldn’t check for new releases. Reconnect and try again."; return; }
-      if (newReleases && (releaseData.failed || Date.now() - releaseData.checked > 4*3600000)) {
+      if (newReleases && (releaseData.cached || releaseData.failed || Date.now() - releaseData.checked > 4*3600000)) {
         const note = document.createElement("p");
         note.className = "playlist-stats-date";
         note.textContent = "The latest uploads may not be in this gallery yet.";
@@ -637,9 +659,11 @@
         </div>
       </div>
       <div class="cover-control-bar" role="group" aria-label="Cover player controls">
-        <button type="button" data-sleeve-art-full aria-label="Full screen art" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
-        <button type="button" data-sleeve-play>Play</button>
-        <button type="button" data-sleeve-close aria-label="Close cover art" title="Close">×</button>
+        ${playerTransport("prev", "data-sleeve-prev")}
+        ${playerTransport("play", "data-sleeve-play")}
+        ${playerTransport("next", "data-sleeve-next")}
+        ${playerTransport("screen", "data-sleeve-art-full")}
+        <button type="button" class="pill" data-sleeve-close aria-label="Exit gallery" title="Exit gallery">Exit</button>
       </div>
       <div class="cover-accessible-status">
         <h2 id="cover-viewer-title"></h2><span data-sleeve-page role="status"></span>
@@ -710,11 +734,13 @@
     const refreshTransport = () => {
       const current = state.queue[state.qi];
       const same = current?.videoId === covers[index].videoId;
-      const playingStatus = current && state.playerReady && listening;
+      const playingStatus = current && !queueUnavailable && (queueAudioUrl ? !queueAudio.paused : state.playerReady && listening);
       qs("playing").textContent = current ? `${playingStatus ? "Playing" : "Selected"}: ${splitTitle(current.title).name}` : "No song selected.";
       const transport = qs("play");
       const pauseThisSong = same && playingStatus;
-      transport.textContent = pauseThisSong ? "Pause" : "Play";
+      transport.textContent = pauseThisSong ? "❚❚ Pause" : "▶ Play";
+      qs("prev").disabled=index===0;
+      qs("next").disabled=index===covers.length-1;
       transport.setAttribute("aria-label", pauseThisSong ? "Pause " + covers[index].name : "Play this cover’s song: " + covers[index].name);
     };
     const show = target => {
@@ -732,9 +758,11 @@
       refreshTransport();
     };
     const start = () => {
-      if (!navigator.onLine) { qs("playing").textContent = "Reconnect to play from the gallery. Your saved music stays on the home page."; return; }
-      if (state.queue[state.qi]?.videoId !== covers[index].videoId) startQueue(queue, index, false);
+      if (state.queue !== queue || state.queue[state.qi]?.videoId !== covers[index].videoId || queueUnavailable) startQueue(queue, index, false, true);
     };
+    const stepCover = delta => { const target=index+delta; if(!covers[target])return; show(target); start(); };
+    qs("prev").onclick=()=>stepCover(-1);
+    qs("next").onclick=()=>stepCover(1);
     const point = e => ({x:e.clientX,y:e.clientY,t:e.timeStamp});
     const pinch = () => {
       const [a,b] = points.values();
@@ -821,6 +849,7 @@
       button.setAttribute("aria-pressed",String(active));
       button.setAttribute("aria-label",active?"Exit full screen art":"Full screen art");
       button.title=active ? "Exit full screen" : "Full screen";
+      button.textContent=button.title;
     };
     const fullscreenHelp = () => {
       const tip=qs("screen-help");tip.hidden=false;
@@ -848,10 +877,9 @@
     };
     qs("close").onclick=()=>dialog.close();
     qs("play").onclick=()=>{
-      if (!navigator.onLine) { start(); return; }
-      const selected = state.queue[state.qi]?.videoId === covers[index].videoId && state.playerReady;
-      const phase = selected ? state.player.getPlayerState() : null;
-      if (!selected || ![YT.PlayerState.PLAYING, YT.PlayerState.BUFFERING].includes(phase)) void expandArt();
+      const selected = !queueUnavailable && state.queue === queue && state.queue[state.qi]?.videoId === covers[index].videoId && (queueAudioUrl || state.playerReady);
+      const active = queueAudioUrl ? !queueAudio.paused : selected && [YT.PlayerState.PLAYING, YT.PlayerState.BUFFERING].includes(state.player.getPlayerState());
+      if (!selected || !active) void expandArt();
       if (selected) $("#queue-toggle").click();
       else start();
     };
@@ -892,7 +920,7 @@
       qs("screen-help").hidden=true;syncArtFull();
       syncCoverTransport=refreshTransport;
       qs("close").focus();
-      if (navigator.onLine) void expandArt();
+      void expandArt();
       start();
     };
   }
@@ -968,10 +996,10 @@
         <div class="player-rail">
         <p class="autoplay-note" id="autoplay-note" role="status" hidden>Tap Play to start listening.</p>
         <div class="transport" role="group" aria-label="Playback controls">
-          <button id="pl-prev" class="pill" disabled>‹ Prev</button>
-          <button id="pl-play" class="pill primary" disabled>▶ Play</button>
-          <button id="pl-next" class="pill" disabled>Next ›</button>
-          <button id="pl-screen" class="pill screen-toggle" aria-pressed="false">Full screen</button>
+          ${playerTransport("prev", 'id="pl-prev"', true)}
+          ${playerTransport("play", 'id="pl-play"', true)}
+          ${playerTransport("next", 'id="pl-next"', true)}
+          ${playerTransport("screen", 'id="pl-screen"')}
           ${hasDownloads?'<button type="button" class="pill" data-current-offline hidden>Download song</button>':""}
         </div>
         <div class="pl-full-handoff"><button id="pl-full-shuffle" class="pill" disabled>⤮ Shuffle</button>${youtubeLink()}</div>
@@ -986,7 +1014,7 @@
     if (hasDownloads) {
       Offline.mount(view.querySelector("#prayers-downloads"), {
         playlistId:p.id,offline: offlinePrayers,
-        pauseYouTube: () => { try { state.playlistPlayer?.pauseVideo(); } catch {} },
+        pauseYouTube: () => { yieldCoverPlayback(); try { state.playlistPlayer?.pauseVideo(); } catch {} },
       });
       if(jumpToDownloads){jumpToDownloads=false;requestAnimationFrame(()=>view.querySelector("#prayers-downloads")?.scrollIntoView({block:"start"}));}
       if (offlinePrayers) return;
@@ -1136,6 +1164,7 @@
             }
             playerWakeState(e.data);
             if (e.data === YT.PlayerState.PLAYING) {
+              yieldCoverPlayback();
               streamActive = true;retryStream = false;remember();
               if (navigator.onLine && autoplayNote.dataset.connection) clearNetworkNote();
               if (!navigator.onLine) {
@@ -1292,48 +1321,140 @@
   }
 
   // ── Player ────────────────────────────────────────────────
-  function startQueue(list, i, full = true) {
+  function startQueue(list, i, full = true, preferSaved = false) {
     if (!list.length) return;
     if (list[i].demo) return toast("Preview mode — add your API key in config.js to play real songs.");
     state.queue = list;
+    queuePrefersSaved = preferSaved;
     state.errors = 0;
     play(i);
     if (full) goFull($("#player-wrap"));
   }
 
-  function play(i) {
+  const queueAudio = new Audio();
+  let queueAudioUrl = "", queueRequest = 0, queuePrefersSaved = false, queueUnavailable = false;
+  let queueLoading = false, queueOwnsMediaSession = false;
+  for (const event of ["playing", "pause", "ended"]) queueAudio.addEventListener(event, () => {
+    if (!queueAudioUrl) return;
+    updateListening(!queueAudio.paused && !queueAudio.ended);
+    syncCoverTransport?.();
+    if (event === "ended") next();
+  });
+  queueAudio.addEventListener("error", () => {
+    if (!queueAudioUrl || queueAudio.currentSrc !== queueAudioUrl) return;
+    stopQueueAudio();
+    queueUnavailable=true;
+    toast("Couldn’t play the saved copy. Try resaving it.");
+    syncCoverTransport?.();
+  });
+
+  // Merely browsing another list does not stop local music. A newly started
+  // player does take the audio output, so two tracks cannot play over each other.
+  function yieldCoverPlayback() {
+    if (!queueLoading && !queueAudioUrl && !queuePrefersSaved) return;
+    ++queueRequest; queueLoading=false; queueUnavailable=true;
+    stopQueueAudio();
+    try {state.player?.pauseVideo?.();} catch {}
+  }
+
+  function stopQueueAudio() {
+    if (!queueAudioUrl) return;
+    const old=queueAudioUrl;
+    queueAudioUrl="";
+    queueAudio.pause();
+    queueAudio.removeAttribute("src");
+    queueAudio.load();
+    URL.revokeObjectURL(old);
+    if(queueOwnsMediaSession && navigator.mediaSession) {
+      try {navigator.mediaSession.metadata=null;} catch {}
+      for(const action of ["play","pause","nexttrack","previoustrack"])
+        try {navigator.mediaSession.setActionHandler(action,null);} catch {}
+      queueOwnsMediaSession=false;
+    }
+    const frame=state.player?.getIframe?.();
+    if(frame)frame.hidden=false;
+    updateListening(false);
+  }
+
+  function playQueueAudio() {
+    queueAudio.play().catch(() => {
+      if(queueAudioUrl && queueAudio.paused) toast("Tap Play to start your saved song.");
+      syncCoverTransport?.();
+    });
+  }
+
+  async function play(i,{skipUnsaved=false,direction=1}={}) {
     const s = state.queue[i];
     if (!s) return;
+    const request = ++queueRequest;
+    queueLoading=true;
+    queueUnavailable = false;
     state.qi = i;
+    // Suspend a prior selection while looking up the exact recording.
+    try { state.player?.pauseVideo?.(); } catch {}
+    updateListening(false);
+    stopQueueAudio();
+    const saved = queuePrefersSaved ? await Offline?.readSavedAudio?.(s.videoId).catch(()=>null) : null;
+    if (request!==queueRequest) return;
+    queueLoading=false;
+    if (queuePrefersSaved && !saved && !navigator.onLine) {
+      const nextIndex=i+direction;
+      if(skipUnsaved && state.queue[nextIndex]) return play(nextIndex,{skipUnsaved,direction});
+      queueUnavailable = true;
+      updateListening(false);
+      syncCoverTransport?.();
+      toast(skipUnsaved ? "No more saved songs in this gallery." : "This song isn’t saved on this device. Reconnect to play it.");
+      return;
+    }
     const { name, rest } = splitTitle(s.title);
     $("#now-title").textContent = name;
     $("#now-sub").textContent = rest;
     $("#player-wrap").hidden = false;
     document.querySelectorAll(".songs li").forEach((li) => li.classList.toggle("playing", li.dataset.v === s.videoId));
-    if (state.playerReady) state.player.loadVideoById(s.videoId);
+    if (saved) {
+      const frame=state.player?.getIframe?.();
+      if(frame)frame.hidden=true;
+      queueAudioUrl=URL.createObjectURL(saved);
+      queueAudio.preload="auto";
+      queueAudio.src=queueAudioUrl;
+      if(navigator.mediaSession && "MediaMetadata" in window) {
+        try {
+          navigator.mediaSession.metadata=new MediaMetadata({title:name,artist:rest});
+          queueOwnsMediaSession=true;
+        } catch {}
+        for(const [action, fn] of Object.entries({
+          play:playQueueAudio, pause:()=>queueAudio.pause(), nexttrack:next,
+          previoustrack:()=>$("#prev").click()
+        })) try {navigator.mediaSession.setActionHandler(action,fn);} catch {}
+      }
+      playQueueAudio();
+    } else if (state.playerReady) state.player.loadVideoById(s.videoId);
     else ensurePlayer();
     syncCoverTransport?.();
   }
 
   function ensurePlayer() {
-    if (state.player || !state.apiReady || state.qi < 0) return;
+    if (state.player || !state.apiReady || state.qi < 0 || queueLoading || queueAudioUrl || queueUnavailable) return;
     state.player = new YT.Player("player", {
       videoId: state.queue[state.qi].videoId,
       playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin },
       events: {
         onReady: (e) => {
           state.playerReady = true;
+          if(queueLoading || queueAudioUrl || queueUnavailable) { e.target.pauseVideo(); return; }
           const v = state.queue[state.qi]?.videoId;
           if (v && e.target.getVideoData?.().video_id !== v) e.target.loadVideoById(v);
           else e.target.playVideo();
         },
         onStateChange: (e) => {
+          if(queueLoading || queueAudioUrl || queueUnavailable) return;
           playerWakeState(e.data);
           syncCoverTransport?.();
           if (e.data === YT.PlayerState.PLAYING) state.errors = 0;
           if (e.data === YT.PlayerState.ENDED) next();
         },
         onError: () => {
+          if(queueLoading || queueAudioUrl || queueUnavailable) return;
           updateListening(false);
           if (++state.errors < 5) { toast("That song can't play here — skipping."); next(); }
         },
@@ -1342,10 +1463,13 @@
   }
   window.onYouTubeIframeAPIReady = () => { state.apiReady = true; state.onApi?.(); state.onApi = null; ensurePlayer(); };
 
-  function next() { if (state.qi < state.queue.length - 1) play(state.qi + 1); }
+  function next() { if (state.qi < state.queue.length - 1) play(state.qi + 1,{skipUnsaved:true}); }
   $("#player-wrap").classList.add("player-panel");
   $("#queue-screen").onclick = () => toggleScreen($("#player-wrap"));
   $("#queue-toggle").onclick = (event) => {
+    if(queueLoading) return;
+    if(queueUnavailable) {void play(state.qi);return;}
+    if(queueAudioUrl) {if(queueAudio.paused)playQueueAudio();else queueAudio.pause();return;}
     if (!state.playerReady) return;
     const p = state.player;
     if (p.getPlayerState() === YT.PlayerState.PLAYING || p.getPlayerState() === YT.PlayerState.BUFFERING) p.pauseVideo();
@@ -1358,8 +1482,9 @@
   };
   $("#next").onclick = next;
   $("#prev").onclick = () => {
-    if (state.playerReady && state.player.getCurrentTime() > 4) state.player.seekTo(0);
-    else if (state.qi > 0) play(state.qi - 1);
+    if(queueAudioUrl && queueAudio.currentTime > 4) queueAudio.currentTime=0;
+    else if (!queueAudioUrl && !queueUnavailable && state.playerReady && state.player.getCurrentTime() > 4) state.player.seekTo(0);
+    else if (state.qi > 0) play(state.qi - 1,{skipUnsaved:true,direction:-1});
   };
 
   // The guide lives on the page visitors want to save. Drag anywhere on it except a control.

@@ -226,6 +226,23 @@ async function read(c){
   return ()=>Object.fromEntries(entries.map(([key,r])=>[key,r.result||legacy?.result?.[key]]));
  });
 }
+// Reuse checked catalog IDs; never choose a saved recording by title alone.
+async function readSavedAudio(id){
+ const all=Object.values(catalogs).flatMap(c=>c.tracks);
+ const candidates=all.filter(t=>t.id===id);
+ const aliases=candidates.length ? candidates : all.filter(t=>t.aliases?.includes(id));
+ const keys=[...new Set(aliases.map(t=>t.key))];
+ if(keys.length!==1)return null;
+ const key=keys[0];
+ return access("readonly",s=>{
+  const row=s.get("recording:"+key);
+  const legacy=all.some(t=>t.key===key&&t.sharedPrayer)?s.get("prayers-v1"):null;
+  return ()=>{
+   const blob=row.result||legacy?.result?.[key];
+   return blob instanceof Blob&&blob.size>0?blob:null;
+  };
+ });
+}
 const del=c=>access("readwrite",s=>{
  for(const t of c.tracks)if(!t.sharedPrayer)s.delete("recording:"+t.key);
  if(c.title==="Prayers")s.delete("prayers-v1");
@@ -502,5 +519,6 @@ function mount(root,{playlistId,offline,pauseYouTube}){
   }
  });
 }
-window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent,resumeSaved,refreshConnection};
+window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent,resumeSaved,refreshConnection,readSavedAudio};
 })();
+

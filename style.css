@@ -854,3 +854,17 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
   }
   .cover-viewer-surface > .cover-floating-help:not([hidden]) { bottom:8px; }
 }
+
+/* Cover and regular playlist controls use the same labels and emphasis. */
+.cover-viewer[open] .cover-control-bar > button {
+  font-size:clamp(.74rem,2.35vw,.94rem); line-height:1.12;
+  padding-inline:4px; min-width:0; text-align:center;
+}
+.cover-viewer[open] .cover-control-bar > button.primary {
+  background:#ffdf9e; color:#2c1725; font-weight:750;
+}
+@media (orientation:landscape) {
+  .cover-viewer[open] .cover-control-bar {
+    grid-template-rows:repeat(5,minmax(44px,1fr)); overflow-y:auto;
+  }
+}
