@@ -147,6 +147,8 @@ function clearCopies(){
 }
 function resetPlayback(m){
  if(!m)return;
+ clearTimeout(m.startTimer);
+ if(m.retry)m.retry.hidden=true;
  m.audio.pause();m.audio.removeAttribute("src");m.audio.load();
  m.audio.hidden=true;m.now.hidden=true;
  if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=null;m.order=[];
@@ -240,7 +242,7 @@ function markup(playlistId){
  <button type="button" class="pill primary" data-off-action="play-all" hidden>Play saved songs</button>
  <button type="button" class="pill" data-off-action="shuffle" hidden>Shuffle saved songs</button>
  <p class="prayers-status" data-off-status role="status" aria-live="polite">Checking for saved songs…</p>
- <p data-off-now hidden></p><audio data-off-audio controls preload="none" aria-label="Saved audio" hidden></audio>
+ <p data-off-now role="status" aria-live="polite" hidden></p><button type="button" class="pill primary" data-off-retry hidden>Tap to play saved audio</button><audio data-off-audio controls preload="none" aria-label="Saved audio" hidden></audio>
  <ol aria-label="Downloadable tracks">${c.tracks.map(t=>`<li><strong>${t.name} · ${t.time}</strong>
    <button type="button" class="pill primary" data-off-action="play" data-track="${t.key}" aria-label="Play saved audio: ${t.name}" hidden>Play saved song</button>
    <button type="button" class="pill" data-off-action="song" data-track="${t.key}" aria-label="Download song: ${t.name}" disabled>Download song${t.bytes?" · "+mb(t.bytes):""}</button>
@@ -336,26 +338,59 @@ function setCurrent(button,videoId){
 }
 function stop(){
  const m=mounted;if(!m)return;mounted=null;
+ clearTimeout(m.startTimer);
  m.audio.pause();m.audio.removeAttribute("src");m.audio.load();
  if(m.url)URL.revokeObjectURL(m.url);
  if(m.mediaSessionOwned&&navigator.mediaSession){
   try{navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
  }
 }
-function play(m,key,{at=0,automatic=false}={}){
+function isActive(m,url){return mounted===m&&m.root.isConnected&&m.url===url;}
+function reportStartFailure(m,url,name,error){
+ if(!isActive(m,url)||m.failedUrl===url)return;
+ clearTimeout(m.startTimer);
+ m.failedUrl=url;
+ if(error==="unreadable"){
+  const next=m.order.slice(m.order.indexOf(m.current)+1).find(key=>m.files[key] instanceof Blob);
+  if(m.allowSkip&&next){
+   play(m,next,{allowSkip:true,skipped:true});
+   return;
+  }
+  m.now.textContent="Couldn’t read the saved copy of "+name+". Try another saved song.";
+  return;
+ }else{
+  m.now.textContent=name+" is saved. Tap below to start audio.";
+ }
+ if(m.retry)m.retry.hidden=false;
+}
+function play(m,key,{at=0,automatic=false,allowSkip=false,skipped=null}={}){
  const {tracks}=m.catalog;
  const i=tracks.findIndex(t=>t.key===key && m.files[key] instanceof Blob);
  if(i<0)return;
- m.pauseYouTube?.();
- m.audio.pause();if(m.url)URL.revokeObjectURL(m.url);
- const t=tracks[i];
- m.current=key;m.url=URL.createObjectURL(m.files[key]);
- m.audio.src=m.url;m.audio.hidden=false;
+ clearTimeout(m.startTimer);
+ const t=tracks[i], old=m.url, url=URL.createObjectURL(m.files[key]);
+ m.current=key;m.url=url;m.failedUrl=null;m.allowSkip=allowSkip;m.skipped=skipped;
+ try{m.pauseYouTube?.();}catch{}
+ m.audio.pause();
+ // Load the local Blob directly on the tap. Nothing here needs a stream or network.
+ m.audio.preload="auto";m.audio.src=url;m.audio.hidden=false;
+ if(old)URL.revokeObjectURL(old);
  if(at>0)try{m.audio.currentTime=at;}catch{}
- m.now.hidden=false;m.now.textContent=(automatic?"Switched to saved audio: ":"Playing saved audio: ")+t.name;
- const url=m.url;
- const started=m.audio.play();
- started.catch(()=>{if(mounted===m&&m.url===url)m.now.textContent="Tap Play to hear "+t.name+".";});
+ m.now.hidden=false;m.now.textContent="Starting saved audio: "+t.name+"…";
+ if(m.retry)m.retry.hidden=true;
+ m.markPlaying=()=>{
+  if(!isActive(m,url))return;
+  clearTimeout(m.startTimer);m.failedUrl=null;
+  if(m.retry)m.retry.hidden=true;
+  m.now.textContent=(automatic?"Switched to saved audio: ":"Playing saved audio: ")+t.name+(skipped?" · Skipped one unreadable copy.":"");
+ };
+ const handleError=(e)=>reportStartFailure(m,url,t.name,e?.name==="NotSupportedError"?"unreadable":"paused");
+ m.startTimer=setTimeout(()=>{
+  if(isActive(m,url))reportStartFailure(m,url,t.name,"paused");
+ },4500);
+ let started;
+ try{started=Promise.resolve(m.audio.play());}catch(e){started=Promise.reject(e);}
+ started.then(m.markPlaying,handleError);
  if(navigator.mediaSession && "MediaMetadata" in window){
   try{
    navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:m.catalog.artist,album:m.catalog.title});
@@ -382,14 +417,14 @@ function startSaved(m,{shuffle=false,key}={}){
   }
  }
  m.order=order;
- play(m,key||order[0]);
+ play(m,key||order[0],{allowSkip:!key});
 }
 function step(m,d){
  const position=m.order.indexOf(m.current);
  if(position<0)return;
  for(let i=position+d;i>=0&&i<m.order.length;i+=d){
   const key=m.order[i];
-  if(m.files[key] instanceof Blob){play(m,key);return;}
+  if(m.files[key] instanceof Blob){play(m,key,{allowSkip:d===1});return;}
  }
  if(d===1)m.now.textContent="End of saved songs.";
 }
@@ -431,7 +466,7 @@ function resumeSaved(videoId,seconds,videoOrder,slot){
  const available=m.catalog.tracks.filter(t=>m.files[t.key] instanceof Blob).map(t=>t.key);
  const exact=videoOrder.map(id=>forVideo(m.catalog,id)?.key).filter(k=>available.includes(k));
  m.order=[...new Set(exact.includes(t.key)?exact:available)];
- slot.append(m.now,m.audio);
+ slot.append(m.now,m.retry,m.audio);
  m.audio.style.width="100%";
  const started=play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true});
  return {audio:m.audio,started,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true})};
@@ -440,10 +475,16 @@ function refreshConnection(){render(mounted);void refreshDevice();refreshBadge(d
 function mount(root,{playlistId,offline,pauseYouTube}){
  const catalog=catalogs[playlistId];if(!root||!catalog)return;
  const audio=root.querySelector("[data-off-audio]"),now=root.querySelector("[data-off-now]");
- const m=mounted={root,catalog,audio,now,pauseYouTube,files:{},storageState:"checking",order:[],current:null,url:null};
+ const m=mounted={root,catalog,audio,now,retry:root.querySelector("[data-off-retry]"),pauseYouTube,files:{},storageState:"checking",order:[],current:null,url:null};
  if(offline)root.querySelector("h2").textContent="Play saved "+catalog.title;
  audio.addEventListener("ended",()=>step(m,1));
- audio.addEventListener("error",()=>{if(audio.getAttribute("src"))now.textContent="Couldn’t play that saved copy. Try downloading it again while online.";});
+ audio.addEventListener("playing",()=>m.markPlaying?.());
+ audio.addEventListener("error",()=>{
+  if(!m.url||audio.currentSrc!==m.url||!audio.error)return;
+  const t=catalog.tracks.find(t=>t.key===m.current);
+  if(t)reportStartFailure(m,m.url,t.name,[3,4].includes(audio.error.code)?"unreadable":"paused");
+ });
+ m.retry.onclick=()=>{if(m.current)play(m,m.current,{allowSkip:m.allowSkip});};
  read(catalog).then(f=>{m.files=f;m.storageState="ready";render(m);}).catch(()=>{m.storageState="unavailable";render(m);});
  root.addEventListener("click",async e=>{
   const b=e.target.closest("[data-off-action]");if(!b||b.disabled)return;
@@ -455,8 +496,7 @@ function mount(root,{playlistId,offline,pauseYouTube}){
   if(offAction==="album")return save(m,catalog.tracks.map(t=>t.key));
   if(offAction==="remove"&&!saving){
    try{
-    m.audio.pause();m.audio.removeAttribute("src");m.audio.load();m.audio.hidden=true;m.now.hidden=true;
-    if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=null;m.order=[];
+    resetPlayback(m);
     await locked(()=>del(catalog));m.files=await read(catalog);render(m,catalog.tracks.some(t=>t.sharedPrayer)?"Saved copies removed. Prayer downloads were kept.":"Saved copies removed from this browser.");refreshBadge(document);
    }catch{render(m,"Couldn’t remove the saved copies.");}
   }
