@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:58 */
+/* kingdom-groove-app-build:59 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;

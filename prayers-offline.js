@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:24 */
+/* kingdom-groove-offline-build:25 */
 (() => {
 "use strict";
 const catalogs = {
@@ -107,15 +107,27 @@ const catalogs = {
   {key:"narrow-road-lead-me-to-the-water",name:"Lead Me to the Water",id:"KjQy2LMupRA",time:"4:58",bytes:6830498,file:"lead-me-to-the-water.mp3"},
   {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]},
  PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3:{title:"What the Phunk",artist:"What the Phunk",partial:true,tracks:[
-  {key:"what-the-phunk-waiting",name:"Waiting",id:"GXPVhkkaDAE",time:"3:17",bytes:3192796,file:"what-the-phunk-waiting.m4a",direct:true}]},
+  {key:"what-the-phunk-waiting",name:"Waiting",id:"GXPVhkkaDAE",time:"3:17",bytes:3192796,file:"what-the-phunk-waiting.m4a",direct:true},
+  {"key":"what-the-phunk-clue-by-four","name":"Clue by Four","id":"V30moGM-EqI","time":"4:15","bytes":4122494,"file":"what-the-phunk-clue-by-four.m4a"},
+  {"key":"what-the-phunk-truth","name":"Truth","id":"d_biDvmCU64","time":"3:33","bytes":3451553,"file":"what-the-phunk-truth.m4a"},
+  {"key":"what-the-phunk-do-it-anyway","name":"Do It Anyway","id":"LNoqkbTrnuY","time":"2:56","bytes":2849191,"file":"what-the-phunk-do-it-anyway.m4a"},
+  {"key":"what-the-phunk-shame","name":"Shame","id":"OBDebTEHRKw","time":"3:42","bytes":3586220,"file":"what-the-phunk-shame.m4a"},
+  {"key":"what-the-phunk-fool-me-once","name":"Fool Me Once","id":"_NvCC1KGheA","time":"3:11","bytes":3087923,"file":"what-the-phunk-fool-me-once.m4a"},
+  {"key":"what-the-phunk-the-hidden-battle","name":"The Hidden Battle","id":"92u1kW43_8I","time":"3:28","bytes":3360477,"file":"what-the-phunk-the-hidden-battle.m4a"},
+  {"key":"what-the-phunk-quitter","name":"Quitter","id":"0AHjJfVoMBM","time":"3:06","bytes":3003595,"file":"what-the-phunk-quitter.m4a"},
+  {"key":"what-the-phunk-transformation-for-evil","name":"Transformation for Evil","id":"Grzw0fwqGYw","time":"5:44","bytes":5570183,"file":"what-the-phunk-transformation-for-evil.m4a"},
+  {"key":"what-the-phunk-accountability","name":"Accountability","id":"cN7aDljtM2o","time":"4:07","bytes":4003180,"file":"what-the-phunk-accountability.m4a"}]},
  PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",partial:true,tracks:[
   {key:"sanctified-father-father",name:"Father, Father",id:"YIXNI07T9ic",time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
   {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"},
   {key:"sanctified-holy-fear",name:"Holy Fear",id:"0RGH6N9b-oE",time:"4:26",bytes:6384533,file:"sanctified-holy-fear.mp3"}]}
 };
 const directAudio = id => {
- const t=Object.values(catalogs).flatMap(c=>c.tracks).find(t=>t.direct&&t.id===id);
- return t ? new URL("./"+t.file,document.baseURI).href : null;
+ // IDs, not titles: a remaster with different audio may share the same name.
+ const files=new Set(Object.values(catalogs).flatMap(c=>c.tracks)
+  .filter(t=>t.id===id&&t.bytes>0&&/^[a-zA-Z0-9._-]+\.(?:mp3|m4a)$/.test(t.file))
+  .map(t=>t.file));
+ return files.size===1 ? new URL("./"+files.values().next().value,document.baseURI).href : null;
 };
 const supports=id=>Boolean(catalogs[id]);
 const partial=id=>Boolean(catalogs[id]?.partial);
