@@ -1359,7 +1359,7 @@
 
   const queueAudio = new Audio();
   let queueAudioUrl = "", queueRequest = 0, queuePrefersSaved = false, queueUnavailable = false;
-  let queueLoading = false, queueOwnsMediaSession = false;
+  let queueLoading = false, queueOwnsMediaSession = false, queueIsHosted = false;
   for (const event of ["playing", "pause", "ended"]) queueAudio.addEventListener(event, () => {
     if (!queueAudioUrl) return;
     updateListening(!queueAudio.paused && !queueAudio.ended);
@@ -1368,7 +1368,13 @@
   });
   queueAudio.addEventListener("error", () => {
     if (!queueAudioUrl || queueAudio.currentSrc !== queueAudioUrl) return;
+    const hosted=queueIsHosted;
     stopQueueAudio();
+    if(hosted && navigator.onLine && state.queue[state.qi]) {
+      if(state.playerReady) state.player.loadVideoById(state.queue[state.qi].videoId);
+      else ensurePlayer();
+      syncCoverTransport?.();return;
+    }
     queueUnavailable=true;
     toast("Couldn’t play the saved copy. Try resaving it.");
     syncCoverTransport?.();
@@ -1387,10 +1393,11 @@
     if (!queueAudioUrl) return;
     const old=queueAudioUrl;
     queueAudioUrl="";
+    queueIsHosted=false;
     queueAudio.pause();
     queueAudio.removeAttribute("src");
     queueAudio.load();
-    URL.revokeObjectURL(old);
+    if(old.startsWith("blob:")) URL.revokeObjectURL(old);
     if(queueOwnsMediaSession && navigator.mediaSession) {
       try {navigator.mediaSession.metadata=null;} catch {}
       for(const action of ["play","pause","nexttrack","previoustrack"])
@@ -1404,7 +1411,7 @@
 
   function playQueueAudio() {
     queueAudio.play().catch(() => {
-      if(queueAudioUrl && queueAudio.paused) toast("Tap Play to start your saved song.");
+      if(queueAudioUrl && queueAudio.paused) toast(queueIsHosted ? "Tap Play to start audio." : "Tap Play to start your saved song.");
       syncCoverTransport?.();
     });
   }
@@ -1437,10 +1444,12 @@
     $("#now-sub").textContent = rest;
     $("#player-wrap").hidden = false;
     document.querySelectorAll(".songs li").forEach((li) => li.classList.toggle("playing", li.dataset.v === s.videoId));
-    if (saved) {
+    const hosted = queuePrefersSaved && !saved && navigator.onLine ? Offline?.directAudio?.(s.videoId) : null;
+    if (saved || hosted) {
       const frame=state.player?.getIframe?.();
       if(frame)frame.hidden=true;
-      queueAudioUrl=URL.createObjectURL(saved);
+      queueIsHosted=Boolean(hosted);
+      queueAudioUrl=saved?URL.createObjectURL(saved):hosted;
       queueAudio.preload="auto";
       queueAudio.src=queueAudioUrl;
       if(navigator.mediaSession && "MediaMetadata" in window) {

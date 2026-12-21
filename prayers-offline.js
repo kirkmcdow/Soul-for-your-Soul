@@ -105,10 +105,16 @@ const catalogs = {
  PLNqA2f3JRVo4:{title:"Narrow Road",artist:"The Narrow Road",tracks:[
   {key:"narrow-road-lead-me-to-the-water",name:"Lead Me to the Water",id:"KjQy2LMupRA",time:"4:58",bytes:6830498,file:"lead-me-to-the-water.mp3"},
   {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]},
+ PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3:{title:"What the Phunk",artist:"What the Phunk",partial:true,tracks:[
+  {key:"what-the-phunk-waiting",name:"Waiting",id:"GXPVhkkaDAE",time:"3:17",bytes:3192796,file:"what-the-phunk-waiting.m4a",direct:true}]},
  PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",partial:true,tracks:[
   {key:"sanctified-father-father",name:"Father, Father",id:"YIXNI07T9ic",time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
   {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"},
   {key:"sanctified-holy-fear",name:"Holy Fear",id:"0RGH6N9b-oE",time:"4:26",bytes:6384533,file:"sanctified-holy-fear.mp3"}]}
+};
+const directAudio = id => {
+ const t=Object.values(catalogs).flatMap(c=>c.tracks).find(t=>t.direct&&t.id===id);
+ return t ? new URL("./"+t.file,document.baseURI).href : null;
 };
 const supports=id=>Boolean(catalogs[id]);
 const partial=id=>Boolean(catalogs[id]?.partial);
@@ -534,6 +540,6 @@ function mount(root,{playlistId,offline,pauseYouTube}){
   }
  });
 }
-window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent,resumeSaved,refreshConnection,readSavedAudio};
+window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent,resumeSaved,refreshConnection,readSavedAudio,directAudio};
 })();
 
