@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:62 */
+/* kingdom-groove-app-build:63 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -48,6 +48,8 @@
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const artLink = p => `<a class="playlist-art-link" data-art-playlist="${esc(p.id)}" href="#/cover-art/${p.slug}" aria-label="Cover art: ${esc(p.featured ? p.section : p.name)}"><span class="playlist-art-label">Cover art</span><span class="playlist-art-chevron" aria-hidden="true">›</span></a>`;
+  const watchLink = p => /^[A-Za-z0-9_-]{11}$/.test(p?.watchVideoId || "")
+    ? `<a class="pill" data-watch-video href="https://www.youtube.com/watch?v=${esc(p.watchVideoId)}" target="_blank" rel="noopener" aria-label="Watch ${esc(p.name)} music video on YouTube">Watch music video ↗</a>` : "";
   const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu>${Offline.partial(p.id)?"Download available songs":"Download playlist"}</a><span class="tile-stats" data-offline-saved="${p.id}">Checking downloads…</span>`:"";
   const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
@@ -253,6 +255,14 @@
   });
   let jumpToDownloads=false;
   view.addEventListener("click", (e) => {
+    if(e.target.closest("[data-watch-video]") && e.button===0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      if(!navigator.onLine) { e.preventDefault(); toast("Reconnect to watch the music video. Your saved audio is still available."); return; }
+      yieldCoverPlayback();
+      view.querySelector("[data-off-audio]")?.pause();
+      try { state.player?.pauseVideo(); } catch {}
+      try { state.playlistPlayer?.pauseVideo(); } catch {}
+      return;
+    }
     if(e.target.closest("[data-download-menu]")&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)jumpToDownloads=true;
     const galleryLink = e.target.closest(".playlist-art-link");
     if (galleryLink && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
@@ -402,6 +412,7 @@
   function renderHome() {
     state.cameFromHome = true;
     setHeader(C.title, false);
+    const featuredArtist = sections.find(s=>s.heading==="Funk Pets")?.playlists.find(p=>p.featured);
     view.innerHTML = `
       ${demo ? `<p class="banner">Preview mode — showing sample songs. Add your API key and playlist links in <b>config.js</b>.</p>` : ""}
       <section class="welcome" aria-label="Welcome">
@@ -413,6 +424,12 @@
         <button class="pill home-menu" id="home-menu" type="button" aria-haspopup="dialog" aria-controls="home-menu-dialog" aria-label="Menu: help and settings">☰ Menu</button>
         <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
       </section>
+      ${featuredArtist ? `<section class="collection featured-artist" aria-label="Featured Artist: Funk Pets"><h2 class="featured-label">Featured Artist</h2>
+        <a class="featured-entry" href="#/${featuredArtist.slug}" aria-label="Play Funk Pets">
+          <img src="funk-pets-cover.webp" alt="" width="160" height="90">
+          <div><span class="tile-name">Funk Pets</span><span class="tile-note">We Came to Play</span><span class="featured-play">▶ Play music</span></div>
+        </a><div class="playlist-actions">${watchLink(featuredArtist)}${offlineMenu(featuredArtist)}</div>
+      </section>` : ""}
       <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note" aria-live="polite">Checking the past 30 days…</span></a>
       ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="download-status-strip" aria-labelledby="home-download-title">
         <div class="save-remaining-copy">
@@ -425,7 +442,7 @@
       ${buttonsOnly ? "" : `<form class="search-row" id="home-search">
         <input id="hq" type="search" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search">
       </form>`}
-      ${sections.map((s) => {
+      ${sections.filter(s=>s.heading!=="Funk Pets").map((s) => {
         const library = s.playlists.find(p => p.featured);
         const lists = library ? s.playlists.filter(p => p.id !== library.id) : s.playlists;
         return `
@@ -434,7 +451,7 @@
             <span class="tile-name">${esc(s.heading)}</span>
             <span class="tile-note">▶ Play all${library.note ? ` · ${esc(library.note)}` : ""}</span>
             ${playlistStats(library)}
-          </a></h2><div class="playlist-actions">${artLink(library)}${offlineMenu(library)}</div>` : `<h2>${esc(s.heading)}</h2>`}
+          </a></h2><div class="playlist-actions">${artLink(library)}${offlineMenu(library)}${watchLink(library)}</div>` : `<h2>${esc(s.heading)}</h2>`}
           ${s.intro ? `<p class="section-intro">${esc(s.intro)}</p>` : ""}
           ${lists.length ? `<div class="grid">
             ${lists.map((p) => `
@@ -665,7 +682,8 @@
       gallery.insertAdjacentHTML("beforeend", `<ul class="cover-tiles">${covers.map((cover, index) => `
         <li><button class="cover-song" data-cover-index="${index}" type="button" aria-label="Open cover and play ${esc(cover.name)} by ${esc(cover.artist)}">
           <img src="${esc(cover.art)}" width="800" height="450" ${index > 1 ? 'loading="lazy"' : ''} decoding="async" alt="">
-        </button></li>`).join("")}</ul>`);
+        </button>${cover.watchVideoId ? `<div class="pl-actions">${watchLink(cover)}</div>` : ""}</li>`).join("")}</ul>`);
+      if(local && watchLink(playlist)) gallery.insertAdjacentHTML("beforeend", `<div class="pl-actions">${watchLink(playlist)}</div>`);
       const openCover = setupCoverViewer(gallery, covers, queue);
       gallery.addEventListener("click", event => {
         const button = event.target.closest("[data-cover-index]");

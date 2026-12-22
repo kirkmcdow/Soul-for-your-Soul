@@ -886,3 +886,13 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .home .home-menu-bottom:hover { background:#f8e5e2; }
 
 .home .home-menu-bottom small { font-size:.87rem; font-weight:500; line-height:1.25; color:#654658; }
+
+/* One concise artist spotlight; does not duplicate the music collections. */
+.home .featured-artist { padding:12px; margin:0 0 16px; border:1px solid var(--line,#86562e); border-radius:14px; background:linear-gradient(120deg,rgba(150,78,25,.22),rgba(70,41,20,.15)); }
+.home .featured-label { font-size:1rem; text-transform:uppercase; letter-spacing:.11em; margin:0 0 9px; color:var(--muted); }
+.home .featured-entry { display:grid; grid-template-columns:minmax(112px,42%) 1fr; align-items:center; gap:12px; text-decoration:none; color:inherit; }
+.home .featured-entry img { width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; border-radius:9px; }
+.home .featured-entry .tile-name { display:block; font-size:clamp(1.3rem,4.8vw,1.8rem); line-height:1.12; }
+.home .featured-entry .tile-note { display:block; line-height:1.3; font-size:1rem; margin:4px 0; }
+.home .featured-play { display:block; font-size:.96rem; font-weight:650; }
+.home .featured-artist .playlist-actions { margin-top:10px; }

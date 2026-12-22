@@ -137,5 +137,21 @@
     "name": "Holy Fear",
     "artist": "Sanctified",
     "art": "cover-gallery-0RGH6N9b-oE.webp"
+  },
+  {
+    "videoId": "rbisCv5jXso",
+    "name": "Father, Father",
+    "artist": "Sanctified",
+    "art": "cover-gallery-rbisCv5jXso.webp",
+    "watchVideoId": "rbisCv5jXso",
+    "hideInLegacy": true
+  },
+  {
+    "videoId": "44Cf4VgyG8g",
+    "name": "I Was Right",
+    "artist": "Sanctified",
+    "art": "cover-gallery-44Cf4VgyG8g.webp",
+    "watchVideoId": "44Cf4VgyG8g",
+    "hideInLegacy": true
   }
 ]

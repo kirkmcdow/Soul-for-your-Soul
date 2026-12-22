@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:27 */
+/* kingdom-groove-offline-build:28 */
 (() => {
 "use strict";
 const catalogs = {
@@ -118,16 +118,21 @@ const catalogs = {
   {"key":"what-the-phunk-transformation-for-evil","name":"Transformation for Evil","id":"Grzw0fwqGYw","time":"5:44","bytes":5570183,"file":"what-the-phunk-transformation-for-evil.m4a"},
   {"key":"what-the-phunk-accountability","name":"Accountability","id":"cN7aDljtM2o","time":"4:07","bytes":4003180,"file":"what-the-phunk-accountability.m4a"}]},
  PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",partial:true,tracks:[
-  {key:"sanctified-father-father",name:"Father, Father",id:"YIXNI07T9ic",time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
+  {key:"sanctified-father-father",name:"Father, Father",id:"rbisCv5jXso",aliases:["YIXNI07T9ic"],time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
   {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"},
-  {key:"sanctified-holy-fear",name:"Holy Fear",id:"0RGH6N9b-oE",time:"4:26",bytes:6384533,file:"sanctified-holy-fear.mp3"}]},
+  {key:"sanctified-holy-fear",name:"Holy Fear",id:"0RGH6N9b-oE",time:"4:26",bytes:6384533,file:"sanctified-holy-fear.mp3"},
+  {key:"sanctified-i-was-right",name:"I Was Right",id:"44Cf4VgyG8g",time:"4:20",bytes:6058967,file:"sanctified-i-was-right.mp3"}]},
  "local-funk-pets":{title:"Funk Pets",artist:"Funk Pets",tracks:[
   {key:"funk-pets-we-came-to-play",name:"We Came to Play",id:"local-funk-pets-we-came-to-play",time:"3:21",bytes:3873092,file:"funk-pets-we-came-to-play.m4a"}]}
 };
 const directAudio = id => {
  // IDs, not titles: a remaster with different audio may share the same name.
- const files=new Set(Object.values(catalogs).flatMap(c=>c.tracks)
-  .filter(t=>t.id===id&&t.bytes>0&&/^[a-zA-Z0-9._-]+\.(?:mp3|m4a)$/.test(t.file))
+ const all=Object.values(catalogs).flatMap(c=>c.tracks);
+ const exact=all.filter(t=>t.id===id);
+ // When an owner-approved visual remaster keeps the same recording, use its verified old ID as an alias.
+ const candidates=exact.length?exact:all.filter(t=>t.key==="sanctified-father-father"&&t.aliases?.includes(id));
+ const files=new Set(candidates
+  .filter(t=>t.bytes>0&&/^[a-zA-Z0-9._-]+\.(?:mp3|m4a)$/.test(t.file))
   .map(t=>t.file));
  return files.size===1 ? new URL("./"+files.values().next().value,document.baseURI).href : null;
 };
