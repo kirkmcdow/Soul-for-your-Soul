@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:61 */
+/* kingdom-groove-app-build:62 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -224,7 +224,8 @@
     state.onApi = null;
     let h = "";
     try { h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch { /* Use Home if a shortcut has an invalid hash. */ }
-    const artPlaylist = h.startsWith("cover-art/") ? bySlug[h.slice(10)] : null;
+    const localPlaylist = bySlug[h]?.localCovers ? bySlug[h] : null;
+    const artPlaylist = h.startsWith("cover-art/") ? bySlug[h.slice(10)] : localPlaylist;
     const newReleases = h === "new-releases";
     const artRoute = newReleases || h === "cover-art" || Boolean(artPlaylist);
     if (galleryActive && (!artRoute || galleryActive !== h)) {
@@ -233,7 +234,7 @@
     }
     galleryActive = artRoute ? h : "";
     document.body.classList.toggle("cover-gallery-open", artRoute);
-    if (artRoute) return renderCoverGallery(artPlaylist, newReleases);
+    if (artRoute) return renderCoverGallery(artPlaylist, newReleases, {autoplay:Boolean(localPlaylist && autoplay), directList:Boolean(localPlaylist)});
     if (h === "all") return renderList(null);
     if (bySlug[h]) {
       const p = bySlug[h];
@@ -470,7 +471,7 @@
         <h3>How do I listen without internet?</h3>
         <p><strong>For other playlists, use YouTube Downloads.</strong> While you’re online, tap <strong>Open in YouTube</strong>, then tap <strong>Download</strong> in the YouTube app if that option is available. When you’re offline, open YouTube directly and go to <strong>Downloads</strong>. Kingdom Groove Music can’t see or play the copies saved inside YouTube.</p>
         <p><strong>Save music here when a playlist has a Download button.</strong> Open the playlist and tap <strong>Download playlist</strong> or <strong>Download available songs</strong>, depending on the playlist. Tap <strong>Download song</strong> to save just one track. Once it says <strong>Saved offline</strong>, you can reopen the same playlist in this browser, even without internet.</p>
-        <p>These are audio copies, separate from YouTube Downloads. Rooted, Prayers, and Narrow Road have full-playlist downloads. Selected tracks are also available from Soul for Your Soul and Sanctified.</p>
+        <p>These are audio copies, separate from YouTube Downloads. Rooted, Prayers, Narrow Road, and Funk Pets have full-playlist downloads. Selected tracks are also available from Soul for Your Soul and Sanctified.</p>
         <div data-off-device>
           <h3>Manage downloads</h3>
           <p>Free up space by removing all music saved by this app on this device. Your playlists and YouTube downloads won’t change.</p>
@@ -594,6 +595,17 @@
   let stripRequest;
   async function paintPlaylistArtStrips() {
     const links = [...view.querySelectorAll("[data-art-playlist]")];
+    for (const link of links) {
+      const cover = playlists.find(p => p.id === link.dataset.artPlaylist)?.localCovers?.[0];
+      if (!cover) continue;
+      const art=document.createElement("span");
+      art.className="playlist-art-image";
+      art.setAttribute("aria-hidden","true");
+      art.style.backgroundImage=`url("${cover.art}")`;
+      art.style.backgroundSize="cover";
+      art.style.backgroundPosition="center";
+      link.prepend(art);
+    }
     try {
       if (!stripRequest) stripRequest = (async()=>{
         const file = await fetch("./playlist-art-strips.json");
@@ -619,15 +631,16 @@
     } catch { /* The gallery link remains clear and usable offline. */ }
   }
 
-  async function renderCoverGallery(playlist, newReleases = false) {
+  async function renderCoverGallery(playlist, newReleases = false, {autoplay=false, directList=false} = {}) {
     const routeKey=galleryActive;
     const name=playlist && (playlist.featured ? playlist.section : playlist.name);
-    setHeader(newReleases ? "New Releases" : name ? name + " · Cover Art" : "Cover Art Gallery", true);
+    const local = playlist?.localCovers;
+    setHeader(directList ? name + " · All Tracks" : newReleases ? "New Releases" : name ? name + " · Cover Art" : "Cover Art Gallery", true);
     view.innerHTML = '<section class="cover-gallery" aria-label="Song artwork"><p class="cover-intro">Tap to play. Swipe to browse.</p><p class="cover-status" role="status">Opening the gallery…</p></section>';
     const gallery = view.querySelector(".cover-gallery");
     const status = gallery.querySelector(".cover-status");
     try {
-      const [curated, releaseData] = await Promise.all([
+      const [curated, releaseData] = local ? [[],null] : await Promise.all([
         loadCoverArt().catch(error => { if (!playlist && !newReleases) throw error; return []; }),
         newReleases ? releaseFetch() : null
       ]);
@@ -640,11 +653,11 @@
         gallery.insertBefore(note, status);
       }
       const ownArt = new Map(curated.map(x => [x.videoId,x]));
-      const rows = playlist ? (await loadPlaylistArt())[playlist.id] : null;
-      if (playlist && !Array.isArray(rows)) throw Error("Playlist unavailable");
-      const covers = newReleases ? releaseCovers(releaseData, curated) : playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
+      const rows = playlist && !local ? (await loadPlaylistArt())[playlist.id] : null;
+      if (playlist && !local && !Array.isArray(rows)) throw Error("Playlist unavailable");
+      const covers = local || (newReleases ? releaseCovers(releaseData, curated) : playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
         return ownArt.get(videoId) || {videoId,name:splitTitle(title).name,artist:playlist.section,autoArtwork:true,art:`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`};
-      }) : curated.filter(cover => !cover.hideInLegacy);
+      }) : curated.filter(cover => !cover.hideInLegacy));
       if (!gallery.isConnected || routeKey !== galleryActive) return;
       if (!covers.length) { status.textContent = newReleases ? "No releases in the past 30 days." : "No covers are available yet."; return; }
       const queue = covers.map(cover => ({videoId:cover.videoId,title:cover.name + " — " + cover.artist}));
@@ -658,7 +671,20 @@
         const button = event.target.closest("[data-cover-index]");
         if (button) openCover(Number(button.dataset.coverIndex), button);
       });
+      if (directList && hasOffline(playlist)) {
+        gallery.insertAdjacentHTML("beforeend", Offline.markup(playlist.id));
+        Offline.mount(gallery.querySelector("#prayers-downloads"),{playlistId:playlist.id,offline:!navigator.onLine,pauseYouTube:yieldCoverPlayback});
+        if(jumpToDownloads) {
+          jumpToDownloads=false;
+          requestAnimationFrame(()=>gallery.querySelector("#prayers-downloads")?.scrollIntoView({block:"start"}));
+          return;
+        }
+      }
       window.scrollTo(0, galleryPositions.get(routeKey) || 0);
+      if(autoplay) {
+        const first=gallery.querySelector("[data-cover-index]");
+        if(first)openCover(0,first);
+      }
     } catch {
       if (gallery.isConnected) status.textContent = "The covers aren’t available right now. Try again when you’re online.";
     }
@@ -1386,7 +1412,7 @@
     if (!queueAudioUrl || queueAudio.currentSrc !== queueAudioUrl) return;
     const hosted=queueIsHosted;
     stopQueueAudio();
-    if(hosted && navigator.onLine && state.queue[state.qi]) {
+    if(hosted && navigator.onLine && state.queue[state.qi] && !state.queue[state.qi].videoId.startsWith("local-")) {
       if(state.playerReady) state.player.loadVideoById(state.queue[state.qi].videoId);
       else ensurePlayer();
       syncCoverTransport?.();return;
@@ -1479,6 +1505,9 @@
         })) try {navigator.mediaSession.setActionHandler(action,fn);} catch {}
       }
       playQueueAudio();
+    } else if (s.videoId.startsWith("local-")) {
+      queueUnavailable=true;
+      toast("Couldn’t open this recording. Reconnect and retry.");
     } else if (state.playerReady) state.player.loadVideoById(s.videoId);
     else ensurePlayer();
     syncCoverTransport?.();

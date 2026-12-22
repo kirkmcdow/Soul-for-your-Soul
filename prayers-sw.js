@@ -1,21 +1,21 @@
 "use strict";
 const root = new URL("./", self.location.href);
 const prefix = "music-for-the-spirit-shell-offline-v";
-const cacheName = prefix + "54";
+const cacheName = prefix + "55";
 const url = p => new URL(p, root).href;
 const index = url("index.html");
 const assets = { "style.css":"text/css", "config.js":"javascript", "prayers-offline.js":"javascript", "app.js":"javascript" };
-const critical = ["style.css?v=45","config.js?v=27","prayers-offline.js?v=26","app.js?v=61"];
-const optional = ["playlist-art-strips.webp","playlist-art-strips.json","playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=8","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
+const critical = ["style.css?v=45","config.js?v=28","prayers-offline.js?v=27","app.js?v=62"];
+const optional = ["funk-pets-cover.webp","playlist-art-strips.webp","playlist-art-strips.json","playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=8","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
 const ownOptional = new Map(optional.map(p => [new URL(p,root).pathname,url(p)]));
 const requiredPaths = new Set(Object.keys(assets).map(p=>new URL(p,root).pathname));
 const appPaths = new Set([root.pathname,new URL(index).pathname]);
-const marker = new Map([[url("app.js?v=61"),"kingdom-groove-app-build:61"],[url("prayers-offline.js?v=26"),"kingdom-groove-offline-build:26"]]);
+const marker = new Map([[url("app.js?v=62"),"kingdom-groove-app-build:62"],[url("prayers-offline.js?v=27"),"kingdom-groove-offline-build:27"]]);
 const stamp = n => n.startsWith(prefix) && /^\d+$/.test(n.slice(prefix.length)) ? Number(n.slice(prefix.length)) : -1;
 async function names(){
  let keys=[];
  try{keys=await caches.keys();}catch{}
- const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<54).sort((a,b)=>stamp(b)-stamp(a));
+ const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<55).sort((a,b)=>stamp(b)-stamp(a));
  return [cacheName,...saved];
 }
 function mime(res, kind) {
@@ -27,7 +27,7 @@ function responseIsTrusted(res){
 }
 async function sameBuild(response, asset) {
  if (!responseIsTrusted(response)||!mime(response,assets[asset.split("?")[0]])) return false;
- if(asset==="config.js?v=27")return /window\.MUSIC_CONFIG\s*=/.test(await response.clone().text());
+ if(asset==="config.js?v=28")return /window\.MUSIC_CONFIG\s*=/.test(await response.clone().text());
  const want=marker.get(url(asset));
  return !want||(await response.clone().text()).includes(want);
 }
@@ -117,7 +117,7 @@ async function refreshConfig(request){
  if(self.navigator.onLine===false)return;
  try{
   const item=await fetchOK(request,{timeout:1500});
-  if(await sameBuild(item,"config.js?v=27"))await (await caches.open(cacheName)).put(url("config.js?v=27"),item);
+  if(await sameBuild(item,"config.js?v=28"))await (await caches.open(cacheName)).put(url("config.js?v=28"),item);
  }catch{}
 }
 function expectedOptional(u){
@@ -148,7 +148,7 @@ self.addEventListener("fetch",event=>{
   event.respondWith(navigation());return;
  }
  if(requiredPaths.has(u.pathname)){
-  if(u.href===url("config.js?v=27"))event.waitUntil(refreshConfig(request));
+  if(u.href===url("config.js?v=28"))event.waitUntil(refreshConfig(request));
   event.respondWith(exactAsset(request,u));return;
  }
  const canonical=ownOptional.get(u.pathname);

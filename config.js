@@ -68,5 +68,14 @@ window.MUSIC_CONFIG = {
         { name: "Sanctified", note: "Christian New Orleans second-line funk", featured: true, url: "PLK4BVnSdL3T8", tracks: 6, seconds: 1447 },
       ],
     },
+    {
+      heading: "Funk Pets",
+      intro: "The village pets bring their groove to the stage.",
+      playlists: [
+        { name: "Funk Pets", note: "Funky animal band · Original recordings", featured: true, id: "local-funk-pets", tracks: 1, seconds: 201,
+          localCovers: [{videoId: "local-funk-pets-we-came-to-play", name: "We Came to Play", artist: "Funk Pets", art: "funk-pets-cover.webp"}] },
+      ],
+    },
   ],
 };
+

@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:26 */
+/* kingdom-groove-offline-build:27 */
 (() => {
 "use strict";
 const catalogs = {
@@ -120,7 +120,9 @@ const catalogs = {
  PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",partial:true,tracks:[
   {key:"sanctified-father-father",name:"Father, Father",id:"YIXNI07T9ic",time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
   {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"},
-  {key:"sanctified-holy-fear",name:"Holy Fear",id:"0RGH6N9b-oE",time:"4:26",bytes:6384533,file:"sanctified-holy-fear.mp3"}]}
+  {key:"sanctified-holy-fear",name:"Holy Fear",id:"0RGH6N9b-oE",time:"4:26",bytes:6384533,file:"sanctified-holy-fear.mp3"}]},
+ "local-funk-pets":{title:"Funk Pets",artist:"Funk Pets",tracks:[
+  {key:"funk-pets-we-came-to-play",name:"We Came to Play",id:"local-funk-pets-we-came-to-play",time:"3:21",bytes:3873092,file:"funk-pets-we-came-to-play.m4a"}]}
 };
 const directAudio = id => {
  // IDs, not titles: a remaster with different audio may share the same name.
