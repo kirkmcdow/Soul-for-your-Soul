@@ -881,3 +881,8 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .home-menu-heading h2 { font-size:1.5rem; text-transform:none; letter-spacing:normal; color:#532a43; margin:0; }
 .home-menu-heading .pill { background:#532a43; color:#fff9ef; min-height:44px; padding:8px 20px; font-weight:700; }
 #home-menu-dialog .home-help { margin-top:16px; }
+
+.home .home-menu-bottom { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:100%; margin:14px 0 0; padding:11px 14px; min-height:58px; border:1px solid #702e4a67; border-radius:14px; background:linear-gradient(105deg,#fff5e9,#f5e5e5); color:#522840; font-size:1.12rem; font-weight:750; }
+.home .home-menu-bottom:hover { background:#f8e5e2; }
+
+.home .home-menu-bottom small { font-size:.87rem; font-weight:500; line-height:1.25; color:#654658; }

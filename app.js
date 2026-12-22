@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:60 */
+/* kingdom-groove-app-build:61 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -446,6 +446,7 @@
         </section>`;
       }).join("")}
       ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}
+      <button class="pill home-menu-bottom" id="home-menu-bottom" type="button" aria-haspopup="dialog" aria-controls="home-menu-dialog" aria-label="End of music list. Open menu, help and settings"><span>☰ &nbsp; Menu</span><small>End of music list · Help &amp; settings</small></button>
       <dialog id="home-menu-dialog" aria-labelledby="home-menu-title">
         <div class="home-menu-heading"><h2 id="home-menu-title">Menu</h2><button class="pill" type="button" id="close-home-menu" aria-label="Close menu">Done</button></div>
       ${C.playlistStatsChecked ? `<p class="playlist-stats-date">Track counts and play times checked ${esc(C.playlistStatsChecked)}. Play times are rounded to the nearest minute.</p>` : ""}
@@ -521,7 +522,9 @@
     Offline?.mountDevice(view.querySelector("[data-off-device]"));
     setupHomeHelp();
     const menu = $("#home-menu-dialog"), menuButton = $("#home-menu");
-    menuButton.onclick = () => { if (!menu.open) menu.showModal(); };
+    const openMenu = () => { if (!menu.open) menu.showModal(); };
+    menuButton.onclick = openMenu;
+    $("#home-menu-bottom").onclick = openMenu;
     $("#close-home-menu").onclick = () => menu.close();
     // The step-by-step guide is a non-modal overlay, so close the menu first.
     menu.addEventListener("click", e => {
@@ -1683,7 +1686,7 @@
     view.addEventListener("click",e=>{
       const a=e.target.closest("[data-shortcut-guide]");
       if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-      e.preventDefault();open(a.dataset.shortcutGuide,a.closest("#home-menu-dialog") ? $("#home-menu") : a);
+      e.preventDefault();open(a.dataset.shortcutGuide,a.closest("#home-menu-dialog") ? document.activeElement : a);
     });
     const url=new URL(location.href);
     const requested=url.searchParams.get("guide");

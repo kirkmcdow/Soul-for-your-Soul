@@ -1,21 +1,21 @@
 "use strict";
 const root = new URL("./", self.location.href);
 const prefix = "music-for-the-spirit-shell-offline-v";
-const cacheName = prefix + "53";
+const cacheName = prefix + "54";
 const url = p => new URL(p, root).href;
 const index = url("index.html");
 const assets = { "style.css":"text/css", "config.js":"javascript", "prayers-offline.js":"javascript", "app.js":"javascript" };
-const critical = ["style.css?v=44","config.js?v=27","prayers-offline.js?v=26","app.js?v=60"];
+const critical = ["style.css?v=45","config.js?v=27","prayers-offline.js?v=26","app.js?v=61"];
 const optional = ["playlist-art-strips.webp","playlist-art-strips.json","playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=8","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
 const ownOptional = new Map(optional.map(p => [new URL(p,root).pathname,url(p)]));
 const requiredPaths = new Set(Object.keys(assets).map(p=>new URL(p,root).pathname));
 const appPaths = new Set([root.pathname,new URL(index).pathname]);
-const marker = new Map([[url("app.js?v=60"),"kingdom-groove-app-build:60"],[url("prayers-offline.js?v=26"),"kingdom-groove-offline-build:26"]]);
+const marker = new Map([[url("app.js?v=61"),"kingdom-groove-app-build:61"],[url("prayers-offline.js?v=26"),"kingdom-groove-offline-build:26"]]);
 const stamp = n => n.startsWith(prefix) && /^\d+$/.test(n.slice(prefix.length)) ? Number(n.slice(prefix.length)) : -1;
 async function names(){
  let keys=[];
  try{keys=await caches.keys();}catch{}
- const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<53).sort((a,b)=>stamp(b)-stamp(a));
+ const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<54).sort((a,b)=>stamp(b)-stamp(a));
  return [cacheName,...saved];
 }
 function mime(res, kind) {
