@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:59 */
+/* kingdom-groove-app-build:60 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -409,6 +409,7 @@
           <p class="welcome-title">${esc(C.tagline)}</p>
         </div>
         <div class="record" aria-hidden="true"></div>
+        <button class="pill home-menu" id="home-menu" type="button" aria-haspopup="dialog" aria-controls="home-menu-dialog" aria-label="Menu: help and settings">☰ Menu</button>
         <button class="pill home-fullscreen" id="home-fullscreen" type="button" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button>
       </section>
       <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note" aria-live="polite">Checking the past 30 days…</span></a>
@@ -445,6 +446,8 @@
         </section>`;
       }).join("")}
       ${buttonsOnly ? "" : `<a class="tile all" href="#/all"><span class="tile-name">All songs</span><span class="tile-note">Everything, searchable</span></a>`}
+      <dialog id="home-menu-dialog" aria-labelledby="home-menu-title">
+        <div class="home-menu-heading"><h2 id="home-menu-title">Menu</h2><button class="pill" type="button" id="close-home-menu" aria-label="Close menu">Done</button></div>
       ${C.playlistStatsChecked ? `<p class="playlist-stats-date">Track counts and play times checked ${esc(C.playlistStatsChecked)}. Play times are rounded to the nearest minute.</p>` : ""}
       <footer class="home-help" aria-labelledby="shortcut-section-title">
         <h2 id="shortcut-section-title">Save a shortcut</h2>
@@ -480,6 +483,7 @@
         </div>
         <a class="listening-help-link" href="https://support.google.com/youtube/answer/6308116">YouTube’s guide to screen-off listening and downloads</a>
       </section>
+      </dialog>
       <dialog id="home-help-dialog" aria-labelledby="home-help-title">
         <h2 id="home-help-title">Keep the music a tap away</h2>
         <p>Save a shortcut. You don’t need to download anything.</p>
@@ -516,6 +520,13 @@
     Offline?.refreshBadge(view);
     Offline?.mountDevice(view.querySelector("[data-off-device]"));
     setupHomeHelp();
+    const menu = $("#home-menu-dialog"), menuButton = $("#home-menu");
+    menuButton.onclick = () => { if (!menu.open) menu.showModal(); };
+    $("#close-home-menu").onclick = () => menu.close();
+    // The step-by-step guide is a non-modal overlay, so close the menu first.
+    menu.addEventListener("click", e => {
+      if (e.target.closest("[data-shortcut-guide]") && e.button===0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) menu.close();
+    });
     void paintPlaylistArtStrips();
     refreshReleaseNote();
     syncScreen();
@@ -1672,7 +1683,7 @@
     view.addEventListener("click",e=>{
       const a=e.target.closest("[data-shortcut-guide]");
       if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-      e.preventDefault();open(a.dataset.shortcutGuide,a);
+      e.preventDefault();open(a.dataset.shortcutGuide,a.closest("#home-menu-dialog") ? $("#home-menu") : a);
     });
     const url=new URL(location.href);
     const requested=url.searchParams.get("guide");

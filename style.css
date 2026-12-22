@@ -412,7 +412,7 @@ body.home {
   color:#593a52;font-size:clamp(.9rem,3.6vw,1.02rem);margin:20px 0 0;
 }
 
-/* Keep listening help readable and visible without another menu. */
+/* Keep listening help readable inside the optional home menu. */
 .listening-help {
   margin: 1.25rem 0 0;
   padding: clamp(1.25rem, 4vw, 2.25rem);
@@ -868,3 +868,16 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
     grid-template-rows:repeat(5,minmax(44px,1fr)); overflow-y:auto;
   }
 }
+
+/* Home menu: keep the page itself focused on music. */
+.home .welcome .eyebrow { margin-right: 137px; }
+.home .welcome .home-menu { position:absolute; z-index:2; top:9px; right:62px; padding:0 10px; min-height:44px; height:44px; border:1px solid #702e4a67; border-radius:12px; background:#fff5dbb8; color:#522840; font-size:1rem; font-weight:750; white-space:nowrap; }
+.home .welcome .home-menu:hover { background:#fff8eb; }
+@media(min-width:760px) { .home .welcome .home-menu { top:14px; right:68px; } }
+#home-menu-dialog:not([open]) { display:none; }
+#home-menu-dialog { width:min(680px,calc(100% - 24px)); max-width:none; max-height:85vh; max-height:85dvh; overflow:auto; overscroll-behavior:contain; padding:0 16px 16px; border:1px solid #96586f; border-radius:18px; background:#fff9ef; color:#281521; color-scheme:light; box-shadow:0 10px 40px #32172d44; }
+#home-menu-dialog::backdrop { background:#1d1220aa; }
+.home-menu-heading { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; background:#fff9ef; border-bottom:1px solid #96586f45; }
+.home-menu-heading h2 { font-size:1.5rem; text-transform:none; letter-spacing:normal; color:#532a43; margin:0; }
+.home-menu-heading .pill { background:#532a43; color:#fff9ef; min-height:44px; padding:8px 20px; font-weight:700; }
+#home-menu-dialog .home-help { margin-top:16px; }
