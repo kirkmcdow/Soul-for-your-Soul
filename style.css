@@ -896,3 +896,25 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .home .featured-entry .tile-note { display:block; line-height:1.3; font-size:1rem; margin:4px 0; }
 .home .featured-play { display:block; font-size:.96rem; font-weight:650; }
 .home .featured-artist .playlist-actions { margin-top:10px; }
+
+/* Home and results search use the same high-contrast, touch-sized control. */
+.catalog-search { display:flex; align-items:stretch; gap:8px; width:100%; margin:12px 0; }
+.catalog-search input { min-width:0; flex:1; color:#281521; background:#fffdf9; border:1px solid #bd9b85; font-size:clamp(1rem,4vw,1.2rem); }
+.catalog-search button { white-space:nowrap; }
+.catalog-result-name { display:block; background:#fffdf9; color:#281521; font-weight:700; font-size:1.1rem; padding:8px 12px; }
+.catalog-result-name small { display:block; font-size:.9rem; color:#6f4b48; }
+
+/* Artist-level downloads remain conspicuous above the catalog categories. */
+.home .playlist-actions .playlist-download { background:#6c394c; border:1px solid #6c394c; color:#fff9ef; font-size:1rem; font-weight:750; min-height:46px; padding:8px 14px; }
+.home .playlist-actions .playlist-download::before { content:"↓"; font-size:1.25em; margin-right:8px; }
+.home .playlist-actions .playlist-download:focus-visible { outline:3px solid #b16a36; outline-offset:2px; }
+.home .playlist-actions [data-offline-saved] { margin:0; padding:6px 2px; font-size:clamp(.95rem,3.6vw,1.08rem); }
+.category-menu { margin:10px 0 0; }
+.category-menu > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:64px; padding:12px 15px; border:1px solid #a76542; border-radius:12px; color:#57283f; background:linear-gradient(110deg,#f7e2b2,#ecd2c9); cursor:pointer; list-style:none; }
+.category-menu > summary::-webkit-details-marker { display:none; }
+.category-menu > summary:focus-visible { outline:3px solid #7e3b58; outline-offset:2px; }
+.category-menu > summary strong { display:block; font-size:clamp(1.15rem,4.3vw,1.5rem); line-height:1.21; }
+.category-menu > summary small { display:block; margin-top:4px; font-size:1rem; line-height:1.22; }
+.category-chevron { font-size:2rem; line-height:1; flex:none; transition:transform .18s; }
+.category-menu[open] > summary { margin-bottom:12px; }
+.category-menu[open] > summary .category-chevron { transform:rotate(90deg); }
