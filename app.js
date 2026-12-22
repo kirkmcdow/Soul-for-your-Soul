@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:64 */
+/* kingdom-groove-app-build:65 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -48,8 +48,8 @@
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const artLink = p => `<a class="playlist-art-link" data-art-playlist="${esc(p.id)}" href="#/cover-art/${p.slug}" aria-label="Cover art: ${esc(p.featured ? p.section : p.name)}"><span class="playlist-art-label">Cover art</span><span class="playlist-art-chevron" aria-hidden="true">›</span></a>`;
-  const watchLink = p => /^[A-Za-z0-9_-]{11}$/.test(p?.watchVideoId || "")
-    ? `<a class="pill" data-watch-video href="https://www.youtube.com/watch?v=${esc(p.watchVideoId)}" target="_blank" rel="noopener" aria-label="Watch ${esc(p.name)} music video on YouTube">Watch music video ↗</a>` : "";
+  const watchLink = (p,label="Watch music video ↗") => /^[A-Za-z0-9_-]{11}$/.test(p?.watchVideoId || "")
+    ? `<a class="pill" data-watch-video href="https://www.youtube.com/watch?v=${esc(p.watchVideoId)}" target="_blank" rel="noopener" aria-label="Watch ${esc(p.name)} music video on YouTube">${esc(label)}</a>` : "";
   const offlineMenu=p=>hasOffline(p)?`<a class="pill playlist-download" href="#/${p.slug}" data-download-menu aria-label="${Offline.partial(p.id)?"Download available songs":"Download playlist"}: ${esc(p.section==="Prayers"?p.name:p.name==="All Songs"?p.section:p.name)}">${Offline.partial(p.id)?"Download available songs":"Download playlist"}</a><span class="tile-stats" data-offline-saved="${p.id}">Checking downloads…</span>`:"";
   const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "");
@@ -430,11 +430,11 @@
         <input id="hq" type="search" placeholder="Search all songs…" aria-label="Search all songs" autocomplete="off" enterkeyhint="search">
         <button class="pill primary" type="submit">Search</button>
       </form>
-      ${featuredArtist ? `<section class="collection featured-artist" aria-label="Featured Artist: Funk Pets"><h2 class="featured-label">Featured Artist</h2>
+      ${featuredArtist ? `<section class="collection featured-artist" aria-label="Featured Artist: Funk Pets">
         <a class="featured-entry" href="#/${featuredArtist.slug}" aria-label="Play Funk Pets">
           <img src="funk-pets-cover.webp" alt="" width="160" height="90">
-          <div><span class="tile-name">Funk Pets</span><span class="tile-note">We Came to Play</span><span class="featured-play">▶ Play music</span></div>
-        </a><div class="playlist-actions">${watchLink(featuredArtist)}${offlineMenu(featuredArtist)}</div>
+          <div><span class="featured-label">Featured Artist</span><span class="tile-name">Funk Pets</span><span class="tile-note">We Came to Play · ▶</span></div>
+        </a><div class="playlist-actions">${watchLink(featuredArtist,"Watch video")}${offlineMenu(featuredArtist)}</div>
       </section>` : ""}
       <a class="tile release-entry" href="#/new-releases"><span class="tile-name">New Releases</span><span class="tile-note" id="release-note" aria-live="polite">Checking the past 30 days…</span></a>
       ${Offline && sections.some(s=>s.playlists.some(hasOffline)) ? `<section class="download-status-strip" aria-labelledby="home-download-title">
@@ -580,6 +580,8 @@
     $("#home-search").onsubmit = (e) => {
       e.preventDefault();
       state.q = $("#hq").value.trim();
+      $("#hq").blur?.();
+      window.scrollTo(0,0);
       if (buttonsOnly) location.hash = "#/search/" + encodeURIComponent(state.q);
       else location.hash = "#/all";
     };
@@ -690,15 +692,19 @@
     const name=playlist && (playlist.featured ? playlist.section : playlist.name);
     const local = playlist?.localCovers;
     const searching=searchTerm!==null;
-    setHeader(searching?"Search music":directList ? name + " · All Tracks" : newReleases ? "New Releases" : name ? name + " · Cover Art" : "Cover Art Gallery", true);
+    setHeader(searching?"Search results":directList ? name + " · All Tracks" : newReleases ? "New Releases" : name ? name + " · Cover Art" : "Cover Art Gallery", true);
     view.innerHTML = '<section class="cover-gallery" aria-label="Song artwork"><p class="cover-intro">Tap to play. Swipe to browse.</p><p class="cover-status" role="status">Opening the gallery…</p></section>';
     const gallery = view.querySelector(".cover-gallery");
     const status = gallery.querySelector(".cover-status");
     if(searching) {
+      window.scrollTo(0,0);
       gallery.insertAdjacentHTML("afterbegin",`<form class="search-row catalog-search" id="catalog-search" role="search" aria-label="Search all songs"><input id="catalog-query" type="search" aria-label="Search all songs" value="${esc(searchTerm)}" placeholder="Search all songs…" autocomplete="off" enterkeyhint="search"><button class="pill primary" type="submit">Search</button></form>`);
       gallery.querySelector("#catalog-search").onsubmit=e=>{
         e.preventDefault();
-        const term=gallery.querySelector("#catalog-query").value.trim();
+        const input=gallery.querySelector("#catalog-query");
+        const term=input.value.trim();
+        input.blur?.();
+        window.scrollTo(0,0);
         const hash="#/search/"+encodeURIComponent(term);
         if(location.hash===hash) route(); else location.hash=hash;
       };
@@ -732,14 +738,18 @@
       if (!gallery.isConnected || routeKey !== galleryActive) return;
       if (!covers.length) { status.textContent = searching ? "No matching songs. Try a different title or artist." : newReleases ? "No releases in the past 30 days." : "No covers are available yet."; return; }
       const queue = covers.map(cover => ({videoId:cover.videoId,title:cover.name + " — " + cover.artist}));
-      if(searching) gallery.querySelector(".cover-intro").textContent=covers.length+" matching "+(covers.length===1?"song":"songs")+" · Tap to play.";
+      if(searching) {
+        const intro=gallery.querySelector(".cover-intro");
+        intro.classList?.add("search-result-count");
+        intro.setAttribute?.("role","status");
+        intro.textContent=covers.length+" matching "+(covers.length===1?"song":"songs")+" for “"+searchTerm+"” · Tap to play.";
+      }
       status.remove();
       gallery.insertAdjacentHTML("beforeend", `<ul class="cover-tiles">${covers.map((cover, index) => `
         <li><button class="cover-song" data-cover-index="${index}" type="button" aria-label="Open cover and play ${esc(cover.name)} by ${esc(cover.artist)}">
           <img src="${esc(cover.art)}" width="800" height="450" ${index > 1 ? 'loading="lazy"' : ''} decoding="async" alt="">
           ${searching?`<span class="catalog-result-name">${esc(cover.name)}<small>${esc(cover.artist)}</small></span>`:""}
-        </button>${cover.watchVideoId ? `<div class="pl-actions">${watchLink(cover)}</div>` : ""}</li>`).join("")}</ul>`);
-      if(local && watchLink(playlist)) gallery.insertAdjacentHTML("beforeend", `<div class="pl-actions">${watchLink(playlist)}</div>`);
+        </button></li>`).join("")}</ul>`);
       const openCover = setupCoverViewer(gallery, covers, queue);
       gallery.addEventListener("click", event => {
         const button = event.target.closest("[data-cover-index]");
@@ -754,7 +764,7 @@
           return;
         }
       }
-      window.scrollTo(0, galleryPositions.get(routeKey) || 0);
+      window.scrollTo(0, searching ? 0 : galleryPositions.get(routeKey) || 0);
       if(autoplay) {
         const first=gallery.querySelector("[data-cover-index]");
         if(first)openCover(0,first);
