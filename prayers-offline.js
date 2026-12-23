@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:29 */
+/* kingdom-groove-offline-build:30 */
 (() => {
 "use strict";
 const catalogs = {
@@ -116,7 +116,18 @@ const catalogs = {
   {"key":"what-the-phunk-the-hidden-battle","name":"The Hidden Battle","id":"92u1kW43_8I","time":"3:28","bytes":3360477,"file":"what-the-phunk-the-hidden-battle.m4a"},
   {"key":"what-the-phunk-quitter","name":"Quitter","id":"0AHjJfVoMBM","time":"3:06","bytes":3003595,"file":"what-the-phunk-quitter.m4a"},
   {"key":"what-the-phunk-transformation-for-evil","name":"Transformation for Evil","id":"Grzw0fwqGYw","time":"5:44","bytes":5570183,"file":"what-the-phunk-transformation-for-evil.m4a"},
-  {"key":"what-the-phunk-accountability","name":"Accountability","id":"cN7aDljtM2o","time":"4:07","bytes":4003180,"file":"what-the-phunk-accountability.m4a"}]},
+  {"key":"what-the-phunk-accountability","name":"Accountability","id":"cN7aDljtM2o","time":"4:07","bytes":4003180,"file":"what-the-phunk-accountability.m4a"},
+  {"key":"what-the-phunk-i-am-QQJ8kRGbfec","name":"I Am","id":"QQJ8kRGbfec","time":"3:54","bytes":3791774,"file":"what-the-phunk-i-am-QQJ8kRGbfec.m4a"},
+  {"key":"what-the-phunk-faith-Lnt1NI2Oi2Q","name":"Faith","id":"Lnt1NI2Oi2Q","time":"3:28","bytes":3358412,"file":"what-the-phunk-faith-Lnt1NI2Oi2Q.m4a"},
+  {"key":"what-the-phunk-devils-wear-decency-5oGsR8Qrp9s","name":"Devils Wear Decency","id":"5oGsR8Qrp9s","time":"4:40","bytes":4522914,"file":"what-the-phunk-devils-wear-decency-5oGsR8Qrp9s.m4a"},
+  {"key":"what-the-phunk-stranger-s-prayer-cAQ_AnVQ6RY","name":"Stranger’s Prayer","id":"cAQ_AnVQ6RY","time":"3:24","bytes":3306603,"file":"what-the-phunk-stranger-s-prayer-cAQ_AnVQ6RY.m4a"},
+  {"key":"what-the-phunk-beyond-belief-exhQsTl9h0I","name":"Beyond Belief","id":"exhQsTl9h0I","time":"3:56","bytes":3817672,"file":"what-the-phunk-beyond-belief-exhQsTl9h0I.m4a"},
+  {"key":"what-the-phunk-million-lights-4AL2MaRqvLs","name":"Million Lights","id":"4AL2MaRqvLs","time":"3:49","bytes":3701261,"file":"what-the-phunk-million-lights-4AL2MaRqvLs.m4a"},
+  {"key":"what-the-phunk-forward-in-faith-_6meaWfIS-k","name":"Forward in Faith","id":"_6meaWfIS-k","time":"3:50","bytes":3718160,"file":"what-the-phunk-forward-in-faith-_6meaWfIS-k.m4a"},
+  {"key":"what-the-phunk-the-gift-of-this-moment-y7zWCqfcyt8","name":"The Gift of This Moment","id":"y7zWCqfcyt8","time":"4:29","bytes":4351827,"file":"what-the-phunk-the-gift-of-this-moment-y7zWCqfcyt8.m4a"},
+  {"key":"what-the-phunk-make-a-joyful-noise-hKUEZjm5df8","name":"Make a Joyful Noise","id":"hKUEZjm5df8","time":"4:55","bytes":4769633,"file":"what-the-phunk-make-a-joyful-noise-hKUEZjm5df8.m4a"},
+  {"key":"what-the-phunk-faith-world-beat-version-EbuapSYEN-4","name":"Faith (World Beat version)","id":"EbuapSYEN-4","time":"4:37","bytes":4484732,"file":"what-the-phunk-faith-world-beat-version-EbuapSYEN-4.m4a"}
+ ]},
  PLK4BVnSdL3T8:{title:"Sanctified",artist:"Sanctified",partial:true,tracks:[
   {key:"sanctified-father-father",name:"Father, Father",id:"rbisCv5jXso",aliases:["YIXNI07T9ic"],time:"4:05",bytes:5560281,file:"sanctified-father-father.mp3"},
   {key:"sanctified-i-give-you-my-cares",name:"I Give You My Cares",id:"km4kVC4KsvY",time:"4:01",bytes:5926319,file:"sanctified-give-you-my-cares.mp3"},
@@ -124,7 +135,13 @@ const catalogs = {
   {key:"sanctified-i-was-right",name:"I Was Right",id:"44Cf4VgyG8g",time:"4:20",bytes:6058967,file:"sanctified-i-was-right.mp3"}]},
  "local-funk-pets":{title:"Funk Pets",artist:"Funk Pets",tracks:[
   {key:"funk-pets-we-came-to-play",name:"We Came to Play",id:"local-funk-pets-we-came-to-play",time:"3:21",bytes:3873092,file:"funk-pets-we-came-to-play.m4a"}]}
-};
+ };
+// The Christian playlist shares the very same recording keys as the main band.
+// Saving a track from one list makes its exact recording available in both.
+const christianOrder = ["0BNZky6vMHc","_mklym0wYN0","JPrf51eT-gY","U9KhLjZJxgQ","sTyaFHPIpeo","GvzUp_82B8c","t013NzfwhXg","OxNN2VDgEuU","GiF9g7sEzco","BbYkCPESoo8","7c8IUlG1Y24","ppUtG2gphiw","1gWWOoJcz5g","QQJ8kRGbfec","Lnt1NI2Oi2Q","K8rjPrYD3J8","1aA6LlIEwNs","oQMR5ABQVUo","5oGsR8Qrp9s","neT9q9WtlhI","MvMR8q3x5SE","cAQ_AnVQ6RY","exhQsTl9h0I","Nli1Gcs1ZHE","4AL2MaRqvLs","_6meaWfIS-k","y7zWCqfcyt8","hKUEZjm5df8","hwKZzaP26Uw","quo9ESOcir0","fQifU0MyHhY","iKYYAkRHksA"];
+const phunk = catalogs.PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3;
+const christianTracks=christianOrder.map(id=>phunk.tracks.find(t=>t.id===id)).filter(Boolean);
+catalogs.PLktQ9F8zYxocjwQWtaTUBEt_vy8bFtg26={title:"Christian",artist:"What the Phunk",partial:true,tracks:christianTracks};
 const directAudio = id => {
  // IDs, not titles: a remaster with different audio may share the same name.
  const all=Object.values(catalogs).flatMap(c=>c.tracks);
