@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:28 */
+/* kingdom-groove-offline-build:29 */
 (() => {
 "use strict";
 const catalogs = {
@@ -178,10 +178,10 @@ function resetPlayback(m){
  clearTimeout(m.startTimer);
  if(m.retry)m.retry.hidden=true;
  m.audio.pause();m.audio.removeAttribute("src");m.audio.load();
- m.audio.hidden=true;m.now.hidden=true;
- if(m.url)URL.revokeObjectURL(m.url);m.url=null;m.current=null;m.order=[];
+ m.audio.hidden=true;m.now.hidden=true;m.hostedUrl=null;
+ if(m.url?.startsWith("blob:"))URL.revokeObjectURL(m.url);m.url=null;m.current=null;m.order=[];
  if(m.mediaSessionOwned&&navigator.mediaSession){
-  try{navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
+  try{navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
   m.mediaSessionOwned=false;
  }
 }
@@ -390,9 +390,9 @@ function stop(){
  const m=mounted;if(!m)return;mounted=null;
  clearTimeout(m.startTimer);
  m.audio.pause();m.audio.removeAttribute("src");m.audio.load();
- if(m.url)URL.revokeObjectURL(m.url);
+ if(m.url?.startsWith("blob:"))URL.revokeObjectURL(m.url);
  if(m.mediaSessionOwned&&navigator.mediaSession){
-  try{navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
+  try{navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null;for(const name of ["nexttrack","previoustrack","play","pause"])navigator.mediaSession.setActionHandler(name,null);}catch{}
  }
 }
 function isActive(m,url){return mounted===m&&m.root.isConnected&&m.url===url;}
@@ -400,6 +400,11 @@ function reportStartFailure(m,url,name,error){
  if(!isActive(m,url)||m.failedUrl===url)return;
  clearTimeout(m.startTimer);
  m.failedUrl=url;
+ if(m.hostedUrl){
+  m.now.textContent="Couldn’t start the direct audio for "+name+". Tap below to retry, or use Open in YouTube.";
+  if(m.retry){m.retry.textContent="Retry audio";m.retry.hidden=false;}
+  return;
+ }
  if(error==="unreadable"){
   const next=m.order.slice(m.order.indexOf(m.current)+1).find(key=>usableCopy(m.files[key]));
   if(m.allowSkip&&next){
@@ -413,26 +418,30 @@ function reportStartFailure(m,url,name,error){
  }
  if(m.retry)m.retry.hidden=false;
 }
-function play(m,key,{at=0,automatic=false,allowSkip=false,skipped=null}={}){
+function play(m,key,{at=0,automatic=false,allowSkip=false,skipped=null,hostedUrl=null}={}){
  const {tracks}=m.catalog;
- const i=tracks.findIndex(t=>t.key===key && usableCopy(m.files[key]));
+ const i=tracks.findIndex(t=>t.key===key && (usableCopy(m.files[key])||hostedUrl));
  if(i<0)return;
  clearTimeout(m.startTimer);
- const t=tracks[i], old=m.url, url=URL.createObjectURL(m.files[key]);
+ const t=tracks[i], old=m.url;
+ const saved=usableCopy(m.files[key]);
+ const url=saved?URL.createObjectURL(m.files[key]):hostedUrl;
+ if(!url)return;
+ m.hostedUrl=saved?null:hostedUrl;
  m.current=key;m.url=url;m.failedUrl=null;m.allowSkip=allowSkip;m.skipped=skipped;
  try{m.pauseYouTube?.();}catch{}
  m.audio.pause();
- // Load the local Blob directly on the tap. Nothing here needs a stream or network.
+ // Prefer the local Blob; otherwise use only a checked, owned audio URL.
  m.audio.preload="auto";m.audio.src=url;m.audio.hidden=false;
- if(old)URL.revokeObjectURL(old);
+ if(old?.startsWith("blob:"))URL.revokeObjectURL(old);
  if(at>0)try{m.audio.currentTime=at;}catch{}
- m.now.hidden=false;m.now.textContent="Starting saved audio: "+t.name+"…";
- if(m.retry)m.retry.hidden=true;
+ m.now.hidden=false;m.now.textContent=(m.hostedUrl?"Starting direct audio: ":"Starting saved audio: ")+t.name+"…";
+ if(m.retry){m.retry.textContent=m.hostedUrl?"Retry audio":"Tap to play saved audio";m.retry.hidden=true;}
  m.markPlaying=()=>{
   if(!isActive(m,url))return;
   clearTimeout(m.startTimer);m.failedUrl=null;
   if(m.retry)m.retry.hidden=true;
-  m.now.textContent=(automatic?"Switched to saved audio: ":"Playing saved audio: ")+t.name+(skipped?" · Skipped one unreadable copy.":"");
+  m.now.textContent=(m.hostedUrl?"Playing direct audio: ":automatic?"Switched to saved audio: ":"Playing saved audio: ")+t.name+(skipped?" · Skipped one unreadable copy.":"");
  };
  const handleError=(e)=>reportStartFailure(m,url,t.name,e?.name==="NotSupportedError"?"unreadable":"paused");
  m.startTimer=setTimeout(()=>{
@@ -445,6 +454,7 @@ function play(m,key,{at=0,automatic=false,allowSkip=false,skipped=null}={}){
   try{
    navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:m.catalog.artist,album:m.catalog.title});
    m.mediaSessionOwned=true;
+   navigator.mediaSession.playbackState=m.audio.paused?"paused":"playing";
    for(const [name,fn] of Object.entries({nexttrack:()=>step(m,1),previoustrack:()=>step(m,-1),play:()=>m.audio.play().catch(()=>{}),pause:()=>m.audio.pause()})){
     try{navigator.mediaSession.setActionHandler(name,fn);}catch{}
    }
@@ -475,7 +485,8 @@ function step(m,d){
   const plan=m.mixed;
   for(let i=plan.index+d;i>=0&&i<plan.order.length;i+=d){
    const song=forVideo(m.catalog,plan.order[i]);
-   if(song&&usableCopy(m.files[song.key])){plan.index=i;play(m,song.key);return;}
+   const hosted=song&&navigator.onLine ? directAudio(plan.order[i]) : null;
+   if(song&&(usableCopy(m.files[song.key])||hosted)){plan.index=i;play(m,song.key,{hostedUrl:hosted});return;}
    if(navigator.onLine){plan.onStream(i);return;}
   }
   if(d===1)m.now.textContent="End of saved songs.";
@@ -523,7 +534,8 @@ function resumeSaved(videoId,seconds,videoOrder,slot,onStream=null){
  const m=mounted;
  if(!m?.root.isConnected||!slot?.isConnected)return null;
  const t=forVideo(m.catalog,videoId);
- if(!t||!(usableCopy(m.files[t.key])))return null;
+ const hosted=onStream&&navigator.onLine ? directAudio(videoId) : null;
+ if(!t||(!usableCopy(m.files[t.key])&&!hosted))return null;
  const available=m.catalog.tracks.filter(t=>usableCopy(m.files[t.key])).map(t=>t.key);
  const exact=videoOrder.map(id=>forVideo(m.catalog,id)?.key).filter(k=>available.includes(k));
  m.order=[...new Set(exact.includes(t.key)?exact:available)];
@@ -531,12 +543,18 @@ function resumeSaved(videoId,seconds,videoOrder,slot,onStream=null){
  m.mixed=onStream && index>=0 ? {order:[...videoOrder],index,onStream} : null;
  slot.append(m.now,m.retry,m.audio);
  m.audio.style.width="100%";
- const started=play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true});
- return {audio:m.audio,started,prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true}),
+ const started=play(m,t.key,{at:Number.isFinite(seconds)?Math.max(0,seconds):0,automatic:true,hostedUrl:hosted});
+ return {audio:m.audio,started,source:()=>m.hostedUrl?"direct":"saved",prev:()=>step(m,-1),next:()=>step(m,1),shuffle:()=>startSaved(m,{shuffle:true}),
   currentVideo:()=>m.mixed?.order[m.mixed.index] || m.catalog.tracks.find(t=>t.key===m.current)?.id,
   release:()=>{resetPlayback(m);m.mixed=null;m.root.append(m.now,m.retry,m.audio);}};
 }
-function refreshConnection(){render(mounted);void refreshDevice();refreshBadge(document);}
+function refreshConnection(){
+ const m=mounted;
+ if(m?.hostedUrl&&!navigator.onLine&&usableCopy(m.files[m.current])){
+  const at=m.audio.currentTime||0;
+  if(!m.audio.paused&&!m.audio.ended)play(m,m.current,{at,automatic:true});
+ }
+ render(mounted);void refreshDevice();refreshBadge(document);}
 function mount(root,{playlistId,offline,pauseYouTube}){
  const catalog=catalogs[playlistId];if(!root||!catalog)return;
  const audio=root.querySelector("[data-off-audio]"),now=root.querySelector("[data-off-now]");
@@ -544,13 +562,17 @@ function mount(root,{playlistId,offline,pauseYouTube}){
  if(offline)root.querySelector("h2").textContent="Play saved "+catalog.title;
  audio.addEventListener("ended",()=>step(m,1));
  audio.addEventListener("playing",()=>m.markPlaying?.());
+ for(const event of ["playing","pause","ended"]) audio.addEventListener(event,()=>{
+  if(mounted!==m||!m.url||!m.mediaSessionOwned||!navigator.mediaSession)return;
+  try{navigator.mediaSession.playbackState=audio.paused||audio.ended?"paused":"playing";}catch{}
+ });
  audio.addEventListener("error",()=>{
   if(!m.url||audio.currentSrc!==m.url||!audio.error)return;
   const t=catalog.tracks.find(t=>t.key===m.current);
   if(t)reportStartFailure(m,m.url,t.name,[3,4].includes(audio.error.code)?"unreadable":"paused");
  });
- m.retry.onclick=()=>{if(m.current)play(m,m.current,{allowSkip:m.allowSkip});};
- read(catalog).then(f=>{m.files=f;m.storageState="ready";render(m);}).catch(()=>{m.storageState="unavailable";render(m);});
+ m.retry.onclick=()=>{if(m.current)play(m,m.current,{allowSkip:m.allowSkip,hostedUrl:m.hostedUrl});};
+ m.ready=read(catalog).then(f=>{m.files=f;m.storageState="ready";render(m);}).catch(()=>{m.storageState="unavailable";render(m);});
  root.addEventListener("click",async e=>{
   const b=e.target.closest("[data-off-action]");if(!b||b.disabled)return;
   const {offAction,track}=b.dataset;
@@ -567,6 +589,6 @@ function mount(root,{playlistId,offline,pauseYouTube}){
   }
  });
 }
-window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent,resumeSaved,refreshConnection,readSavedAudio,directAudio};
+window.SPIRIT_PRAYERS_OFFLINE={markup,mount,mountDevice,stop,refreshBadge,supports,partial,setCurrent,resumeSaved,refreshConnection,readSavedAudio,directAudio,ready:()=>mounted?.ready};
 })();
 

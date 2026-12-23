@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:65 */
+/* kingdom-groove-app-build:66 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -861,7 +861,7 @@
       const current = state.queue[state.qi];
       const same = current?.videoId === covers[index].videoId;
       const playingStatus = current && !queueUnavailable && (queueAudioUrl ? !queueAudio.paused : state.playerReady && listening);
-      qs("playing").textContent = current ? `${playingStatus ? "Playing" : "Selected"}: ${splitTitle(current.title).name}` : "No song selected.";
+      qs("playing").textContent = current ? `${playingStatus ? "Playing" : "Selected"}: ${splitTitle(current.title).name}${queueAudioUrl ? (queueIsHosted ? " · Direct audio" : " · Saved audio") : " · YouTube"}` : "No song selected.";
       const transport = qs("play");
       const pauseThisSong = same && playingStatus;
       transport.textContent = pauseThisSong ? "❚❚ Pause" : "▶ Play";
@@ -1231,19 +1231,19 @@
       offlineSlot.style.display = "";offlineSlot.hidden = false;
       panel.querySelector(".pl-frame").style.display = "none";
       const update = () => {
-        playButton.textContent = local.audio.paused ? "▶ Resume saved song" : "❚❚ Pause";
-        if (!local.audio.paused) clearNetworkNote();
+        playButton.textContent = local.audio.paused ? "▶ Resume audio" : "❚❚ Pause";
+        if (!local.audio.paused) {clearNetworkNote();updateHandoff();}
       };
       const blocked = () => {
         if (!panel.isConnected || !local?.audio.paused) return;
         update();
-        showNetworkNote("Tap Resume saved song to keep listening.");
+        showNetworkNote("Tap Resume audio to keep listening.");
       };
       local.audio.addEventListener("play",update,opts);
       local.audio.addEventListener("pause",update,opts);
       local.audio.addEventListener("ended",update,opts);
       local.audio.addEventListener("error",()=>{
-        if (panel.isConnected) showNetworkNote("Couldn’t play this saved copy. Resave it when you’re online.");
+        if (panel.isConnected) showNetworkNote(local?.source?.()==="direct" ? "Couldn’t start direct audio. Retry or open in YouTube." : "Couldn’t play this saved copy. Resave it when you’re online.");
       },opts);
       clearNetworkNote();
       update();
@@ -1290,13 +1290,19 @@
     const make = () => {
       if (!panel.isConnected) return;
       pl = state.playlistPlayer = new YT.Player("pl-player", {
-        playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin, autoplay: autoplay ? 1 : 0 },
+        playerVars: { listType: "playlist", list: p.id, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin, autoplay: 0 },
         events: {
-          onReady: (e) => {
+          onReady: async (e) => {
+            // Give saved copies first refusal; an iframe often loads before IndexedDB.
+            if(hasDownloads)await Promise.race([Offline?.ready?.(),new Promise(r=>setTimeout(r,1800))]);
+            if(!panel.isConnected)return;
             ready = true;
             panel.querySelectorAll("button").forEach(b => b.disabled = false);
             $("#pl-shuffle").disabled = false;
-            if (autoplay && e.target.getPlayerState() !== YT.PlayerState.PLAYING) e.target.playVideo();
+            if (autoplay && e.target.getPlayerState() !== YT.PlayerState.PLAYING) {
+              streamActive=true;
+              if (!startSavedFirst()) e.target.playVideo();
+            }
           },
           onAutoplayBlocked: () => {
             if (!panel.isConnected) return;
@@ -1350,7 +1356,7 @@
       let url = playlistUrl, exact = false, currentVideo=null;
       if (ready && started) {
         try {
-          const current = new URL(pl.getVideoUrl(), "https://www.youtube.com");
+          const current = new URL(pl.getVideoUrl() || playlistUrl, "https://www.youtube.com");
           const id = local?.currentVideo() || current.searchParams.get("v") || pl.getPlaylist()?.[pl.getPlaylistIndex()];
           if (/^[a-zA-Z0-9_-]{11}$/.test(id || "")) {
             const watch = new URL("https://www.youtube.com/watch");
@@ -1391,7 +1397,7 @@
           void goFull(panel);
           void local.audio.play().catch(()=>{
             if (!panel.isConnected || !local?.audio.paused) return;
-            showNetworkNote("Couldn’t resume this saved copy. Resave it when you’re online.");
+            showNetworkNote("Couldn’t resume this recording. Tap Play to retry.");
           });
         } else local.audio.pause();
         return;
@@ -1429,7 +1435,12 @@
       } else pl.playVideo();
     };
     $("#pl-shuffle").onclick = $("#pl-full-shuffle").onclick = () => {
-      if (local) {local.shuffle();return;}
+      if (local) {
+        if(local.source?.()!=="direct" || !navigator.onLine){local.shuffle();return;}
+        localEvents?.abort();localEvents=null;local.release();local=null;latest=null;
+        offlineSlot.hidden=true;offlineSlot.style.display="none";
+        panel.querySelector(".pl-frame").style.display="";
+      }
       if (!ready || offlineStalled) return;
       started = true;
       streamActive = true;
@@ -1483,12 +1494,18 @@
     if (full) goFull($("#player-wrap"));
   }
 
+  // Keep a single audio element alive in the document for the whole app session.
+  // The mobile OS can expose it as a media notification independently of the artwork.
   const queueAudio = new Audio();
+  queueAudio.hidden=true;
+  queueAudio.setAttribute("aria-hidden","true");
+  document.body.appendChild(queueAudio);
   let queueAudioUrl = "", queueRequest = 0, queuePrefersSaved = false, queueUnavailable = false;
   let queueLoading = false, queueOwnsMediaSession = false, queueIsHosted = false;
   for (const event of ["playing", "pause", "ended"]) queueAudio.addEventListener(event, () => {
     if (!queueAudioUrl) return;
     updateListening(!queueAudio.paused && !queueAudio.ended);
+    if(queueOwnsMediaSession&&navigator.mediaSession)try{navigator.mediaSession.playbackState=queueAudio.paused||queueAudio.ended?"paused":"playing";}catch{}
     syncCoverTransport?.();
     if (event === "ended") next();
   });
@@ -1525,7 +1542,7 @@
     queueAudio.load();
     if(old.startsWith("blob:")) URL.revokeObjectURL(old);
     if(queueOwnsMediaSession && navigator.mediaSession) {
-      try {navigator.mediaSession.metadata=null;} catch {}
+      try {navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null;} catch {}
       for(const action of ["play","pause","nexttrack","previoustrack"])
         try {navigator.mediaSession.setActionHandler(action,null);} catch {}
       queueOwnsMediaSession=false;
@@ -1582,6 +1599,7 @@
         try {
           navigator.mediaSession.metadata=new MediaMetadata({title:name,artist:rest});
           queueOwnsMediaSession=true;
+          navigator.mediaSession.playbackState="paused";
         } catch {}
         for(const [action, fn] of Object.entries({
           play:playQueueAudio, pause:()=>queueAudio.pause(), nexttrack:next,
