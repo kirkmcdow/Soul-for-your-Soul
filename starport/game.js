@@ -14,8 +14,8 @@ const touch=matchMedia('(pointer:coarse)').matches,test=location.hash==='#test';
 
 // turn = top turn rate (deg/s) · snap = how fast she answers · grip = how fast her path follows her nose · push = acceleration
 const FEEL={nimble:{turn:74,snap:5.5,grip:5,push:1.7,bank:.62},balanced:{turn:56,snap:3.1,grip:2.5,push:.95,bank:.56},heavy:{turn:38,snap:1.6,grip:1.15,push:.5,bank:.44}};
-const OPT={weight:['Ship',{nimble:'Nimble',balanced:'Balanced',heavy:'Heavy'}],turn:['Steer with',{on:'The phone',off:'My thumb'}],assist:['Helping hand',{on:'On',off:'Off'}],pull:['Drag up',{up:'Nose up',down:'Nose down'}],motion:['Cabin motion',{full:'Full',calm:'Calm'}],music:['Music',{off:'Off',low:'Low',full:'Full'}],voices:['Radio voices',{off:'Off',low:'Low',full:'Full'}],cast:['Voice style',{actors:'Recorded',claude:'Claude live'}],words:['Language',{rough:'Grown-up',family:'Family'}],ship:['Ship sounds',{off:'Off',low:'Low',full:'Full'}]};
-const set={weight:'balanced',assist:'on',turn:'on',sens:6,pull:'up',motion:matchMedia('(prefers-reduced-motion:reduce)').matches?'calm':'full',music:'full',voices:'full',cast:'actors',words:'rough',ship:'full'};
+const OPT={weight:['Ship',{nimble:'Nimble',balanced:'Balanced',heavy:'Heavy'}],turn:['Steer with',{on:'The phone',off:'My thumb'}],assist:['Helping hand',{on:'On',off:'Off'}],pull:['Drag up',{up:'Nose up',down:'Nose down'}],motion:['Cabin motion',{full:'Full',calm:'Calm'}],music:['Music',{off:'Off',low:'Low',full:'Full'}],voices:['Radio voices',{off:'Off',low:'Low',full:'Full'}],words:['Language',{rough:'Grown-up',family:'Family'}],ship:['Ship sounds',{off:'Off',low:'Low',full:'Full'}]};
+const set={weight:'balanced',assist:'on',turn:'on',sens:6,pull:'up',motion:matchMedia('(prefers-reduced-motion:reduce)').matches?'calm':'full',music:'full',voices:'full',words:'rough',ship:'full'};
 try{const o=JSON.parse(localStorage.getItem('first-flight')||'{}');if(o.v!==2)delete o.turn;for(const k in set)if(OPT[k]&&OPT[k][1][o[k]])set[k]=o[k];if(o.sens>=1&&o.sens<=10)set.sens=+o.sens}catch{}
 
 // --- screen. If a phone is locked upright, the picture turns so it is right when you hold it sideways.
@@ -402,7 +402,7 @@ async function goFull(){const d=document.documentElement,f=d.requestFullscreen||
   try{await screen.orientation.lock('landscape')}catch{}}
 const leave=$('leave');leave.addEventListener('click',()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document));
 
-function launch(){if(S.on)return;S.on=true;if(touch&&set.turn==='on'&&!wheel.on)setWheel('on');$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.cast(set.cast);snd.play('startup',.85);
+function launch(){if(S.on)return;S.on=true;if(touch&&set.turn==='on'&&!wheel.on)setWheel('on');$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.play('startup',.85);
   if(touch&&!isFull())goFull().catch(()=>{});
   setTimeout(()=>{lev.classList.remove('hide');$('gear').classList.remove('hide');$('cruise').classList.remove('hide');$('comm').classList.add('on');$('level').classList.toggle('hide',!wheel.on)},2300)}
 $('go').addEventListener('click',launch);$('wheel').addEventListener('click',()=>setWheel(set.turn==='on'?'off':'on'));$('level').addEventListener('click',()=>{snd.click();center()});
