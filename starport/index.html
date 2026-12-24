@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="game:about" content="StarPort is a first-person space flight test for phones and desktop. You sit in the cockpit of a small ship called Wren and leave a busy harbor inside a ring station, steering with one thumb, rolling with two, or letting the autopilot take you there and land. Long-haul pilots tell stories on the radio, and now and then someone asks for your help. A cosy prototype in the spirit of space sims.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
+@font-face{font-family:Overpass;src:url(fonts/overpass.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--ink:#f7ecd9;--gold:#ffc65c;--deep:#0b1a1c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#071012;color:var(--ink);font:16px/1.4 Overpass,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -83,6 +83,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #title ~ #none,#full{display:none!important}
 #go{padding:18px 34px;font-size:22px}
+#offline{margin:12px 0 0;font-size:14px;color:#f7ecd9cc}#install{align-self:flex-start;margin-top:10px;min-height:44px;padding:8px 20px;border-radius:12px;border:1.5px solid #f7ecd980;font-weight:600;font-size:15px}
 </style>
 </head>
 <body>
@@ -111,8 +112,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <p>Hold your phone sideways like a yoke. Tilt to climb or dive, twist to turn. Your right thumb slides the thrust.</p>
     <button id="go" disabled>Warming up…</button>
     <button id="wheel" aria-pressed="false">Steering: the phone</button>
+    <button id="install" class="hide">Install StarPort</button>
+    <p id="offline" role="status"></p>
   </div>
 </div>
 <script type="module" src="game.js"></script>
+<script src="offline.js"></script>
 </body>
 </html>
