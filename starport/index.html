@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StarPort</title>
+<meta name="description" content="Take a small ship out of a busy spaceport. Fly by moving your phone, and listen to who is out there.">
+<meta property="og:type" content="website"><meta property="og:title" content="StarPort"><meta property="og:description" content="Take a small ship out of a busy spaceport. Fly by moving your phone, and listen to who is out there.">
+<meta property="og:image" content="https://kirkmcdow.github.io/Soul-for-your-Soul/starport/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://kirkmcdow.github.io/Soul-for-your-Soul/starport/"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#071012"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="game:about" content="StarPort is a first-person space flight test for phones and desktop. You sit in the cockpit of a small ship called Wren and leave a busy harbor inside a ring station, steering with one thumb, rolling with two, or letting the autopilot take you there and land. Long-haul pilots tell stories on the radio, and now and then someone asks for your help. A cosy prototype in the spirit of space sims.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f7ecd9;--gold:#ffc65c;--deep:#0b1a1c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#071012;color:var(--ink);font:16px/1.4 Overpass,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#stage{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
+canvas#view{display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none!important}
+#radio{position:absolute;left:50%;top:12%;width:min(74%,820px);transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}
+#radio b{display:block;font-weight:600;font-size:15px;color:#ffc65c99;text-shadow:0 1px 2px #0006}
+#radio span{font-size:clamp(26px,7.6vmin,40px);line-height:1.16;font-weight:600;color:#fff6e499;text-shadow:0 1px 2px #0007;text-wrap:balance}
+#ask{position:absolute;left:50%;top:47%;transform:translateX(-50%);display:none;gap:14px;justify-content:center;width:64%}
+#ask.on{display:flex}
+#ask button{flex:0 1 auto;min-height:52px;padding:8px 22px;border-radius:26px;border:1.5px solid #ffc65ccc;background:#0b1a1c66;color:#fff6e4;font-size:18px;font-weight:600;text-shadow:0 1px 3px #000}
+#act{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:none;min-height:54px;padding:8px 28px;border-radius:27px;background:var(--gold);color:#2a1a04;font-size:18px;font-weight:800}
+#act.on{display:block}
+#leave{width:100%;min-height:44px;border-radius:9px;background:#1d3436;font-weight:600;font-size:14px}
+#place{position:absolute;left:0;top:0;margin:16px 0 0 -50px;width:100px;text-align:center;color:#8fe3da;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0}
+#place::before{content:"";position:absolute;left:39px;top:-27px;width:20px;height:20px;border:2px solid #8fe3da;transform:rotate(45deg)}
+#cruise{position:absolute;right:14px;top:60%;min-height:48px;padding:0 18px;border-radius:24px;border:1.5px solid #f7ecd966;background:#0b1a1c99;font-weight:600;font-size:15px}
+#cruise[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1a04}
+#away{position:absolute;right:14px;top:62px;z-index:3;width:min(330px,60%);padding:14px 16px;border-radius:14px;background:#0b1a1cf2;font-size:15px}
+#away p{margin:0 0 10px}#away div{display:flex;flex-wrap:wrap;gap:8px}
+#away a,#away button{min-height:44px;padding:10px 16px;border-radius:10px;background:#1d3436;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}#away a{background:var(--gold);color:#2a1a04}
+#tag{position:absolute;left:0;top:0;font-size:13px;font-weight:600;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#mark{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;pointer-events:none;opacity:0}
+#aim{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;border:2px solid var(--ink);border-radius:50%;pointer-events:none;opacity:0}
+#aim::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--ink)}
+#ring{position:absolute;left:0;top:0;border:2px solid #f7ecd966;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .15s}
+#knob{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px;border-radius:50%;background:#f7ecd9aa;pointer-events:none;opacity:0;transition:opacity .15s}
+#lever{position:absolute;left:0;top:19%;width:92px;height:66%;touch-action:none}
+#lever .track{position:absolute;left:34px;top:0;bottom:0;width:10px;border-radius:5px;background:#0b1a1ccc;border:1px solid #f7ecd955}
+#lever .fill{position:absolute;left:0;right:0;bottom:0;border-radius:5px;background:var(--gold)}
+#lever .grip{position:absolute;left:10px;width:58px;height:30px;margin-bottom:-15px;border-radius:9px;background:linear-gradient(#fff6e4,#cdbb98);box-shadow:0 3px 8px #000a}
+#lever .grip::after{content:"";position:absolute;left:12px;right:12px;top:13px;height:3px;background:#7b5a2a;border-radius:2px}
+#lever i{position:absolute;left:76px;font-style:normal;font-size:13px;font-weight:600;text-shadow:0 1px 3px #000;transform:translateY(50%)}
+#gear{position:absolute;right:12px;top:10px;height:44px;padding:0 14px;border-radius:22px;background:#0b1a1cb3;font-weight:600;font-size:14px}
+#full{position:absolute;right:128px;top:10px;height:44px;padding:0 14px;border-radius:22px;background:#0b1a1cb3;font-weight:600;font-size:14px;z-index:2}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 max(28px,6%);background:linear-gradient(90deg,#071012d9,#07101266 55%,#07101200)}
+#title h1{font-size:clamp(34px,7vw,56px);line-height:1;font-weight:800;margin:0 0 10px}
+#title p{margin:0 0 6px;max-width:25em;text-shadow:0 1px 4px #000}
+#go{align-self:flex-start;margin-top:14px;padding:13px 26px;border-radius:12px;background:var(--gold);color:#2a1a04;font-weight:800;font-size:18px}
+#wheel{align-self:flex-start;margin-top:10px;min-height:44px;padding:8px 20px;border-radius:12px;border:1.5px solid #f7ecd980;font-weight:600;font-size:15px}
+#wheel[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#go:disabled{opacity:.6}
+#panel{position:absolute;right:12px;top:60px;width:min(430px,calc(100% - 24px));max-height:calc(100% - 72px);overflow:auto;touch-action:pan-y;padding:14px 16px;border-radius:14px;background:#0b1a1cf2}
+#panel div.row{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+#panel .row>span{flex:0 0 108px;font-size:14px;font-weight:600}
+#panel .row button{flex:1;min-height:44px;border-radius:9px;background:#1d3436;font-size:14px;font-weight:600;padding:4px}
+#panel .row button[aria-pressed=true]{background:var(--gold);color:#2a1a04}
+#panel input[type=range]{flex:1;height:44px;accent-color:var(--gold);touch-action:pan-x}
+#hint{z-index:2;position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);text-align:center;font-weight:600;font-size:18px;text-shadow:0 1px 5px #000,0 0 16px #000;pointer-events:none;opacity:0;transition:opacity .5s;width:70%}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#title ~ #none,#full{display:none!important}
+#go{padding:18px 34px;font-size:22px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" aria-label="View from the cockpit"></canvas>
+  <div id="ring"></div><div id="knob"></div><div id="aim"></div>
+  <svg id="mark" viewBox="0 0 34 34"><path d="M17 3 L29 27 L17 21 L5 27 Z" fill="#ffc65c" stroke="#2a1a04" stroke-width="1.5"/></svg>
+  <div id="tag"></div>
+  <div id="radio" aria-live="polite"><b></b><span></span></div>
+  <div id="hint"></div><div id="place"></div><div id="ask"></div>
+  <button id="cruise" class="hide" aria-pressed="false">Autopilot</button>
+  <button id="act"></button>
+  <div id="away" class="hide"></div>
+  <div id="lever" class="hide" role="slider" aria-label="Thrust" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+    <div class="track"><div class="fill"></div></div><i style="bottom:0">Stop</i><i style="bottom:50%">Half</i><i style="bottom:100%">Fast</i><div class="grip"></div>
+  </div>
+  <button id="full" aria-pressed="false">Full screen</button>
+  <button id="gear" class="hide" aria-expanded="false">Adjust feel</button>
+  <div id="panel" class="hide"></div><button id="leave" class="hide">Exit full screen</button>
+  <div id="title">
+    <h1>StarPort</h1>
+    <p>Your ship is Wren. She's docked inside Halloway, at shift change.</p>
+    <p>One thumb steers. Two thumbs twist to roll, or slide to look around. The lever on your left is thrust.</p>
+    <button id="go" disabled>Warming up…</button>
+    <button id="wheel" aria-pressed="false">Fly by moving my phone</button>
+  </div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

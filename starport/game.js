@@ -1,0 +1,341 @@
+// StarPort. The flying is in flight() below; every number that changes the feel is in FEEL.
+import * as THREE from './three.js';
+import {buildWorld,SUN} from './world.js';
+import {buildCockpit} from './cockpit.js';
+import {IN,HL,RIB0,RIBD,DOCK} from './harbor.js';
+import {PEOPLE,CHATTER,HELLO,AGAIN,AFTER,NEWS,BUZZED,EVENTS,SCENES,CALENDAR,key} from './people.js';
+import * as snd from './sound.js';
+
+const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),D=Math.PI/180;
+const ease=(dt,k)=>1-Math.exp(-k*dt);
+const touch=matchMedia('(pointer:coarse)').matches,test=location.hash==='#test';
+
+// turn = top turn rate (deg/s) · snap = how fast she answers · grip = how fast her path follows her nose · push = acceleration
+const FEEL={nimble:{turn:74,snap:5.5,grip:5,push:1.7,bank:.62},balanced:{turn:56,snap:3.1,grip:2.5,push:.95,bank:.56},heavy:{turn:38,snap:1.6,grip:1.15,push:.5,bank:.44}};
+const OPT={weight:['Ship',{nimble:'Nimble',balanced:'Balanced',heavy:'Heavy'}],turn:['Fly by phone',{off:'Off',on:'On'}],assist:['Helping hand',{on:'On',off:'Off'}],pull:['Drag up',{up:'Nose up',down:'Nose down'}],motion:['Cabin motion',{full:'Full',calm:'Calm'}],music:['Music',{off:'Off',low:'Low',full:'Full'}],voices:['Radio voices',{off:'Off',low:'Low',full:'Full'}],words:['Language',{rough:'Grown-up',family:'Family'}],ship:['Ship sounds',{off:'Off',low:'Low',full:'Full'}]};
+const set={weight:'balanced',assist:'on',turn:'off',sens:6,pull:'up',motion:matchMedia('(prefers-reduced-motion:reduce)').matches?'calm':'full',music:'full',voices:'full',words:'rough',ship:'full'};
+try{const o=JSON.parse(localStorage.getItem('first-flight')||'{}');for(const k in set)if(OPT[k]&&OPT[k][1][o[k]])set[k]=o[k];if(o.sens>=1&&o.sens<=10)set.sens=+o.sens}catch{}
+
+// --- screen. If a phone is locked upright, the picture turns so it is right when you hold it sideways.
+const stage=$('stage');let W=0,H=0,turned=false;
+const local=e=>turned?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'})}catch{$('go').textContent="This browser can't show 3D";throw new Error('no webgl')}
+renderer.autoClear=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+const small=touch||test;let pr=Math.min(devicePixelRatio||1,small?1.6:2);if(test)pr=1;
+const cam=new THREE.PerspectiveCamera(62,2,1,45000),cam2=new THREE.PerspectiveCamera(62,2,.03,12);
+const world=buildWorld(renderer,small),K=buildCockpit(world.env,small);world.scene.add(cam);
+function size(){turned=touch&&innerHeight>innerWidth;W=turned?innerHeight:innerWidth;H=turned?innerWidth:innerHeight;stage.style.width=W+'px';stage.style.height=H+'px';stage.style.transform=turned?`translate(${H}px,0) rotate(90deg)`:'none';
+  renderer.setPixelRatio(pr);renderer.setSize(W,H,false);cam.aspect=cam2.aspect=W/H;world.blink.material.uniforms.h.value=H*pr*.8;world.stars.material.uniforms.pr.value=pr*Math.max(1,H/500)}
+addEventListener('resize',size);size();
+
+// --- the ship
+const S={p:DOCK.clone(),v:V(),yaw:0,pitch:0,yr:0,pr:0,roll:0,rv:0,q:new THREE.Quaternion(),speed:0,want:0,lever:0,power:0,on:false,t:0,acc:V(),head:V(),hv:V(),look:V(),bob:V(),bobv:V(),shake:0,hit:0,hd:V(0,0,-1),near:0,lit:1,puff:0,load:0,
+  docked:true,lift:0,flown:0,out:false,auto:null,land:null,dip:0,hands:0,cruise:false,spin:0,sr:0,turned:0,gx:0,gy:0,gate:4,close:1e9,laps:0,idle:0,bumps:0,tunMax:0,inTun:false,fastTun:0,aim:null,target:null};
+const input={x:0,y:0,held:false,twist:0,lx:0,ly:0,duo:false},keys={};
+const spd=l=>l<.5?l*2*96:96+(l-.5)*2*144,unspd=v=>v<96?v/192:.5+(v-96)/288;
+const fwd=V(),tmp=V(),tmp2=V(),n=V(),qh=new THREE.Quaternion(),qi=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),prev=V();
+const angles=d=>[Math.atan2(-d.x,-d.z),Math.asin(clamp(d.y,-1,1))],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+function flight(dt){
+  if(S.land){glide(dt);return}
+  const F=FEEL[set.weight],mt=F.turn*D*(1-.22*clamp((S.speed-100)/140,0,1)),mp=mt*.95;
+  // 1. what you asked for, as a turn rate
+  let ty=0,tp=0,m=0;
+  const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
+  if(S.aim&&!kx&&!ky&&!input.x&&!input.y){if(S.target)S.aim.subVectors(S.target.p,S.p).normalize();const[a,b]=angles(S.aim),dy=wrap(a-S.yaw),dp=b-S.pitch,k=F.snap*.42;ty=clamp(dy*k,-mt,mt);tp=clamp(dp*k,-mp,mp);m=clamp(Math.hypot(dy,dp)*3,0,1);if(S.target&&S.p.distanceTo(S.target.p)<S.target.stop){S.aim=S.target=null}}
+  else{if(kx||ky||input.x||input.y){S.aim=S.target=null;if(S.auto)handBack()}
+    // steering follows the cockpit, even upside down
+    const x0=kx||input.x,y0=(ky||input.y)*(set.pull==='down'&&!ky?-1:1),cs=Math.cos(S.spin),sn=Math.sin(S.spin),x=x0*cs-y0*sn,y=x0*sn+y0*cs;m=Math.min(1,Math.hypot(x,y));const c=m?Math.pow(m,1.55)/m:0;ty=-x*c*mt;tp=y*c*mp}
+  if(wheel.on&&wheel.yaw&&!S.auto){ty=clamp(ty+wheel.yaw*mt,-mt,mt);m=Math.max(m,Math.abs(wheel.yaw));if(Math.abs(wheel.yaw)>.12)S.aim=S.target=null}
+  if(S.docked){ty=tp=0}
+  if(S.auto&&!kx&&!ky&&!input.x&&!input.y){const o=S.auto,wp=route(o,tmp),d=S.p.distanceTo(o.p),[a,b]=angles(tmp.sub(S.p).normalize()),dy=wrap(a-S.yaw),dp=b-S.pitch,k=F.snap*.42,off=Math.hypot(dy,dp);
+    if(!o.there){ty=clamp(dy*k,-mt,mt);tp=clamp(dp*k,-mp,mp)}
+    // once there, turn to face what you came for
+    else{const[a2,b2]=angles((o.p===HOME?tmp.set(0,0,0):tmp.copy(o.p)).sub(S.p).normalize());ty=clamp(wrap(a2-S.yaw)*k,-mt,mt)*.7;tp=clamp((b2-S.pitch)*k,-mp,mp)*.7}
+    // brisk in the open, gentle at the end, and it slows for sharp turns
+    const left=o.via?o.viaLeft+90:d-o.stop;o.v=o.there?0:clamp(left*.42+4,0,o.via?170:225)*clamp(1.25-off*.7,.28,1);if(!o.there&&d<o.stop+6){o.there=true;flash('Autopilot has arrived')}}
+  // 2. a helping hand: lines you up when you are nearly there, and eases you off anything solid
+  S.near=0;
+  if(S.speed>4){tmp.copy(S.v).normalize();let worst=1,at=0;const far=.75+1.5/F.snap;for(const s of[.2,.45,.75,1.1,1.5]){const d=world.dist(tmp2.copy(S.p).addScaledVector(S.v,s*far));if(d<20&&(20-d)/20/(.55+s)>at){at=(20-d)/20/(.55+s);worst=s*far}}
+    S.near=clamp(1-(world.dist(S.p)-4)/34,0,1);
+    if(set.assist==='on'||S.auto){if(at>0){world.grad(tmp2.copy(S.p).addScaledVector(S.v,worst),n);n.addScaledVector(fwd,-n.dot(fwd));const[a,b]=angles(tmp.copy(fwd).addScaledVector(n,.8).normalize());const k=clamp(at*3,0,1.6);S.v.addScaledVector(n,clamp(at,0,1.4)*(40+S.speed*.55)*dt);ty+=clamp(wrap(a-S.yaw)*2,-1,1)*k*mt*.8;tp+=clamp((b-S.pitch)*2,-1,1)*k*mp*.8}
+      const g=world.gates[S.gate].p,d=tmp.subVectors(g,S.p),L=d.length();d.normalize();const dot=d.dot(fwd);if(m>.02)S.hands=S.t;if(!S.auto&&S.t-S.hands>1.6&&dot>.975&&L>45&&L<950){const[a,b]=angles(d),k=clamp((S.t-S.hands-1.6)/2,0,1)*.6;ty+=clamp(wrap(a-S.yaw)*1.1,-.3,.3)*k;tp+=clamp((b-S.pitch)*1.1,-.3,.3)*k}}}
+  // never lets you get lost
+  if(S.p.length()>4300){const[a,b]=angles(tmp.copy(S.p).negate().normalize());ty=clamp(wrap(a-S.yaw),-mt,mt);tp=clamp(b-S.pitch,-mp,mp);event('far',60)}
+  tp*=clamp((78*D-Math.sign(tp)*S.pitch)/(20*D),0,1);
+  // 3. she takes a moment to answer: this is the weight
+  const oy=S.yr;const settle=m<.05?1.35:1;S.yr+=(ty-S.yr)*ease(dt,F.snap*settle);S.pr+=(tp-S.pr)*ease(dt,F.snap*settle);
+  S.puff+=(clamp(Math.abs(ty-S.yr)+Math.abs(tp-S.pr),0,1)-S.puff)*ease(dt,12);
+  S.yaw=wrap(S.yaw+S.yr*dt);S.pitch=clamp(S.pitch+S.pr*dt,-80*D,80*D);
+  // she leans into turns by herself, and levels by herself
+  const rt=S.yr/(F.turn*D)*F.bank;S.rv+=((rt-S.roll)*F.snap*5.5-S.rv*Math.sqrt(F.snap)*3.1)*dt;S.roll+=S.rv*dt;
+  // two thumbs, twisted: she rolls as long as you hold the twist, then finds level again
+  const kr=(keys.KeyQ?1:0)-(keys.KeyE?1:0),tw=S.docked?0:kr||input.twist||wheel.roll,rmax=(set.weight==='nimble'?285:set.weight==='heavy'?165:225)*D;
+  if(tw||input.duo){S.sr+=(Math.sign(tw)*Math.pow(Math.abs(tw),1.25)*rmax-S.sr)*ease(dt,F.snap*1.9);if(Math.abs(tw)>.25&&!S.rolling){S.rolling=true;snd.play('roll',.55,.9+Math.random()*.2)}}
+  else{S.rolling=false;const goal=Math.round((S.spin+wheel.lean+S.sr*.30)/6.28319)*6.28319-wheel.lean;S.sr+=((goal-S.spin)*13-S.sr*7.2)*dt;if(Math.abs(goal-S.spin)<.004&&Math.abs(S.sr)<.02){S.spin=goal-Math.round(goal/6.28319)*6.28319;S.sr=0;S.turned=0}}
+  S.spin+=S.sr*dt;S.turned+=S.sr*dt;if(Math.abs(S.turned)>5.4){S.turned=0;did('roll')}
+  S.q.setFromEuler(e.set(S.pitch,S.yaw,S.roll+S.spin,'YXZ'));fwd.set(0,0,-1).applyQuaternion(S.q);
+  // 4. engines, then momentum
+  if((keys.KeyW||keys.KeyS)&&S.auto)handBack();if(keys.KeyW)setLever(S.lever+dt*.55);if(keys.KeyS)setLever(S.lever-dt*.7);
+  if(S.docked){S.v.set(0,0,0);S.speed=S.want=0;S.near=0;if((S.lever>.04||S.auto)&&S.power>=1)undock();return}
+  S.flown+=dt;if(S.lift>0)S.lift-=dt;world.harbor.open=Math.min(1,world.harbor.open+dt*1.6);
+  if(S.auto){S.want=S.auto.v*S.power;if(lid===null)setLever(unspd(S.want),true)}else S.want=spd(S.lever)*S.power;const dv=(S.want-S.speed)*ease(dt,F.push*(S.want<S.speed?1.25:1));const a=clamp(dv,-95*dt,(38+F.push*42)*dt);S.speed+=a;S.load+=(clamp(a/dt/60,0,1)-S.load)*ease(dt,5);
+  prev.copy(S.v);S.v.lerp(tmp.copy(fwd).multiplyScalar(S.speed),ease(dt,F.grip));if(S.speed<.4&&S.v.length()<.4)S.v.set(0,0,0);
+  S.p.addScaledVector(S.v,dt);if(S.lift>0)S.p.y+=dt*3.2*Math.sin(clamp(S.lift/2.2,0,1)*Math.PI);
+  // 5. bump: shove, don't punish
+  const d=S.lift>0?99:world.dist(S.p);if(d<4.5){world.grad(S.p,n);S.p.addScaledVector(n,4.5-d);const vn=S.v.dot(n);if(vn<0){S.v.addScaledVector(n,-1.5*vn);const f=clamp(-vn/70,.12,1);if(S.hit<.35){S.shake=Math.max(S.shake,f);snd.thud(f);try{navigator.vibrate&&navigator.vibrate(f*90|0)}catch{}if(f>.3){S.bumps++;event(S.bumps>1?'bump2':'bump',25)}}S.hit=1;S.hd.copy(n).negate().applyQuaternion(qi.copy(S.q).invert());
+      const[a2,b2]=angles(tmp.copy(fwd).addScaledVector(n,.55).normalize());S.yaw+=wrap(a2-S.yaw)*.35;S.pitch+=(b2-S.pitch)*.35;S.speed*=1-f*.35;S.aim=S.target=null}}
+  S.hit=Math.max(0,S.hit-dt*1.6);
+  tmp.subVectors(S.v,prev).divideScalar(dt).applyQuaternion(qi.copy(S.q).invert());S.acc.lerp(tmp.clampLength(0,220),ease(dt,9));
+  if(input.held||kx||ky||S.speed>12||story.phase)S.idle=0;else S.idle+=dt;if(S.idle>11){S.idle=-90;event('idle',90)}
+}
+
+function gates(){const g=world.gates[S.gate],r=tmp.subVectors(S.p,g.p),a=r.dot(g.n),b=tmp2.copy(r).addScaledVector(S.v,-DT).dot(g.n);
+  // miss a gate and the next one simply lights up. You never have to go back.
+  const far=r.length();S.close=Math.min(S.close,far);const missed=S.close<560&&far>S.close+110;
+  if((a>=0&&b<0&&far<300)||far<20||missed){S.close=1e9;if(far<42){g.flash=1;snd.gate()}S.gate=(S.gate+1)%world.gates.length;if(S.gate===4){S.laps++;event('lap',420)}}
+  world.gates.forEach((g,i)=>{const on=i===S.gate,nx=i===(S.gate+1)%world.gates.length,k=on?1.9+.6*Math.sin(S.t*4):nx?.55:.14;g.ringM.material.color.setRGB(k*.95+g.flash*2,k*.46+g.flash*1.2,k*.08+g.flash*.5);g.veil.material.opacity=on?.10+.05*Math.sin(S.t*4):g.flash*.5});
+  const inn=Math.hypot(S.p.x,S.p.y)<IN&&Math.abs(S.p.z)<HL;if(inn){S.inTun=true;S.tunMax=Math.max(S.tunMax,S.speed)}else if(S.inTun){S.inTun=false;did('tunnel');if(!S.out){S.out=true;event('out',5)}else if(!story.name){if(S.tunMax>150){S.fastTun++;event(S.fastTun>1?'tunnelFast2':'tunnelFast',30)}else if(S.tunMax>20)event('tunnelSlow',400)}S.tunMax=0}}
+
+// The way round. Straight there if it is clear, out through the harbor mouth if you are inside,
+// and wide of the station if it is in the way.
+const HOME=V(0,6,640),q1=V();
+function route(o,out){const p=S.p,inside=Math.hypot(p.x,p.y)<IN+4&&Math.abs(p.z)<HL+40;o.via=false;
+  if(inside){o.side=o.side||(Math.cos(S.yaw)>0?-1:1);o.via=true;out.set(0,2,o.side*(HL+110));o.viaLeft=p.distanceTo(out);return out}
+  o.side=0;q1.subVectors(o.p,p);const L=q1.length();q1.divideScalar(L);const t=clamp(-p.dot(q1),0,L);out.copy(p).addScaledVector(q1,t);const c=out.length();
+  if(t>1&&t<L-1&&c<640){if(c<1)out.set(1,.3,0);out.normalize().multiplyScalar(800);o.via=true;o.viaLeft=p.distanceTo(out)+300;return out}
+  return out.copy(o.p)}
+function engage(p,stop,name){S.aim=S.target=null;S.auto={p,stop,name,v:S.speed,there:false,side:0};S.cruise=true;paintAuto();flash('Autopilot: '+name)}
+function handBack(){S.auto=null;setLever(unspd(S.speed),true);paintAuto()}
+// landing is hers to do: a smooth glide down to the berth
+function land(){S.cruise=false;const s=S.land={t:0,a:S.p.clone(),yaw:S.yaw,pitch:S.pitch,v:S.v.clone()};S.auto=S.aim=S.target=null;world.pad=false;s.b=S.p.z>DOCK.z+60?V(0,16,DOCK.z+170):V(S.p.x*.3,20,S.p.z);s.T=clamp(S.p.distanceTo(DOCK)/62,7,17);paintAuto();snd.click();flash('Landing at Halloway')}
+function glide(dt){const s=S.land,T=s.T;s.t+=dt;const u=clamp(s.t/T,0,1),k=u*u*(3-2*u),i=1-k;prev.copy(S.p);
+  q1.copy(s.a).addScaledVector(s.v,Math.min(s.t,T)*.55*(1-u));tmp.copy(q1).multiplyScalar(i*i*i).addScaledVector(s.b,3*i*i*k).addScaledVector(tmp2.set(0,9,DOCK.z+26),3*i*k*k).addScaledVector(DOCK,k*k*k);S.p.copy(tmp);
+  S.v.subVectors(S.p,prev).divideScalar(dt);S.speed=S.v.length();S.want=S.speed;S.yr=S.pr=0;S.yaw=wrap(s.yaw-wrap(s.yaw)*clamp(k*1.25,0,1));S.pitch=s.pitch*(1-k)-.05*Math.sin(k*3.14);S.roll*=.96;S.spin*=.94;S.sr=0;setLever(unspd(S.speed*(1-u)),true);
+  S.q.setFromEuler(e.set(S.pitch,S.yaw,S.roll+S.spin,'YXZ'));world.harbor.open=1-clamp((u-.88)/.12,0,1);S.acc.multiplyScalar(.94);S.load=.15;S.near=0;S.puff=u>.75&&Math.random()<.04?.7:S.puff*.9;
+  if(u>=1){S.land=null;S.docked=true;S.p.copy(DOCK);S.yaw=S.pitch=S.roll=S.spin=0;S.v.set(0,0,0);S.speed=0;setLever(0,true);world.pad=true;S.inTun=true;S.tunMax=0;S.gate=4;S.close=1e9;snd.play('release',.5,.8);S.shake=Math.max(S.shake,.3);event('home',1);try{navigator.vibrate&&navigator.vibrate(60)}catch{}}}
+
+function undock(){S.docked=false;S.lift=2.2;world.pad=false;snd.play('release',.8);S.shake=Math.max(S.shake,.32);hint('');try{navigator.vibrate&&navigator.vibrate([30,60,20])}catch{}setTimeout(()=>world.pad=true,9000)}
+
+// --- people
+// The radio. Where you are decides who you can hear, and voices fade as you leave them behind.
+const radio={q:[],cur:null,until:0,gap:9,last:{},sig:1,home:null,plays:new Map(),mouth:0},met={},buzz={},flags={};
+const said=x=>{const w=x[0],[a,b]=x.slice(1).flat(),t=set.words==='family'&&b||a;return{w,t,k:key(w,t)}};
+const say=(lines,front,home)=>{const l=lines.map(x=>({...said(x),home}));front?radio.q.unshift(...l):radio.q.push(...l);if(snd.ready())radio.q.slice(0,3).forEach(x=>snd.fetchVoice(x.k))};
+const clearChat=()=>{radio.q=radio.q.filter(l=>l.story)};
+function event(k,cool){const t=radio.last[k];if(t!==undefined&&S.t-t<cool)return;if(story.busy())return;
+  // people get to finish their stories; only control may cut in
+  if(k!=='ready'&&k!=='out'&&k!=='far'&&(radio.cur||radio.q.length))return;radio.last[k]=S.t;clearChat();say(EVENTS[k])}
+let zoneAt=0,zoneNow='port';
+function zone(){if(S.t<zoneAt)return zoneNow;zoneAt=S.t+.7;let n=0;for(const r of world.rocks)if(r.p.distanceToSquared(S.p)<72900)n++;
+  return zoneNow=S.p.distanceTo(world.big.p)<640?'freight':S.p.length()<680?'port':n>=5?'rocks':'open'}
+const news=NEWS.map(n=>({...n})),since={};
+function chat(){const z=zone();
+  // the bigger story comes first when it is ready; after a while it reaches you wherever you are
+  const i=news.findIndex(n=>n.need?flags[n.need]&&S.t-since[n.need]>n.since:S.flown>n.after&&(n.z===z||n.z==='open'||S.flown>n.after+70));
+  if(i>=0){const n=news.splice(i,1)[0];if(n.fx==='dark')world.eleven.lit=0;say(n.l,false,n.z===z?z:'open');radio.q.forEach(l=>l.news=n);return}
+  const old=flags.hesperFriend||flags.wickFriend,c=[...CHATTER[z].filter(x=>!(old&&x[0][1].includes('container'))).map(x=>[x,z,0]),...(z==='open'||z==='port'?[]:CHATTER.open.map(x=>[x,'open',.6]))];let best=null,bs=1e9;for(const[x,h,b]of c){const v=(radio.plays.get(x)||0)+b+Math.random()*.5;if(v<bs){bs=v;best=[x,h]}}
+  radio.plays.set(best[0],(radio.plays.get(best[0])||0)+1);say(best[0],false,best[1])}
+function people(dt){
+  for(const s of[...world.ships,world.big]){if(!s.who)continue;const d=S.p.distanceTo(s.p),b=s===world.big,m=met[s.who]||(met[s.who]={n:0,t:-99,near:false});
+    if(d<(b?430:200)&&!m.near&&S.flown>12&&!radio.cur&&!radio.q.length){m.near=true;if(S.t-m.t>45&&!story.busy()&&radio.q.length<2&&!(radio.cur&&radio.cur.greet)){m.t=S.t;s.flash=1.4;const w=s.who;let t=null;
+        if(w==='hesper'&&flags.hesperFriend&&!m.a){m.a=1;t=AFTER.hesperFriend}else if(w==='hesper'&&flags.wickFriend&&!m.a){m.a=1;t=AFTER.hesperKept}else if(w==='wick'&&flags.wickFriend&&!m.a){m.a=1;t=AFTER.wickFriend}else if(w==='wick'&&flags.hesperFriend&&!m.a){m.a=1;t=AFTER.wickCrossed}else if(!m.n)t=HELLO[w];else if(m.n===1)t=AGAIN[w];
+        if(t){clearChat();say([[w,t]],true);radio.q[0].greet=true}m.n++}}if(d>(b?800:520))m.near=false;
+    if(d<(b?90:21)&&BUZZED[s.who]&&tmp.subVectors(S.v,s.vel).length()>120&&!(S.t-buzz[s.who]<60)){buzz[s.who]=S.t;s.flash=1.6;S.shake=Math.max(S.shake,.25);if(!story.busy()&&!radio.cur)say([[s.who,BUZZED[s.who]]])}
+    // everyone makes a sound as they go by
+    if(!b){if(d<46&&!s.passed&&tmp.subVectors(S.v,s.vel).length()>45){s.passed=true;qi.copy(S.q).invert();const x=tmp.subVectors(s.p,S.p).applyQuaternion(qi).x;snd.play('pass',.55,.85+Math.random()*.3,clamp(x/40,-.5,.5))}if(d>140)s.passed=false}}
+  // strength of whoever is talking
+  const l=radio.cur;let want=1;if(l&&l.home){const z=zone();want=l.home===z?1:l.home==='open'?(z==='port'?.35:.86):0;want*=.93+.07*Math.sin(S.t*.9)}
+  radio.sig+=(want-radio.sig)*ease(dt,want<radio.sig?.38:2.2);snd.signal(l?radio.sig:1,!!l);const box=$('radio');if(l)box.style.opacity=.35+.65*radio.sig;
+  if(l&&l.home&&radio.sig<.16){snd.hush();if(l.news){news.unshift(l.news);radio.gap=14}radio.q=radio.q.filter(x=>!x.home);radio.until=0}
+  if(S.t>radio.until&&!(l&&snd.busy())){
+    if(l){radio.cur=null;box.style.opacity=0;radio.until=S.t+(radio.q.length?.28:0);if(l.done)l.done();if(!radio.q.length)radio.gap=5+Math.random()*9;radio.sig=radio.q.length?radio.sig:1}
+    else if(radio.q.length){const n=radio.q[0];if(!n.asked){n.asked=S.t;n.ok=false;snd.fetchVoice(n.k).then(()=>n.ok=true)}
+      if(n.ok||S.t-n.asked>1.6){radio.q.shift();radio.cur=n;if(!n.home)radio.sig=1;const P=PEOPLE[n.w],d=snd.speak(n.k,n.w,n.t);radio.until=S.t+(d?d+.22:Math.max(2.3,n.t.length*.062+.9));box.firstElementChild.textContent=P.name+', '+P.ship;box.lastElementChild.textContent=n.t;box.style.opacity=.9;if(radio.q[0])snd.fetchVoice(radio.q[0].k)}}
+    else if(S.power>=1&&S.flown>10&&!story.busy()&&(radio.gap-=dt)<0)chat()}
+  radio.mouth=radio.cur?snd.mouth()||(.3+.3*Math.sin(S.t*14)):0;
+}
+
+// --- the story: invitations, places to go, choices that are remembered
+const story={name:null,phase:null,s:null,t:0,place:null,due:CALENDAR.map(([n,t])=>({n,t})),busy(){return this.phase==='talk'||this.phase==='choose'}};
+const PLACES={skiff:world.skiff,box:world.box};
+function talk(lines,done){story.phase='talk';clearChat();lines.forEach((x,i)=>{const l={...said(x),story:true};if(i===lines.length-1)l.done=done;radio.q.push(l);snd.fetchVoice(l.k)})}
+function scene(n){const s=SCENES[n];story.name=n;story.s=s;story.t=S.t;if(!s){story.name=story.phase=null;return}
+  if(s.set){flags[s.set]=true;since[s.set]=S.t;if(s.set==='nellSafe')story.nell=S.t+45;for(const w of['hesper','wick'])if(met[w])met[w].t=-99,met[w].near=false}
+  if(n==='nellGo')world.skiff.o.beacon.visible=true;
+  if(n==='boxFound'){world.box.lights(true);world.wickShip.visible=true}
+  if(s.ask){if(!s.quiet)snd.play('invite',.5,1,0,'voices');talk(s.ask,()=>{story.phase='choose';story.t=S.t;ask(s.choices)});return}
+  talk(s.say,()=>{if(s.hint)hint(s.hint);if(s.go){story.phase='go';story.place=PLACES[s.go];story.t=S.t;flash('Marked. Press Autopilot to go there.')}else if(s.until){story.phase='until';story.t=S.t}else{if(s.later)story.due.push({n:s.later[0],t:S.flown+s.later[1]});end()}})}
+const end=()=>{story.name=story.phase=story.place=null;radio.gap=8};
+function did(what){if(story.phase==='until'&&story.s.until===what){hint('');scene(story.s.then)}else if(what==='roll')event('roll',1e9)}
+const askBox=$('ask');
+function ask(ch){askBox.replaceChildren(...ch.map(([l,to])=>{const b=document.createElement('button');b.textContent=l;b.addEventListener('click',()=>{if(story.phase!=='choose')return;askBox.classList.remove('on');snd.click();scene(to)});return b}));askBox.classList.add('on');$('radio').style.opacity=.85}
+// one button for whatever makes sense here: land, or do the next thing in the story
+let doing=0;const stopAt=p=>p===world.box?72:46;
+function act(){if(story.phase==='go'){const pl=story.place,s=story.s,box=pl===world.box;if(doing)return;doing=S.t+3.4;if(!S.auto)engage(pl.p,stopAt(pl),s.label);world.beam(pl.p,box?'#8fe3da':'#ffc65c',3.2);snd.play(box?'invite':'startup',.4,box?.7:1.25);if(box)world.box.lights(true);else setTimeout(()=>world.skiff.lights(true),2200)}else land()}
+$('act').addEventListener('click',act);
+function offer(){let t='';if(story.phase==='go'){if(!doing&&S.p.distanceTo(story.place.p)<190)t=story.s.act}
+  else if(!S.docked&&!S.land&&S.flown>25&&!story.busy()&&(S.p.distanceTo(HOME)<520||(S.inTun&&S.p.z>DOCK.z+40)))t='Land at Halloway';
+  const b=$('act');if(b.dataset.t!==t){b.dataset.t=t;if(t)b.textContent=t;b.classList.toggle('on',!!t)}
+  if(doing&&S.t>doing){doing=0;if(story.phase==='go')scene(story.s.then)}}
+function plot(){offer();const s=story.s;
+  if(story.phase==='choose'){const left=20-(S.t-story.t);askBox.style.opacity=clamp(left/3,0,1);if(left<0){$('radio').style.opacity=0;askBox.classList.remove('on');if(s.stay)scene(s.stay);else{if(s.missed)story.due.push({n:s.missed,t:S.flown+75});end()}}}
+  if(story.phase==='until'&&S.t-story.t>s.within){hint('');s.else?scene(s.else):end()}
+  if(!story.phase&&!radio.cur&&!radio.q.length&&S.out){const i=story.due.findIndex(d=>d.t<S.flown);if(i>=0)scene(story.due.splice(i,1)[0].n)}
+  // Nell goes back to work once you are out of sight
+  if(story.nell&&S.t>story.nell&&S.p.distanceTo(world.skiff.p)>700){story.nell=0;const o=world.skiff.o;world.extra.splice(world.extra.indexOf(world.skiff),1);world.ships.push({who:'nell',o,t:.5,v:54,side:28,y:3,p:V(),vel:V(),r:9,flash:0})}
+}
+
+// --- what your body feels
+function body(dt){const calm=set.motion==='calm'?.25:1,a=S.acc;
+  // the head is on a spring: acceleration pushes you into the seat, turns lean you outward
+  tmp.set(clamp(-a.x*.00042,-.05,.05),clamp(-a.y*.0003,-.03,.03),clamp(-a.z*.0006,-.045,.06)).multiplyScalar(calm);
+  S.hv.addScaledVector(tmp.sub(S.head),70*dt).multiplyScalar(Math.exp(-11*dt));S.head.addScaledVector(S.hv,dt);
+  // eyes lead into the turn
+  S.look.x+=(S.pr*.10*calm-S.look.x)*ease(dt,4.5);S.dip+=(clamp(-S.pr/(FEEL[set.weight].turn*D)*.8+(-S.pitch-.08)*.35,0,1)-S.dip)*ease(dt,2.6);S.look.y+=(S.yr*.15*calm-S.look.y)*ease(dt,4.5);S.look.z+=(-S.roll*.22-S.look.z)*ease(dt,6);
+  S.shake=Math.max(0,S.shake-dt*1.7);const hum=(.00022+S.load*.0008+Math.pow(S.speed/240,2)*.0007+S.near*S.speed*3e-6)*S.power*calm,k=S.shake*S.shake*.03*calm,t=S.t;
+  const jx=(Math.sin(t*71)+Math.sin(t*113+1))*hum+Math.sin(t*47)*k,jy=(Math.sin(t*83+2)+Math.sin(t*127))*hum+Math.sin(t*59+1)*k;
+  const br=Math.sin(t*1.5)*.0011;
+  cam2.position.set(S.head.x+jx,S.head.y+jy+br-.044+S.dip*.085,S.head.z-S.dip*.05);const lk=input.duo||keys.KeyJ||keys.KeyL?6:4.2;S.gy+=((keys.KeyJ?1.75:keys.KeyL?-1.75:input.lx)-S.gy)*ease(dt,lk);S.gx+=(input.ly-S.gx)*ease(dt,lk);
+  qh.setFromEuler(e.set(S.look.x+S.gx-S.dip*.10+jy*.5+Math.sin(t*53)*k*.5,S.look.y+S.gy+jx*.5,S.look.z*Math.cos(S.gy)+Math.sin(t*41)*k*.8,'YXZ'));cam2.quaternion.copy(qh);
+  cam.quaternion.copy(S.q).multiply(qh);cam.position.copy(S.p).add(tmp.copy(cam2.position).applyQuaternion(S.q));
+  const fov=60+Math.pow(S.speed/240,1.4)*9*(calm<1?.3:1)+S.load*2*calm;cam.fov+=(fov-cam.fov)*ease(dt,3);cam2.fov=60+(cam.fov-60)*.45;cam.updateProjectionMatrix();cam2.updateProjectionMatrix();
+  // plumb bob
+  const bx=clamp(a.x*.011+S.rv*.35,-.9,.9),bz=clamp(a.z*.011,-.9,.9);S.bobv.x+=((bx-S.bob.x)*85-S.bobv.x*1.7)*dt;S.bobv.z+=((bz-S.bob.z)*85-S.bobv.z*1.7)*dt;S.bob.x+=S.bobv.x*dt;S.bob.z+=S.bobv.z*dt;K.bob.rotation.set(S.bob.z+jy*8,0,-S.bob.x+jx*8);
+  // sunlight comes from a real place, so it sweeps the cabin as you turn
+  qi.copy(S.q).invert();const sl=tmp.copy(SUN).applyQuaternion(qi);K.sun.position.copy(sl).multiplyScalar(4);S.lit+=(world.sunlit(S.p)-S.lit)*ease(dt,9);K.sun.intensity=4.4*S.lit;
+  K.glass.material.uniforms.s.value.copy(sl);K.glass.material.uniforms.k.value=S.lit;K.glass.material.uniforms.hit.value=S.hit;K.glass.material.uniforms.hd.value.copy(S.hd);K.scene.environmentRotation.setFromQuaternion(qi,'XYZ');K.scene.environmentIntensity=S.inTun?.7:1.5;K.ball.quaternion.copy(qi);
+  // tunnel lamps slide over the dash as you pass under them
+  if(S.inTun){const c=(S.p.z-RIB0)/RIBD,r=(Math.round(c)-c)*RIBD;K.lamp.position.copy(tmp2.set(-S.p.x*.04,2.0,r*.12).applyQuaternion(qi));K.lamp.intensity=7*Math.pow(1-Math.abs(r)/23.8,2)*clamp(S.speed/30,.25,1)+1.1}else K.lamp.intensity*=.8;
+  world.dust.material.uniforms.o.value.copy(cam.position);world.dust.material.uniforms.v.value.copy(S.v).negate();world.dust.material.uniforms.k.value=clamp(S.speed/110,0,1.1)*(S.inTun?.3:1);
+}
+
+// --- overlays
+const px=(p,out)=>{out.copy(p).project(cam);const b=tmp2.copy(p).sub(cam.position).applyQuaternion(qi.copy(cam.quaternion).invert()).z>0;out.x=(out.x*.5+.5)*W;out.y=(.5-out.y*.5)*H;return b};
+const s2=V();
+function overlays(){const flying=S.power>.95;
+  const goal=story.phase==='go'?story.place:S.auto?S.auto:world.gates[S.gate],m=$('mark'),b=px(goal.p,s2);m.firstElementChild.setAttribute('fill',story.phase==='go'?'#8fe3da':'#ffc65c');
+  const pn=$('place');if(story.phase==='go'&&!b&&S.p.distanceTo(goal.p)>60){pn.textContent=`${story.s.label} · ${Math.round(S.p.distanceTo(goal.p)/10)*10} m`;pn.style.opacity=.95;pn.style.transform=`translate(${s2.x}px,${s2.y}px)`}else pn.style.opacity=0;let x=s2.x,y=s2.y;const out=b||x<110||x>W-30||y<30||y>H*.74;if(flying&&out){let dx=x-W/2,dy=y-H*.42;if(b){dx=-dx;dy=-dy}const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const k=Math.min((W/2-115)/Math.abs(dx||1e-6),(H*.3)/Math.abs(dy||1e-6));m.style.opacity=.95;m.style.transform=`translate(${W/2+dx*k}px,${H*.42+dy*k}px) rotate(${Math.atan2(dy,dx)+Math.PI/2}rad)`}else m.style.opacity=0;
+  let best=null,bd=520;for(const s of[...world.ships,world.big])if(s.who){const d=S.p.distanceTo(s.p)*(s===world.big?.6:1);if(d<bd&&!px(s.p,s2)&&s2.x>110&&s2.x<W-190&&s2.y>10&&s2.y<H*.68){bd=d;best=s}}
+  const g=$('tag');if(best&&flying&&!radio.cur){px(best.p,s2);g.textContent=`${PEOPLE[best.who].name} · ${PEOPLE[best.who].ship}`;g.style.opacity=.92;g.style.transform=`translate(${s2.x+14}px,${s2.y-26}px)`}else g.style.opacity=0;
+  const a=$('aim');if(S.aim){px(tmp.copy(cam.position).addScaledVector(S.aim,800).clone(),s2);a.style.opacity=.85;a.style.transform=`translate(${s2.x}px,${s2.y}px)`}else a.style.opacity=0;
+}
+let tick=0;const blips=[];
+function screens(){tick++;if(tick%4===0){const i=(tick/4)%3;if(i===1){blips.length=0;qi.setFromAxisAngle(tmp.set(0,1,0),-S.yaw);const f=(p,k,r)=>{tmp.subVectors(p,S.p);if(tmp.lengthSq()>640000)return;tmp.applyQuaternion(qi);blips.push({x:tmp.x,y:tmp.y,z:tmp.z,k,r})};world.rocks.forEach(r=>f(r.p,'rock',r.r));world.ships.forEach(s=>f(s.p,'ship'));tmp.subVectors(world.gates[S.gate].p,S.p).clampLength(0,560).add(S.p);f(tmp.clone(),'gate')}
+    K.draw(i,{speed:S.speed,want:S.want,blips,who:radio.cur&&radio.cur.w,mouth:radio.mouth,t:S.t,dist:S.p.distanceTo((story.phase==='go'?story.place:world.gates[S.gate]).p),goal:story.phase==='go'?'To '+story.s.label:'',laps:S.laps})}}
+
+// --- the phone as a yoke. Turn it to steer, turn it hard to roll right over, tip it forward for thrust, back to brake.
+const wheel={on:false,a:0,zero:null,lean:0,roll:0,rolling:false,seen:0,tip:0,level:null,push:0,yaw:0};
+const apple=/iP(hone|ad|od)/.test(navigator.userAgent);
+function feel(ev){const g=ev.accelerationIncludingGravity;if(!g||g.x===null)return;wheel.seen=performance.now();const s=apple?-1:1,o=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*D+(turned?Math.PI/2:0),x=g.x*s,y=g.y*s;
+  // which way is up, as the screen sees it
+  const rt=x*Math.cos(o)-y*Math.sin(o),up=x*Math.sin(o)+y*Math.cos(o),flat=Math.hypot(rt,up)/9.8;wheel.tip+=(Math.atan2(g.z*s,Math.hypot(rt,up))-wheel.tip)*.35;if(flat<.22)return;const a=Math.atan2(-rt,up);wheel.a+=wrap(a-wheel.a)*(flat<.4?.08:.3)}
+function steerWheel(dt){if(!wheel.on||performance.now()-wheel.seen>1500){wheel.lean=wheel.roll=wheel.push=wheel.yaw=0;wheel.rolling=false;return}
+  if(wheel.zero===null||S.docked)wheel.zero=wheel.a;const d=wrap(wheel.a-wheel.zero),m=Math.abs(d);if(m<.14)wheel.zero=wrap(wheel.zero+d*dt*.25);
+  const q=set.sens/6,sg=Math.sign(d),t=clamp((m-.035/q)*q/.42,0,1);
+  wheel.rolling=m>(wheel.rolling?.62:.80);wheel.roll=wheel.rolling?-sg*clamp((m-.46)/.55,.4,1):0;
+  wheel.yaw=wheel.rolling?0:-sg*Math.pow(t,1.25);wheel.lean+=(sg*(wheel.rolling?0:t)*.42-wheel.lean)*ease(dt,9);
+  // tip: a couple of degrees is enough. It slowly learns how you like to hold the phone.
+  if(wheel.level===null||S.docked)wheel.level=wheel.tip;const f=wheel.tip-wheel.level;wheel.level+=f*dt*(Math.abs(f)<.05/q?.5:.05);
+  wheel.push=S.docked||S.land||wheel.rolling?0:Math.sign(f)*Math.pow(clamp((Math.abs(f)-.032/q)*q/.20,0,1),1.2);
+  if(S.auto&&(Math.abs(wheel.yaw)>.45||Math.abs(wheel.push)>.5))handBack();
+  if(!S.auto&&wheel.push&&lid===null)setLever(S.lever+wheel.push*dt*(wheel.push<0?1.15:.8),true)}
+async function useWheel(on){removeEventListener('devicemotion',feel);wheel.on=false;wheel.zero=wheel.level=null;wheel.lean=wheel.roll=wheel.push=wheel.yaw=0;if(!on)return true;
+  try{const p=window.claude&&claude.use&&await Promise.race([claude.use('permissions'),new Promise(k=>setTimeout(()=>k(null),4000))]);if(p)await p.request(['motion'])}catch{}
+  try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch{}
+  wheel.seen=0;addEventListener('devicemotion',feel);await new Promise(k=>setTimeout(k,1200));if(!wheel.seen){removeEventListener('devicemotion',feel);return false}return wheel.on=true}
+async function setWheel(v){set.turn=v;save();paint();const b=$('wheel');b.textContent=v==='on'?'Checking your phone…':'Fly by moving my phone';const ok=await useWheel(v==='on');if(!ok){set.turn='off';save();paint()}
+  b.textContent=ok&&v==='on'?'Flying by phone: on':v==='on'?'Phone movement is not available here':'Fly by moving my phone';b.setAttribute('aria-pressed',set.turn==='on')}
+
+// --- controls: one thumb anywhere, one lever
+// Second thumb: twist the pair to roll, slide the pair to look around.
+let ox=0,oy=0,ta=0,moved=0,lid=null,duo=null;const pts=new Map(),R=()=>clamp(H*.27,70,150),view=$('view');
+function pointAt(x,y){
+  // the marked place first, then home, then ships and gates
+  const seen=(p,r)=>{const o=V();return!px(p,o)&&Math.hypot(o.x-x,o.y-y)<r},far=S.p.length();
+  if(story.phase==='go'&&seen(story.place.p,60))return engage(story.place.p,stopAt(story.place),story.s.label);
+  if(far>420&&!S.inTun&&seen(world.station.position,Math.max(46,480/far*H*.85)))return engage(HOME,60,'Halloway');
+  if(S.auto)handBack();tmp.set(x/W*2-1,1-y/H*2,.5).unproject(cam).sub(cam.position).normalize();S.aim=tmp.clone();S.target=null;let best=.9955;const c=[...(story.phase==='go'?[{p:story.place.p,stop:75}]:[]),{p:world.gates[S.gate].p,stop:45},...world.ships.map(s=>({p:s.p,stop:70})),...world.gates.map(g=>({p:g.p,stop:45}))];for(const o of c){const d=tmp2.subVectors(o.p,S.p);if(d.length()>3200)continue;const k=d.normalize().dot(tmp);if(k>best){best=k;S.target=o}}}
+const ringOff=()=>{$('ring').style.opacity=$('knob').style.opacity=0};
+function solo(p){ox=p.x;oy=p.y;ta=performance.now();moved=0;input.x=input.y=0;const r=R(),a=$('ring'),b=$('knob');a.style.width=a.style.height=2*r+'px';a.style.transform=`translate(${ox-r}px,${oy-r}px)`;b.style.transform=`translate(${ox}px,${oy}px)`;if(!S.cruise){a.style.opacity=.55;b.style.opacity=.6}}
+const pair=()=>{const[a,b]=[...pts.values()].sort((u,v)=>u.id-v.id);return{a:Math.atan2(b.y-a.y,b.x-a.x),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+view.addEventListener('pointerdown',ev=>{if(!S.on||pts.size>1)return;panel.classList.add('hide');$('gear').setAttribute('aria-expanded','false');try{view.setPointerCapture(ev.pointerId)}catch{}const p=local(ev);p.id=ev.pointerId;pts.set(ev.pointerId,p);
+  if(pts.size===1){input.held=true;if(S.flown>0&&story.phase!=='until')hint('');solo(p);if(ev.button===2)duo={mouse:true,x:p.x,y:p.y},input.duo=true,ringOff()}else{ringOff();input.x=input.y=0;moved=99;duo=pair();input.duo=true}});
+view.addEventListener('pointermove',ev=>{const p=pts.get(ev.pointerId);if(!p)return;Object.assign(p,local(ev));
+  if(duo){const n=duo.mouse?{x:p.x,y:p.y,a:0}:pair(),d=duo.mouse?0:wrap(n.a-duo.a),t=clamp((Math.abs(d)-.12)/.62,0,1);input.twist=-Math.sign(d)*t;
+    const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-16),k=1-clamp(t*1.6,0,1);input.lx=clamp(-dz(n.x-duo.x)/(W*.2),-1,1)*1.6*k;input.ly=clamp(-dz(n.y-duo.y)/(H*.3),-1,1)*.75*k;return}
+  const r=R();let dx=p.x-ox,dy=p.y-oy,l=Math.hypot(dx,dy);moved=Math.max(moved,l);if(S.cruise){if(moved<14)return;$('ring').style.opacity=.55;$('knob').style.opacity=.6}
+  if(l>r){ox+=dx*(1-r/l);oy+=dy*(1-r/l);dx*=r/l;dy*=r/l;l=r;$('ring').style.transform=`translate(${ox-r}px,${oy-r}px)`}
+  // if you started low on the screen, a short pull still gets the whole dive
+  const ry=clamp(dy>0?H-oy-16:oy-16,40,r),ux=dx/r,uy=clamp(dy/ry,-1,1),m=Math.min(1,Math.hypot(ux,uy)),k=m<.07?0:(m-.07)/.93/m;input.x=ux*k;input.y=-uy*k;$('knob').style.transform=`translate(${p.x}px,${p.y}px)`});
+const lift=ev=>{const p=pts.get(ev.pointerId);if(!p)return;pts.delete(ev.pointerId);
+  if(duo){duo=null;input.duo=false;input.twist=input.lx=input.ly=0;if(pts.size){solo([...pts.values()][0]);moved=99;ringOff();return}}
+  else if(S.cruise&&moved<14&&performance.now()-ta<450&&ev.type==='pointerup'){pointAt(p.x,p.y);if(S.flown>0||S.docked)hint('')}
+  if(!pts.size){input.x=input.y=0;input.held=false;ringOff()}};
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>view.addEventListener(t,lift));
+function paintAuto(){const b=$('cruise');b.setAttribute('aria-pressed',S.cruise);b.textContent=S.auto?'Autopilot on':'Autopilot'}
+$('cruise').addEventListener('click',()=>{snd.click();if(S.land)return;if(S.cruise){S.cruise=false;S.aim=S.target=null;if(S.auto)handBack();paintAuto();hint('');return}
+  S.cruise=true;paintAuto();if(story.phase==='go')engage(story.place.p,stopAt(story.place),story.s.label);else flash('Tap where you want to go. Tap the station to head home.')});
+let flashT=0;const flash=t=>{hint(t);clearTimeout(flashT);if(t)flashT=setTimeout(()=>hint(''),3800)};
+const lev=$('lever');let det=-1;
+function setLever(v,quiet){v=clamp(v,0,1);if(lid!==null&&Math.abs(v-.5)<.035)v=.5;if(v<.03)v=0;S.lever=v;const z=v===0?0:v===.5?1:v===1?2:-1;if(z!==det){det=z;if(z>=0&&S.on&&!quiet){snd.click();try{navigator.vibrate&&navigator.vibrate(12)}catch{}}}lev.querySelector('.fill').style.height=v*100+'%';lev.querySelector('.grip').style.bottom=v*100+'%';lev.setAttribute('aria-valuenow',Math.round(v*100))}
+const levAt=ev=>{if(S.land)return;if(S.auto){S.auto=null;paintAuto()}const p=local(ev);setLever(1-(p.y-lev.offsetTop)/lev.offsetHeight)};
+lev.addEventListener('pointerdown',ev=>{if(lid!==null)return;lid=ev.pointerId;try{lev.setPointerCapture(lid)}catch{}levAt(ev)});lev.addEventListener('pointermove',ev=>{if(ev.pointerId===lid)levAt(ev)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>lev.addEventListener(t,ev=>{if(ev.pointerId===lid)lid=null}));
+addEventListener('keydown',ev=>{keys[ev.code]=true;if(/Arrow|Space/.test(ev.code)&&S.on)ev.preventDefault()});addEventListener('keyup',ev=>{keys[ev.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.addEventListener('contextmenu',ev=>ev.preventDefault());
+const hint=t=>{const h=$('hint');if(t)h.textContent=t;h.style.opacity=t?1:0};
+
+const panel=$('panel');
+panel.innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<div class="row" role="group" aria-label="${n}"><span>${n}</span>${Object.entries(o).map(([v,l])=>`<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`).join('');{const d=document.createElement('div');d.className='row';d.innerHTML='<span><label for="sens">Phone sensitivity</label></span><input id="sens" type="range" min="1" max="10" step="1">';panel.querySelector('[aria-label="Fly by phone"]').after(d);const x=d.querySelector('input');x.value=set.sens;x.addEventListener('input',()=>{set.sens=+x.value;save()})}panel.append($('leave'));{const c=document.createElement('p');c.style.cssText='margin:8px 0 0;font-size:13px;opacity:.75';c.textContent='Recorded voices made with Pocket TTS by Kyutai (CC BY 4.0). All speakers are invented.';panel.append(c)}
+const save=()=>{try{localStorage.setItem('first-flight',JSON.stringify(set))}catch{}};
+const paint=()=>panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',set[b.dataset.k]===b.dataset.v));paint();
+panel.addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;const{k,v}=b.dataset;if(k==='turn'){setWheel(v).then(()=>{if(v==='on')flash(set.turn==='on'?'Turn to steer. Tip forward for speed, back to brake.':'Your browser is not sharing movement here')});return}set[k]=v;paint();if(k==='music'||k==='voices'||k==='ship')snd.level(k,v);if(k==='cast')snd.cast(v).then(ok=>{if(!ok&&v==='claude'){set.cast='actors';snd.cast('actors');paint();flash('Claude voices are not available here')}});save()});
+$('gear').addEventListener('click',()=>{const h=panel.classList.toggle('hide');$('gear').setAttribute('aria-expanded',!h)});
+
+// full screen. Some apps refuse it, so say what to do instead of failing silently.
+const inApp=()=>!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+// inside an app that blocks full screen, the button becomes the way out to Chrome
+const droid=/Android/.test(navigator.userAgent);
+const blocked=()=>{$('full').textContent='Play in Chrome';$('away').classList.remove('hide')};
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+async function goFull(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f)throw new Error('none');
+  // some apps neither allow nor refuse: they just never answer, so check for ourselves
+  let no=null;try{const p=f.call(d,{navigationUI:'hide'});p&&p.catch(x=>{no=x})}catch(x){no=x}
+  for(const t0=performance.now();performance.now()-t0<1500&&!isFull()&&!no;)await new Promise(k=>setTimeout(k,100));if(!isFull())throw no||new Error('ignored');
+  try{await screen.orientation.lock('landscape')}catch{}}
+const leave=$('leave');leave.addEventListener('click',()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document));
+
+$('full').addEventListener('click',async()=>{if(isFull()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  try{await goFull()}catch{blocked()}});
+['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{const f=isFull();$('full').classList.toggle('hide',f);leave.classList.toggle('hide',!f);size();setTimeout(size,300)}));
+
+function launch(){if(S.on)return;S.on=true;$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.play('startup',.85);
+  if(touch&&!isFull())goFull().catch(()=>{});
+  setTimeout(()=>{lev.classList.remove('hide');$('gear').classList.remove('hide');$('cruise').classList.remove('hide')},2300)}
+$('go').addEventListener('click',launch);$('wheel').addEventListener('click',()=>setWheel(set.turn==='on'?'off':'on'));
+if(!touch)$('wheel').classList.add('hide');else if(set.turn==='on')setWheel('on');
+
+// --- loop
+let DT=1/60,last=0,slow=0,fast=0,frames=0,dead=false,greeted=false,hintOff=0,steered=false;
+function step(dt){DT=dt;S.t+=dt;
+  if(S.on&&S.power<1){S.power=Math.min(1,S.power+dt/3.4);S.shake=Math.max(S.shake,.18*Math.sin(S.power*Math.PI));}
+  if(S.power>=1&&!greeted){greeted=true;event('ready',5);hint(touch?'Look around by sliding two thumbs. Push the thrust lever when you are ready.':'Look around with J and L or a right-drag. Push the thrust lever, or press W, when you are ready.')}
+  if(!steered&&S.flown>2.5){steered=true;hint(wheel.on?'Turn the phone to steer. Tip it forward for speed, back to brake.':touch?'One thumb anywhere to steer':'Drag anywhere to steer, or use the arrow keys');hintOff=S.t+6}
+  if(hintOff&&S.t>hintOff){hintOff=0;hint('')}
+  steerWheel(dt);flight(dt);gates();people(dt);plot();world.update(dt,cam);body(dt);K.power(S.power,S.t);screens();
+  const sd=S.p.length();snd.engine(S.power,S.speed/240,S.load,S.yr/(FEEL[set.weight].turn*D),S.puff,S.near*(S.inTun?.4:1),S.inTun?1:clamp((520-sd)/200,0,.5),S.inTun?1:0)}
+function draw(){renderer.clear();renderer.render(world.scene,cam);renderer.clearDepth();renderer.render(K.scene,cam2);overlays()}
+function loop(t){requestAnimationFrame(loop);if(dead)return;const raw=(t-last)/1000;last=t;const dt=clamp(raw,.001,.05);
+  // long frames are split so she handles the same on every phone
+  if(dt>.025){step(dt/2);step(dt/2)}else step(dt);draw();
+  // trade sharpness for smoothness when a phone is struggling
+  if(++frames>50&&raw<.2){if(raw>.0235)slow++;else slow=Math.max(0,slow-.5);if(slow>40&&pr>.7){pr=Math.max(.7,pr*.85);slow=0;frames=0;size()}}}
+document.addEventListener('visibilitychange',()=>{dead=document.hidden;last=performance.now();snd.pause(document.hidden)});
+$('view').addEventListener('webglcontextlost',ev=>{ev.preventDefault();dead=true;hint('The 3D view stopped. Reload to fly again.')});
+[0,1,2].forEach(i=>K.draw(i,{speed:0,want:0,blips,t:0,dist:0,laps:0,mouth:0}));
+setLever(0);snd.preload();
+const awake=()=>{$('go').disabled=false;$('go').textContent=touch?'Fly full screen':'Start engines'};
+if(test)window.G={wheel,feel,useWheel,engage,land,act,route,HOME,story,scene,flags,pts,cam2,S,set,world,K,input,step,draw,launch,setLever,radio,cam,renderer,pointAt};
+else requestAnimationFrame(t=>{last=t;requestAnimationFrame(loop)});
+awake();
