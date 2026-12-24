@@ -160,6 +160,11 @@ export function buildWorld(renderer,small){
   const beacon=()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:'#ffe9c4',blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.setScalar(16);return s};
   const make=(k,c,s=1)=>{const o=new THREE.Group(),[h,l]=kinds[k](c);const lights=merge(l),q=lights.attributes.color;for(let i=0;i<q.array.length;i++)q.array[i]*=2.2;o.add(new THREE.Mesh(merge(h),hm),new THREE.Mesh(lights,lm));const b=beacon();b.position.set(0,0,-16);o.add(b);o.beacon=b;o.scale.setScalar(s);scene.add(o);return o};
   W.make=make;
+  // Argent, a moon like a drop of mercury, with light nine on it
+  {const R=520,p=V(-2900,430,1500),g=new THREE.IcosahedronGeometry(R,small?24:40),a=g.attributes.position,q=V(0,0,0);for(let i=0;i<a.count;i++){q.fromBufferAttribute(a,i).normalize();const h=1+.006*Math.sin(q.x*9+q.z*4)*Math.sin(q.y*7)+.004*Math.sin(q.z*17+q.y*5);a.setXYZ(i,q.x*R*h,q.y*R*h,q.z*R*h)}
+   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#f2ece6',metalness:1,roughness:.06,envMapIntensity:1.5}));g.computeVertexNormals();for(let i=0;i<a.count;i++){q.fromBufferAttribute(a,i).normalize();g.attributes.normal.setXYZ(i,q.x+.05*Math.sin(q.y*31+q.x*13),q.y+.05*Math.sin(q.x*29+q.z*11),q.z+.05*Math.sin(q.z*23+q.y*17))}m.position.copy(p);scene.add(m);
+   const air=new THREE.Mesh(new THREE.SphereGeometry(R*1.05,48,32),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,uniforms:{s:{value:SUN}},vertexShader:`varying vec3 n,w;void main(){n=normal;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,fragmentShader:`varying vec3 n,w;uniform vec3 s;void main(){float r=dot(normalize(n),normalize(w-cameraPosition));gl_FragColor=vec4(vec3(1.,.55,.38)*pow(clamp(r*2.6,0.,1.),2.)*(.25+.75*smoothstep(-.4,.6,dot(n,s)))*.55,1.);}`}));air.position.copy(p);scene.add(air);
+   const l=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:new THREE.Color(2.4,1.6,.7),blending:THREE.AdditiveBlending,depthWrite:false}));l.position.copy(p).add(V(330,120,-395));l.scale.setScalar(150);l.visible=false;scene.add(l);W.moon={o:m,p,r:R,light:l}}
   // light eleven, a long way out. What you do decides whether it keeps burning.
   {const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:new THREE.Color(2.4,1.7,.8),blending:THREE.AdditiveBlending,depthWrite:false}));m.position.set(7200,2300,-5200);scene.add(m);W.eleven={m,lit:1,k:1}}
   // two things the first adventure needs, waiting in the rocks
@@ -213,7 +218,7 @@ export function buildWorld(renderer,small){
   W.dist=p=>{const q=Math.hypot(p.x,p.y);let m=Math.max(Math.abs(q-107)-11,Math.abs(p.z)-HL);m=Math.min(m,Math.hypot(q-430,p.z)-46);
     if(Math.abs(p.z)<90)for(const[c,s]of W.station6){const l=Math.max(OUT,Math.min(500,p.x*c+p.y*s));m=Math.min(m,Math.hypot(p.x-c*l,p.y-s*l,p.z)-(l>450?42:18))}
     if(q<IN+6&&Math.abs(p.z)<HL){const x=Math.abs(p.x);m=Math.min(m,Math.max(40-x,Math.abs(p.y+47)-3),Math.max(64-x,Math.abs(p.y-30)-2));if(W.pad){const f=Math.hypot(p.x,p.z-150);m=Math.min(m,Math.max(f-10,Math.abs(p.y+2.5)-.6),Math.max(f-3.6,p.y+2))}}
-    for(const s of W.extra)m=Math.min(m,p.distanceTo(s.p)-s.r);
+    m=Math.min(m,p.distanceTo(W.moon.p)-W.moon.r-14);for(const s of W.extra)m=Math.min(m,p.distanceTo(s.p)-s.r);
     for(const r of rocks){const dx=p.x-r.p.x,dy=p.y-r.p.y,dz=p.z-r.p.z,l=r.r*1.08+m;if(l>0&&dx*dx+dy*dy+dz*dz<l*l)m=Math.sqrt(dx*dx+dy*dy+dz*dz)-r.r*1.08}
     const B=W.big.p,x=Math.max(0,Math.abs(p.x-B.x)-48),y=Math.max(0,Math.abs(p.y-B.y)-38),z=Math.max(0,Math.abs(p.z-B.z)-300);m=Math.min(m,Math.hypot(x,y,z)-2);
     for(const s of W.ships)m=Math.min(m,p.distanceTo(s.p)-s.r);return m};

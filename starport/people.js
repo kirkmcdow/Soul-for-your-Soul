@@ -13,6 +13,9 @@ export const PEOPLE = {
   marge:  { name:'Marge Doyle', ship:'Second Wind', look:{skin:'#e8bfa0',hair:'#a8623a',style:'bun',top:'#6b4c7a'} },
   ferris: { name:'Ferris', ship:'the docks', look:{skin:'#8a5a3e',hair:'#2a2018',style:'cap',top:'#c2622f'} },
   calla:  { name:'Sister Calla', ship:'the Lamplighters', look:{skin:'#c79a78',hair:'#e8e2d2',style:'long',top:'#e0b04a'} },
+  vera:   { name:'Vera Quill', ship:'Argent', look:{skin:'#c99d80',hair:'#efece4',style:'bun',top:'#8c3b2e'} },
+  tomas:  { name:'Brother Tomas', ship:'light nine', look:{skin:'#7d553d',hair:'#3a322c',style:'beard',top:'#c9a24a'} },
+  you:    { name:'', ship:'' },
   nell:   { name:'Nell Abara', ship:'mail skiff', look:{skin:'#6f4630',hair:'#201512',style:'short',top:'#5b8f9c'} },
 };
 export const key=(who,text)=>{let h=5381;for(const c of who+'|'+text)h=(h*33^c.codePointAt(0))>>>0;return who+'-'+h.toString(36)};
@@ -57,6 +60,8 @@ export const NEWS = [
   {after:260,z:'open',l:[['teo',"Corrigan's offering triple to run past the markers. No questions asked."],['bram',"When a man says no questions, that's the answer to one."],['teo',"I'm four months behind, Bram."],['bram',"I know you are. I've got some put away. Ask me before you ask them."],['teo',"I can't do that."],['bram',"Then I'm asking you."]]},
   {after:330,z:'freight',l:[['hesper',"Odile, a Compact cruiser just passed us with its lights off. No call sign. No answer."],['odile',"I have nothing on the board."],['hesper',"I know what I saw. So did thirty people."],['odile',"Hesper. Listen to me. I have nothing on the board."],['hesper',"Understood, control."]]},
   {after:380,z:'rocks',l:[['marge',"If those lights go out for good, what happens to the towns past ten?"],['wick',"Same as happens to any town, when the road closes."],['marge',"People live there, Wick."],['wick',"I know they do. I drew them on the map."]]},
+  {need:'nineLit',since:70,z:'open',l:[['ferris',"The Compact's sending two ships out toward nine. They're calling it an inspection."],['odile',"And what are we calling it?"],['ferris',"I'm calling it a light somebody finally saw."]]},
+  {need:'nineDark',since:70,z:'open',l:[['marge',"We lost a hauler on the nine road last night. It never saw the rocks."],['otis',"Who was it?"],['marge',"I don't know yet, Otis. Nobody does. That's what I hate about it."]]},
   {need:'hesperFriend',since:40,z:'open',l:[['hesper',"We found something under the letters, Odile. An old lamp. Nobody packed it, and it won't go out."],['odile',"Hesper, stop talking. Right now."],['hesper',"Switching channel."]]},
   {need:'hesperFriend',since:110,z:'open',l:[['calla',"Long Patience, this is Sister Calla. The lamp you're carrying belongs to light ten. Please keep it lit until somebody can come."],['hesper',"Who's coming?"],['calla',"I'd hoped you might be."]]},
   {need:'wickFriend',since:40,z:'open',l:[['ferris',"Corrigan bought a box off somebody in the rocks last night. One small box. They sent six armed men to sign for it."],['teo',"What was in it?"],['ferris',"Whatever it was, the captain carried it himself. Like it was hot."]]},
@@ -142,12 +147,34 @@ export const SCENES = {
   nellBack:{ask:[['nell',"Wren, it's Nell. I can't stop thinking about it. There's a container out there, hidden. I left you a mark, if you want it."]],choices:[['Show me','boxGo'],['Let it lie','boxNo']]},
   boxGo:{say:[['nell',"Thank you. I didn't want to be the only one who knew."]],go:'box',label:'Hidden container',act:'Scan it',then:'boxFound'},
   boxNo:{say:[['nell',"No. You're probably right. I'll try."]]},
+  // Argent, the silver moon. You can land there any time; this is the reason to.
+  nine:{ask:[['calla',"Small ship near Halloway, this is Sister Calla, of the Lamplighters. One of ours went down to Argent to mend light nine. That was Sunday."]],choices:[["I'll go and look",'nineGo'],["I'm not your ship",'nineNo']],missed:'nine2'},
+  nine2:{ask:[['calla',"I know you can hear me, small ship. I'm not asking you to believe what I believe. I'm asking you to look for a man."]],choices:[["I'll go and look",'nineGo'],["I can't",'nineNo']]},
+  nineNo:{say:[['calla',"No. Nobody is. That's rather the trouble."]]},
+  nineGo:{say:[['calla',"Follow the bright one. It looks like a drop of water. Find Brother Tomas, if you can."]],go:'argent',label:'Argent',act:'Land on Argent'},
+  argentLand:{say:[['odile',"Wren, this is control. I'm about to lose you behind the ridge. Nobody's answered from down there since Sunday. Be polite. Be careful."]]},
+  vera:{quiet:1,ask:[['vera',"Don't be frightened. We turned the lights off so we'd look like nobody."],['vera',"There were two hundred of us here. Corrigan closed the road, and people left, a house at a time. You stop hearing one door, and then another."]],choices:[['Why did you stay?','veraStay'],['Who are you hiding from?','veraHide']]},
+  veraStay:{set:'metVera',say:[['vera',"My husband's out there. The tide goes up here, you see. It doesn't go out. We give our dead to the water, and they rise."],['vera',"Somebody has to be here to look up."],['vera',"Tomas is in the tower. He hasn't come down since Sunday. Go and sit with him, would you? He's a good man, and he's alone with it."]]},
+  veraHide:{set:'metVera',say:[['vera',"A ship came, with no name on it. They didn't hurt anyone. They just wrote down who still had a light on."],['vera',"Tomas is in the tower. He hasn't come down since Sunday. Go and sit with him, would you? He's a good man, and he's alone with it."]]},
+  tomas:{quiet:1,ask:[['tomas',"You're not Corrigan. They'd have sent more people."],['tomas',"The lamp isn't broken. I put it out. Every night it burned, it told them somebody was still living here."]],choices:[['Pilots are flying blind without it','tomasLight'],['Then keep it dark','tomasDark']]},
+  tomasLight:{set:'nineLit',fx:'lamp',say:[['tomas',"I know they are. I count the ships. I've been counting since Sunday."],['tomas',"All right. Stand back from the glass. If they come, let them find us with the light on."],['marge',"Is that light nine? I can see the markers. I can see the whole road."],['calla',"Light nine is burning. Thank you. Whoever you are, thank you."]]},
+  tomasDark:{set:'nineDark',say:[['tomas',"Thank you. I've wanted somebody to tell me that, and I'm ashamed of how much."],['tomas',"Tell Sister Calla I'm not lost. Tell her I'm hiding. She'll know the difference."],['calla',"He's alive. Then that's enough for tonight."]]},
+  veraLit:{say:[['vera',"I'd forgotten what color the houses were."]]},
+  veraDark:{say:[['vera',"A quiet night. Thank you for that. They're harder to come by than you'd think."]]},
   boxFound:{ask:[['wick',"Don't touch that, please. I've had a long night."],['wick',"It's Hesper's. I know it's Hesper's. But there's a buyer, and I owe the kind of people you don't owe."]],choices:[['It belongs to Hesper','toHesper'],['I never saw it','toWick']],stay:'toWick'},
   toHesper:{set:'hesperFriend',say:[['hesper',"You found it? That's three years of letters. There are people on this ship who've had children born in those letters."],['hesper',"I don't know how to thank you. Come and eat with us. Any night. I mean that."],['wick',"All right. All right. I think I wanted somebody to stop me."]]},
   toWick:{set:'wickFriend',say:[['wick',"That's decent of you. Or it isn't. I can never tell the difference anymore."],['wick',"I'll owe you, Wren. And I do pay. Ask anybody who's still speaking to me."],['nell',"I heard that, Wren. I thought you were different."]]},
 };
 // When invitations come, in seconds of flying.
-export const CALENDAR = [['roll',38],['nell',100],['tunnel',300]];
+export const CALENDAR = [['roll',38],['nine',80],['nell',230],['tunnel',420]];
+// What you notice on foot. Read, not spoken.
+export const NOTICED = {
+  door:"Pencil marks on a door frame. Ana, four. Ana, five. Ana, six. Nothing after that.",
+  table:"Three cups on the table. One of them is still warm.",
+  boots:"Eleven pairs of boots, in a row, smallest to largest. Nobody took the smallest pair.",
+  shore:"The sea lets go of itself, a drop at a time, and goes up.",
+  view:"From here you can see how small it is. From here you can see why they stayed.",
+};
 
 export function allLines(){const o=[];const add=l=>l&&l.forEach(([w,...t])=>t.forEach(x=>o.push([w,x])));Object.values(CHATTER).flat().forEach(add);NEWS.forEach(n=>add(n.l));[HELLO,AGAIN,BUZZED].forEach(m=>Object.entries(m).forEach(([w,t])=>add([[w,...[t].flat()]])));
   for(const k in AFTER)o.push([k.startsWith('h')?'hesper':'wick',AFTER[k]]);Object.values(EVENTS).forEach(add);Object.values(SCENES).forEach(s=>{add(s.ask);add(s.say)});return o}

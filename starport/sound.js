@@ -1,6 +1,6 @@
 // Mixes the recorded sounds in sound/ and voices in voice/. Three buses: music, voices, ship.
 let A=null,S={},B={},mix={music:1,voices:1,ship:1},musicBlob=null,wanted={};
-const VOL={off:0,low:.4,full:1},ONE=['startup','release','thud','pass','roll','puff','open','close','click','invite','gate0','gate1','gate2','gate3','gate4','gate5'],LOOPS=['e-idle','e-cruise','e-high','air','hall','crowd'];
+const VOL={off:0,low:.4,full:1},ONE=['startup','release','thud','pass','roll','puff','open','close','click','invite','gate0','gate1','gate2','gate3','gate4','gate5','step0','step1','step2','step3','lamp','entry'],LOOPS=['argent','e-idle','e-cruise','e-high','air','hall','crowd'];
 const get=u=>fetch((self.PACK||{})[u]||u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
 // one file per person, with every line's place in it listed in voice/index.json
 const packs={};
@@ -29,6 +29,7 @@ export function engine(power,speed,load,turn,puff,near,hall,crowd){if(!A||!S.L)r
   q('e-idle',power*(.34*Math.max(.25,1-speed*1.5)+load*.06),(.72+.28*power)*(.97+load*.05));q('e-cruise',power*(.36*Math.max(b(.4,.42),speed>.4?.35:0)+load*.10),r);q('e-high',power*.34*Math.max(0,(speed-.38)/.62)**1.2,r);
   to(S.lp.frequency,220+power*(500+speed*3600+load*1500),.12);q('air',power*(speed*speed*.24+Math.abs(turn)*speed*.10+near*speed*.22),.85+speed*.4+near*.2);q('hall',hall*.20);q('crowd',crowd*.34);
   if(puff>.34&&A.currentTime-puffAt>.38){puffAt=A.currentTime;play('puff',Math.min(.20,puff*.22),.9+Math.random()*.25,Math.max(-.8,Math.min(.8,turn*2)))}}
+export const place=(n,v)=>{const l=S.L&&S.L[n];if(l)to(l.g.gain,v,.8)};
 export const thud=v=>play('thud',.35+.65*v,1.1-.2*v);
 export const click=()=>play('click',.35);
 // voices

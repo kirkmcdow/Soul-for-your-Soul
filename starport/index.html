@@ -27,9 +27,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #ask.on{display:flex}
 #ask button{flex:0 1 auto;min-height:52px;padding:8px 22px;border-radius:26px;border:1.5px solid #ffc65ccc;background:#0b1a1c66;color:#fff6e4;font-size:18px;font-weight:600;text-shadow:0 1px 3px #000}
 #act{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:none;min-height:54px;padding:8px 28px;border-radius:27px;background:var(--gold);color:#2a1a04;font-size:18px;font-weight:800}
-#act.on{display:block}
+#act.on,#act2.on{display:block}
+#act2{position:absolute;left:50%;top:calc(60% + 66px);transform:translateX(-50%);display:none;min-height:46px;padding:6px 24px;border-radius:23px;border:1.5px solid #f7ecd999;background:#0b1a1c99;font-size:16px;font-weight:600}
+#veil{position:absolute;inset:0;opacity:0;pointer-events:none}
+.foot #radio{top:auto;bottom:calc(78px + env(safe-area-inset-bottom))}
+.foot #act{top:auto;bottom:calc(18px + env(safe-area-inset-bottom))}
+.foot #ask{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
+.down #lever,.down #cruise{display:none!important}
 #leave{width:100%;min-height:44px;border-radius:9px;background:#1d3436;font-weight:600;font-size:14px}
-#place{position:absolute;left:0;top:0;margin:16px 0 0 -50px;width:100px;text-align:center;color:#8fe3da;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0}
+#place{white-space:nowrap;position:absolute;left:0;top:0;margin:16px 0 0 -50px;width:100px;text-align:center;color:#8fe3da;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0}
 #place::before{content:"";position:absolute;left:39px;top:-27px;width:20px;height:20px;border:2px solid #8fe3da;transform:rotate(45deg)}
 #cruise{position:absolute;right:14px;top:60%;min-height:48px;padding:0 18px;border-radius:24px;border:1.5px solid #f7ecd966;background:#0b1a1c99;font-weight:600;font-size:15px}
 #cruise[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1a04}
@@ -72,18 +78,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <body>
 <div id="stage">
   <canvas id="view" aria-label="View from the cockpit"></canvas>
+  <div id="veil"></div>
   <div id="ring"></div><div id="knob"></div><div id="aim"></div>
   <svg id="mark" viewBox="0 0 34 34"><path d="M17 3 L29 27 L17 21 L5 27 Z" fill="#ffc65c" stroke="#2a1a04" stroke-width="1.5"/></svg>
   <div id="tag"></div>
   <div id="radio" aria-live="polite"><b></b><span></span></div>
   <div id="hint"></div><div id="place"></div><div id="ask"></div>
   <button id="cruise" class="hide" aria-pressed="false">Autopilot</button>
-  <button id="act"></button>
   <div id="away" class="hide"></div>
+  <button id="act"></button><button id="act2"></button>
   <div id="lever" class="hide" role="slider" aria-label="Thrust" aria-valuemin="0" aria-valuemax="100" tabindex="0">
     <div class="track"><div class="fill"></div></div><i style="bottom:0">Stop</i><i style="bottom:50%">Half</i><i style="bottom:100%">Fast</i><div class="grip"></div>
-  </div>
   <button id="full" aria-pressed="false">Full screen</button>
+  </div>
   <button id="gear" class="hide" aria-expanded="false">Adjust feel</button>
   <div id="panel" class="hide"></div><button id="leave" class="hide">Exit full screen</button>
   <div id="title">
