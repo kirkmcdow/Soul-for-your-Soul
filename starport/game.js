@@ -318,9 +318,14 @@ function screens(){tick++;if(tick%4===0){const i=(tick/4)%3;if(i===1){blips.leng
     K.draw(i,{speed:S.speed,want:S.want,blips,who:radio.cur&&radio.cur.w,mouth:radio.mouth,t:S.t,dist:S.p.distanceTo((story.phase==='go'?story.place:world.gates[S.gate]).p),goal:story.phase==='go'?'To '+story.s.label:'',laps:S.laps})}}
 
 // --- the phone as a yoke. Turn it to steer, turn it hard to roll right over, tip it forward for thrust, back to brake.
-const wheel={on:false,a:0,zero:null,lean:0,roll:0,seen:0,tip:0,level:null,yaw:0,pit:0};
+const wheel={on:false,a:0,zero:null,lean:0,roll:0,seen:0,tip:0,level:null,yaw:0,pit:0,want:false,real:-1e9};
 const apple=/iP(hone|ad|od)/.test(navigator.userAgent);
-function feel(ev){const g=ev.accelerationIncludingGravity;if(!g||g.x===null)return;wheel.seen=performance.now();const s=apple?-1:1,o=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*D+(turned?Math.PI/2:0),x=g.x*s,y=g.y*s;
+// some phones only offer the other sensor; the same tilt can be read from that
+function feelAngle(ev){if(ev.beta===null||ev.gamma===null||performance.now()-wheel.real<900)return;const b=ev.beta*D,c=ev.gamma*D;feel({flip:1,accelerationIncludingGravity:{x:-Math.cos(b)*Math.sin(c)*9.8,y:Math.sin(b)*9.8,z:Math.cos(b)*Math.cos(c)*9.8}})}
+function feel(ev){const g=ev.accelerationIncludingGravity;if(!g||g.x===null||g.x===undefined||(!g.x&&!g.y&&!g.z))return;wheel.seen=performance.now();if(!ev.flip)wheel.real=wheel.seen;
+  // whenever the sensor wakes up, steering switches to the phone
+  if(!wheel.on&&wheel.want){wheel.on=true;wheel.zero=wheel.level=null;$('level').classList.toggle('hide',!S.on);tiltSays();if(S.on)flash('Tilt steering is on')}
+  const s=apple&&!ev.flip?-1:1,o=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*D+(turned?Math.PI/2:0),x=g.x*s,y=g.y*s;
   // which way is up, as the screen sees it
   const rt=x*Math.cos(o)-y*Math.sin(o),up=x*Math.sin(o)+y*Math.cos(o),flat=Math.hypot(rt,up)/9.8;wheel.tip+=(Math.atan2(g.z*s,Math.hypot(rt,up))-wheel.tip)*.35;if(flat<.22)return;const a=Math.atan2(-rt,up);wheel.a+=wrap(a-wheel.a)*(flat<.4?.08:.3)}
 function steerWheel(dt){if(!wheel.on||performance.now()-wheel.seen>1500){wheel.lean=wheel.yaw=wheel.pit=0;return}
@@ -332,12 +337,15 @@ function steerWheel(dt){if(!wheel.on||performance.now()-wheel.seen>1500){wheel.l
   const y=cv(d,.028,.50),p=cv(f,.028,.36);wheel.yaw=-y;wheel.pit=-p;wheel.lean+=(y*.62-wheel.lean)*ease(dt,10);
   if(S.auto&&(Math.abs(y)>.5||Math.abs(p)>.5))handBack()}
 const center=()=>{wheel.zero=wheel.level=null;flash('This is level now')};
-async function useWheel(on){removeEventListener('devicemotion',feel);wheel.on=false;wheel.zero=wheel.level=null;wheel.lean=wheel.yaw=wheel.pit=0;if(!on)return true;
+const SENS=[['devicemotion',feel],['deviceorientation',feelAngle]];
+function tiltSays(){const b=$('wheel'),t=set.turn==='on';b.textContent=!t?'Steering: my thumb':wheel.on?'Tilt steering: working':wheel.no?'Tilt is blocked here. Tap to try again':'Steering: the phone';b.setAttribute('aria-pressed',t)}
+// starts listening and never stops: a sensor can take a while to wake
+async function useWheel(on){SENS.forEach(([n,f])=>removeEventListener(n,f));wheel.on=wheel.want=wheel.no=false;wheel.zero=wheel.level=null;wheel.lean=wheel.yaw=wheel.pit=0;$('level').classList.add('hide');if(!on)return true;
+  for(const E of[window.DeviceMotionEvent,window.DeviceOrientationEvent])try{if(E&&E.requestPermission)await E.requestPermission()}catch{}
   try{const p=window.claude&&claude.use&&await Promise.race([claude.use('permissions'),new Promise(k=>setTimeout(()=>k(null),4000))]);if(p)await p.request(['motion'])}catch{}
-  try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch{}
-  wheel.seen=0;addEventListener('devicemotion',feel);await new Promise(k=>setTimeout(k,1200));if(!wheel.seen){removeEventListener('devicemotion',feel);return false}return wheel.on=true}
-async function setWheel(v,quiet){set.turn=v;save();paint();const b=$('wheel');const ok=await useWheel(v==='on');b.textContent=v==='on'?'Steering: the phone':'Steering: my thumb';b.setAttribute('aria-pressed',v==='on');
-  if(v==='on'&&S.on)flash(ok?'Tilt to climb or dive. Twist to turn.':'This browser is not sharing movement. Your thumb steers instead.');return ok}
+  wheel.want=true;wheel.seen=0;SENS.forEach(([n,f])=>addEventListener(n,f));for(let i=0;i<50&&!wheel.on&&wheel.want;i++)await new Promise(k=>setTimeout(k,100));wheel.no=!wheel.on;return wheel.on}
+async function setWheel(v){set.turn=v;save();paint();tiltSays();const ok=await useWheel(v==='on');tiltSays();
+  if(v==='on'&&S.on&&!ok&&set.turn==='on')flash(inApp()?'Tilt is blocked inside this app. Open the game in Chrome.':'No tilt from this phone yet. In Chrome, check Site settings, Motion sensors.');return ok}
 
 // --- controls: one thumb anywhere, one lever
 // Second thumb: twist the pair to roll, slide the pair to look around.
@@ -402,11 +410,11 @@ async function goFull(){const d=document.documentElement,f=d.requestFullscreen||
   try{await screen.orientation.lock('landscape')}catch{}}
 const leave=$('leave');leave.addEventListener('click',()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document));
 
-function launch(){if(S.on)return;S.on=true;if(touch&&set.turn==='on'&&!wheel.on)setWheel('on');$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.play('startup',.85);
+function launch(){if(S.on)return;S.on=true;if(touch&&set.turn==='on'&&!wheel.on&&(!wheel.want||wheel.no))setWheel('on');$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.play('startup',.85);
   if(touch&&!isFull())goFull().catch(()=>{});
   setTimeout(()=>{lev.classList.remove('hide');$('gear').classList.remove('hide');$('cruise').classList.remove('hide');$('comm').classList.add('on');$('level').classList.toggle('hide',!wheel.on)},2300)}
-$('go').addEventListener('click',launch);$('wheel').addEventListener('click',()=>setWheel(set.turn==='on'?'off':'on'));$('level').addEventListener('click',()=>{snd.click();center()});
-if(!touch)$('wheel').classList.add('hide');else{const b=$('wheel');b.textContent=set.turn==='on'?'Steering: the phone':'Steering: my thumb';b.setAttribute('aria-pressed',set.turn==='on')}
+$('go').addEventListener('click',launch);$('wheel').addEventListener('click',()=>setWheel(set.turn==='on'&&!wheel.no?'off':'on'));$('level').addEventListener('click',()=>{snd.click();center()});
+if(!touch)$('wheel').classList.add('hide');else{tiltSays();if(set.turn==='on'&&!inApp()&&!(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission))setWheel('on')}
 
 // --- loop
 let DT=1/60,last=0,slow=0,fast=0,frames=0,dead=false,greeted=false,hintOff=0,steered=false;
