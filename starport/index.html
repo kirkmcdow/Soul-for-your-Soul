@@ -27,11 +27,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #ask.on{display:flex}
 #ask button{flex:0 1 auto;min-height:52px;padding:8px 22px;border-radius:26px;border:1.5px solid #ffc65ccc;background:#0b1a1c66;color:#fff6e4;font-size:18px;font-weight:600;text-shadow:0 1px 3px #000}
 #act{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:none;min-height:54px;padding:8px 28px;border-radius:27px;background:var(--gold);color:#2a1a04;font-size:18px;font-weight:800}
-#act.on,#act2.on{display:block}
+#act.on,#act2.on,#back.on{display:block}
+#back{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:none;min-height:46px;padding:6px 20px;border-radius:23px;border:1.5px solid #f7ecd999;background:#0b1a1c99;font-size:16px;font-weight:600}
 #act2{position:absolute;left:50%;top:calc(60% + 66px);transform:translateX(-50%);display:none;min-height:46px;padding:6px 24px;border-radius:23px;border:1.5px solid #f7ecd999;background:#0b1a1c99;font-size:16px;font-weight:600}
 #veil{position:absolute;inset:0;opacity:0;pointer-events:none}
 .foot #radio span{font-size:clamp(21px,6.2vmin,34px);color:#fff6e4d9}
-.foot #radio{top:auto;bottom:calc(78px + env(safe-area-inset-bottom))}
+.foot #radio{background:linear-gradient(90deg,#0000,#050a0ca6 22% 78%,#0000);border-radius:14px;padding:6px 0;top:auto;bottom:calc(78px + env(safe-area-inset-bottom))}
 .foot #act{top:auto;bottom:calc(18px + env(safe-area-inset-bottom))}
 .foot #ask{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
 .down #lever,.down #cruise{display:none!important}
@@ -75,7 +76,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #go:disabled{opacity:.6}
 #panel{z-index:4;position:absolute;right:12px;top:10px;width:min(430px,calc(100% - 24px));max-height:calc(100% - 78px);overflow:auto;touch-action:pan-y;padding:14px 16px;border-radius:14px;background:#0b1a1cf2}
 #panel div.row{display:flex;align-items:center;gap:8px;margin:0 0 8px}
-#panel .row>span{flex:0 0 108px;font-size:14px;font-weight:600}
+#panel h2{margin:4px 0 6px;font-size:15px;font-weight:700;color:var(--gold)}
+#panel output{flex:0 0 30px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+#panel .row>span{flex:0 0 128px;font-size:14px;font-weight:600}
 #panel .row button{flex:1;min-height:44px;border-radius:9px;background:#1d3436;font-size:14px;font-weight:600;padding:4px}
 #panel .row button[aria-pressed=true]{background:var(--gold);color:#2a1a04}
 #panel input[type=range]{flex:1;height:44px;accent-color:var(--gold);touch-action:pan-x}
@@ -97,14 +100,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div id="hint"></div><div id="place"></div><div id="ask"></div>
   <button id="cruise" class="hide" aria-pressed="false">Autopilot</button>
   <div id="away" class="hide"></div>
-  <button id="act"></button><button id="act2"></button>
+  <button id="act"></button><button id="act2"></button><button id="back"></button>
   <div id="lever" class="hide" role="slider" aria-label="Thrust" aria-valuemin="0" aria-valuemax="100" tabindex="0">
     <div class="track"><div class="fill"></div><div class="grip"></div></div><i style="left:12px">Stop</i><i style="right:12px">Warp</i>
   <button id="full" aria-pressed="false">Full screen</button>
   </div>
   <div id="comm"><div class="glass"><div class="tape"></div></div></div>
   <button id="level" class="hide">Level</button>
-  <button id="gear" class="hide" aria-expanded="false">Adjust feel</button>
+  <button id="gear" class="hide" aria-expanded="false">Settings</button>
   <div id="panel" class="hide"></div><button id="leave" class="hide">Exit full screen</button>
   <div id="title">
     <h1>StarPort</h1>

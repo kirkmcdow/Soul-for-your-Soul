@@ -7,6 +7,7 @@ import {PEOPLE,CHATTER,HELLO,AGAIN,AFTER,NEWS,BUZZED,EVENTS,NOTICED,SCENES,CALEN
 import * as snd from './sound.js';
 import {buildArgent,PAD} from './argent.js';
 import {buildViridian} from './viridian.js';
+import {makePilot} from './pilot.js';
 
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),D=Math.PI/180;
 const ease=(dt,k)=>1-Math.exp(-k*dt);
@@ -14,9 +15,9 @@ const touch=matchMedia('(pointer:coarse)').matches,test=location.hash==='#test';
 
 // turn = top turn rate (deg/s) · snap = how fast she answers · grip = how fast her path follows her nose · push = acceleration
 const FEEL={nimble:{turn:74,snap:5.5,grip:5,push:1.7,bank:.62},balanced:{turn:56,snap:3.1,grip:2.5,push:.95,bank:.56},heavy:{turn:38,snap:1.6,grip:1.15,push:.5,bank:.44}};
-const OPT={weight:['Ship',{nimble:'Nimble',balanced:'Balanced',heavy:'Heavy'}],turn:['Steer with',{on:'The phone',off:'My thumb'}],assist:['Helping hand',{on:'On',off:'Off'}],pull:['Drag up',{up:'Nose up',down:'Nose down'}],motion:['Cabin motion',{full:'Full',calm:'Calm'}],music:['Music',{off:'Off',low:'Low',full:'Full'}],voices:['Radio voices',{off:'Off',low:'Low',full:'Full'}],words:['Language',{rough:'Grown-up',family:'Family'}],ship:['Ship sounds',{off:'Off',low:'Low',full:'Full'}]};
-const set={weight:'balanced',assist:'on',turn:'on',sens:6,pull:'up',motion:matchMedia('(prefers-reduced-motion:reduce)').matches?'calm':'full',music:'full',voices:'full',words:'rough',ship:'full'};
-try{const o=JSON.parse(localStorage.getItem('first-flight')||'{}');if(o.v!==2)delete o.turn;for(const k in set)if(OPT[k]&&OPT[k][1][o[k]])set[k]=o[k];if(o.sens>=1&&o.sens<=10)set.sens=+o.sens}catch{}
+const OPT={weight:['Ship',{nimble:'Nimble',balanced:'Balanced',heavy:'Heavy'}],turn:['Steer with',{on:'The phone',off:'My thumb'}],assist:['Helping hand',{on:'On',off:'Off'}],pull:['Drag up',{up:'Nose up',down:'Nose down'}],motion:['Cabin motion',{full:'Full',calm:'Calm'}],view:['On foot',{behind:'Behind me',eyes:'My eyes'}],words:['Language',{rough:'Grown-up',family:'Family'}]};
+const set={weight:'balanced',assist:'on',turn:'on',sens:8,pull:'up',motion:matchMedia('(prefers-reduced-motion:reduce)').matches?'calm':'full',view:'behind',words:'rough',mix:{radio:70,people:75,music:45,ship:45,place:60}};
+try{const o=JSON.parse(localStorage.getItem('first-flight')||'{}');if(o.v!==2)delete o.turn;for(const k in set)if(OPT[k]&&OPT[k][1][o[k]])set[k]=o[k];if(o.sens>=1&&o.sens<=20)set.sens=+o.sens;if(o.mix){for(const k in set.mix)if(o.mix[k]>=0&&o.mix[k]<=100)set.mix[k]=+o.mix[k]}else if(o.music==='off')set.mix.music=0}catch{}
 
 // --- screen. If a phone is locked upright, the picture turns so it is right when you hold it sideways.
 const stage=$('stage');let W=0,H=0,turned=false;
@@ -49,7 +50,7 @@ function arrive(){let z=null,cap=1e9;if(!S.land&&S.flown>14&&!S.inTun){for(const
 const WHERE={home:{name:'Halloway'},there:{name:''}};
 function flight(dt){
   if(S.land){glide(dt);return}
-  const F=FEEL[set.weight],slow=1-clamp((S.speed-8)/82,0,1),mt=F.turn*D*(1+.8*slow-.42*clamp((S.speed-120)/420,0,1)),mp=mt*.95,snap=F.snap*(1+.7*slow);
+  const F=FEEL[set.weight],slow=1-clamp((S.speed-8)/82,0,1),mt=F.turn*D*(1+.3*slow-.42*clamp((S.speed-120)/420,0,1)),mp=mt*.95,snap=F.snap*(1+.7*slow);
   // 1. what you asked for, as a turn rate
   let ty=0,tp=0,m=0;
   const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
@@ -57,7 +58,7 @@ function flight(dt){
   else{if(kx||ky||input.x||input.y){S.aim=S.target=null;if(S.auto)handBack()}
     // steering follows the cockpit, even upside down
     const x0=kx||input.x,y0=(ky||input.y)*(set.pull==='down'&&!ky?-1:1),cs=Math.cos(S.spin),sn=Math.sin(S.spin),x=x0*cs-y0*sn,y=x0*sn+y0*cs;m=Math.min(1,Math.hypot(x,y));const c=m?Math.pow(m,1.55)/m:0;ty=-x*c*mt;tp=y*c*mp}
-  if(wheel.on&&(wheel.yaw||wheel.pit)&&!S.auto){ty=clamp(ty+wheel.yaw*mt,-mt,mt);tp=clamp(tp+wheel.pit*mp,-mp,mp);m=Math.max(m,Math.hypot(wheel.yaw,wheel.pit));if(m>.14)S.aim=S.target=null}
+  if(wheel.on&&(wheel.yaw||wheel.pit)&&!S.auto){ty=clamp(ty+wheel.yaw*mt,-mt*2.1,mt*2.1);tp=clamp(tp+wheel.pit*mp,-mp*1.95,mp*1.95);m=Math.max(m,Math.hypot(wheel.yaw,wheel.pit));if(m>.14)S.aim=S.target=null}
   if(S.docked){ty=tp=0}
   if(S.auto&&!kx&&!ky&&!input.x&&!input.y){const o=S.auto,wp=route(o,tmp),d=S.p.distanceTo(o.p),[a,b]=angles(tmp.sub(S.p).normalize()),dy=wrap(a-S.yaw),dp=b-S.pitch,k=F.snap*.42,off=Math.hypot(dy,dp);
     if(!o.there){ty=clamp(dy*k,-mt,mt);tp=clamp(dp*k,-mp,mp)}
@@ -79,7 +80,7 @@ function flight(dt){
   S.puff+=(clamp(Math.abs(ty-S.yr)+Math.abs(tp-S.pr),0,1)-S.puff)*ease(dt,12);
   S.yaw=wrap(S.yaw+S.yr*dt);S.pitch=clamp(S.pitch+S.pr*dt,-80*D,80*D);
   // she leans into turns by herself, and levels by herself
-  const rt=clamp(S.yr/(F.turn*D),-1.25,1.25)*F.bank;S.rv+=((rt-S.roll)*F.snap*5.5-S.rv*Math.sqrt(F.snap)*3.1)*dt;S.roll+=S.rv*dt;
+  const rt=clamp(S.yr/(F.turn*D),-2,2)*F.bank;S.rv+=((rt-S.roll)*F.snap*5.5-S.rv*Math.sqrt(F.snap)*3.1)*dt;S.roll+=S.rv*dt;
   // two thumbs, twisted: she rolls as long as you hold the twist, then finds level again
   const kr=(keys.KeyQ?1:0)-(keys.KeyE?1:0),tw=S.docked?0:kr||input.twist,rmax=(set.weight==='nimble'?285:set.weight==='heavy'?165:225)*D;
   if(tw||input.duo){S.sr+=(Math.sign(tw)*Math.pow(Math.abs(tw),1.25)*rmax-S.sr)*ease(dt,F.snap*1.9);if(Math.abs(tw)>.25&&!S.rolling){S.rolling=true;snd.play('roll',.55,.9+Math.random()*.2)}}
@@ -238,24 +239,50 @@ function groundStep(dt){GR.t+=dt;const t=GR.t,m=GR.mode;people(dt);plot();
   K.power(S.power,S.t);if(GR.mode!=='foot'&&++tick%4===0){const i=(tick/4)%3;if(i!==1)K.draw(i,{speed:S.speed,want:0,blips,who:radio.cur&&radio.cur.w!=='you'&&radio.cur.w,mouth:radio.mouth,t:S.t,dist:0,goal:GR.W.name,laps:S.laps})}
   const p=GR.mode==='foot'?0:GR.mode==='down'?.3:1;snd.engine(p,S.speed/240,S.load,0,S.puff,GR.mode==='glide'?.2:0,0,0)}
 // one thumb: push to walk, sideways to turn. A second thumb looks around.
-function walk(dt){const w=GR.w,A=GR.A,kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0),x=GR.fade?0:kx||input.x,y=GR.fade?0:ky||input.y;
-  w.turn=(w.turn||0)+(-Math.sign(x)*Math.pow(Math.abs(x),1.5)*1.9-(w.turn||0))*ease(dt,7);w.yaw=wrap(w.yaw+w.turn*dt);w.run=y>.93?Math.min(1,(w.run||0)+dt*.5):Math.max(0,(w.run||0)-dt*2);
-  const sp=(Math.abs(y)<.05?0:Math.sign(y)*Math.pow(Math.abs(y),1.2))*(y<0?2.2:4.3+w.run*2.7);w.v+=(sp-w.v)*ease(dt,6);const ox=w.x,oz=w.z;[w.x,w.z]=A.walk(w.x-Math.sin(w.yaw)*w.v*dt,w.z-Math.cos(w.yaw)*w.v*dt,w.up);const d=Math.hypot(w.x-ox,w.z-oz);
-  w.step+=d;w.bob+=d*3.9;if(w.step>1.62){w.step=0;snd.play(GR.W.step+(Math.random()*4|0),.20+.12*w.run,.92+Math.random()*.16,Math.sin(w.bob)>0?.15:-.15)}
+function walk(dt){const w=GR.w,A=GR.A,kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);let x=GR.fade?0:kx||input.x,y=GR.fade?0:ky||input.y;
+  if(w.trip){if(GR.fade||(Math.abs(x)<.25&&Math.abs(y)<.25)){dash(dt);x=0;y=0;w.v=w.trip?w.trip.v:0}else w.trip=null}
+  const trip=w.trip;if(!trip){w.turn=(w.turn||0)+(-Math.sign(x)*Math.pow(Math.abs(x),1.5)*1.9-(w.turn||0))*ease(dt,7);w.yaw=wrap(w.yaw+w.turn*dt);w.run=y>.93?Math.min(1,(w.run||0)+dt*.5):Math.max(0,(w.run||0)-dt*2);
+  const sp=(Math.abs(y)<.05?0:Math.sign(y)*Math.pow(Math.abs(y),1.2))*(y<0?2.2:4.3+w.run*2.7);w.v+=(sp-w.v)*ease(dt,6)}const ox=trip?trip.ox:w.x,oz=trip?trip.oz:w.z;if(!trip)[w.x,w.z]=A.walk(w.x-Math.sin(w.yaw)*w.v*dt,w.z-Math.cos(w.yaw)*w.v*dt,w.up);const d=Math.hypot(w.x-ox,w.z-oz);
+  const third=set.view==='behind',him=third&&pilot();if(third){const lk=wrap((w.orb||0));him.move(dt,w.v,w.turn,w.hand||0,clamp(lk,-1,1),w.pitch);if(Math.abs(w.v)>.5&&!GR.look)w.orb=(w.orb||0)*Math.exp(-dt*1.6)}
+  w.step+=d;w.bob+=d*3.9;if(third?him.step:w.step>(trip?2.7:1.62)){w.step=0;snd.play(GR.W.step+(Math.random()*4|0),.20+.12*w.run,.92+Math.random()*.16,Math.sin(w.bob)>0?.15:-.15)}
   const f=A.floor(w.x,w.z,w.up);w.y=w.y===undefined?f:w.y+(f-w.y)*ease(dt,12);if(S.t>w.rest&&Math.abs(w.v)>.5)w.pitch*=Math.exp(-dt*.7);
   // when someone is talking to you, you look at them
   const wh=story.busy()?GR.W.face(story.name||''):null,dh=wh?Math.hypot(wh.x-w.x,wh.z-w.z):99,lean=wh&&dh<6&&Math.abs(w.v)<.6&&S.t>w.rest-3;
-  if(lean){const y=Math.atan2(-(wh.x-w.x),-(wh.z-w.z))+(wh.pane?0:.10);w.yaw=wrap(w.yaw+wrap(y-w.yaw)*ease(dt,2.4));w.pitch+=((wh.pane?.02:-.12)-w.pitch)*ease(dt,2.4);if(wh.pane){w.x+=(wh.front.x-w.x)*ease(dt,2);w.z+=(wh.front.z-w.z)*ease(dt,2)}}w.lean=(w.lean||0)+((lean&&!wh.pane?1:0)-(w.lean||0))*ease(dt,1.6);
-  const am=Math.min(1,Math.abs(w.v)/4)*(set.motion==='calm'?.25:1);S.shake=Math.max(0,S.shake-dt*1.7);cam.position.set(w.x+Math.cos(w.yaw)*Math.sin(w.bob/2)*.022*am,w.y+1.66+Math.sin(w.bob)*.034*am+Math.sin(S.t*1.4)*.006,w.z-Math.sin(w.yaw)*Math.sin(w.bob/2)*.022*am);cam.quaternion.setFromEuler(e.set(w.pitch,w.yaw,-w.turn*.012,'YXZ'));cam.fov+=(66+w.run*3-w.lean*clamp(66-Math.atan(.62/Math.max(dh,1.2))*115,0,42)-cam.fov)*ease(dt,4);cam.updateProjectionMatrix()}
+  if(lean){const y=Math.atan2(-(wh.x-w.x),-(wh.z-w.z))+(wh.pane?0:.10);w.yaw=wrap(w.yaw+wrap(y-w.yaw)*ease(dt,2.4));w.pitch+=((wh.pane?.02:-.12)-w.pitch)*ease(dt,2.4);if(wh.pane){const to=third?wh.near:wh.front;w.x+=(to.x-w.x)*ease(dt,2);w.z+=(to.z-w.z)*ease(dt,2)}}w.hand=lean&&wh.pane?1:0;w.lean=(w.lean||0)+((lean&&!wh.pane?1:0)-(w.lean||0))*ease(dt,1.6);
+  const am=Math.min(1,Math.abs(w.v)/4)*(set.motion==='calm'?.25:1);S.shake=Math.max(0,S.shake-dt*1.7);if(third){const L=w.lean,bh=lean&&wh.pane?1:0;w.near=(w.near||0)+(Math.max(L,bh)-(w.near||0))*ease(dt,1.8);const cy=wrap(w.yaw+(w.orb||0));w.cy=w.cy===undefined?cy:wrap(w.cy+wrap(cy-w.cy)*ease(dt,GR.look?14:trip?3.4:5.2));const n=w.near,out=mixn(2.75+Math.min(1.1,Math.abs(w.v)*.08),1.35,n),sh=mixn(.42,.62,n),h=1.62+Math.sin(w.bob)*.012*am,cp=clamp(w.pitch,-.9,.75),hx=w.x+Math.cos(w.cy)*sh,hz=w.z-Math.sin(w.cy)*sh,bx=Math.sin(w.cy)*Math.cos(cp-.10),bz=Math.cos(w.cy)*Math.cos(cp-.10),by=-Math.sin(cp-.10);
+      // never let a wall come between you
+      let k=out;const bad=t=>{const X=hx+bx*t,Z=hz+bz*t,Y=w.y+h+by*t;if(Y<A.floor(X,Z,w.up)+.28)return true;if(w.up)return Math.hypot(X,Z+212)<3.1;for(const B of A.blocks)if(B[2]>1&&Math.hypot(X-B[0],Z-B[1])<B[2]+.12)return true;return A.solid?A.solid(X,Y,Z):false};for(let t=.3;t<=out;t+=.18)if(bad(t)){k=Math.max(.35,t-.25);break}w.cd=w.cd===undefined?k:k<w.cd?w.cd+(k-w.cd)*ease(dt,18):w.cd+(k-w.cd)*ease(dt,2.6);
+      cam.position.set(hx+bx*w.cd,w.y+h+by*w.cd,hz+bz*w.cd);cam.quaternion.setFromEuler(e.set(cp,w.cy,-w.turn*.010,'YXZ'));him.g.position.set(w.x,w.y,w.z);him.g.rotation.y=w.yaw+Math.PI;him.g.visible=w.cd>.55;A.eye=eyeV.set(w.x,w.y+1.6,w.z);A.lamp=lampV.copy(cam.position).lerp(A.eye,.35)}
+    else{if(GR.him)GR.him.g.visible=false;A.eye=A.lamp=null;cam.position.set(w.x+Math.cos(w.yaw)*Math.sin(w.bob/2)*.022*am,w.y+1.66+Math.sin(w.bob)*.034*am+Math.sin(S.t*1.4)*.006,w.z-Math.sin(w.yaw)*Math.sin(w.bob/2)*.022*am);cam.quaternion.setFromEuler(e.set(w.pitch,w.yaw,-w.turn*.012,'YXZ'));}cam.fov+=((third?62:66)+(trip?Math.min(12,trip.v*.75):w.run*3)-w.lean*clamp(66-Math.atan(.62/Math.max(dh,1.2))*115,0,third?20:42)-cam.fov)*ease(dt,4);cam.updateProjectionMatrix()}
+const mixn=(a,b,t)=>a+(b-a)*t,eyeV=V(0,0,0),lampV=V(0,0,0);
+// one pilot, carried from world to world and lit by each world's own light
+function pilot(){if(!GR.him){GR.him=makePilot()}const A=GR.A;if(GR.him.at!==A){GR.him.at=A;A.scene.add(GR.him.g);GR.him.mats.forEach(m=>{delete m.onBeforeCompile;delete m.customProgramCacheKey;if(A.dye)A.dye(m);m.needsUpdate=true})}return GR.him}
+// --- the quickest clear way back to Wren, at a sprint
+function wayBack(){const w=GR.w,A=GR.A,c=2,X0=-130,Z0=-240,nx=131,nz=191,id=(x,z)=>Math.round((z-Z0)/c)*nx+Math.round((x-X0)/c),px=i=>X0+(i%nx)*c,pz=i=>Z0+(i/nx|0)*c,ok=new Int8Array(nx*nz),free=i=>{if(!ok[i]){const x=px(i),z=pz(i),[a,b]=A.walk(x,z,false);ok[i]=Math.hypot(a-x,b-z)<.05?1:-1}return ok[i]>0};
+  const near=(x,z)=>{let b=-1,d=1e9;const i=id(x,z);for(let q=-4;q<=4;q++)for(let p=-4;p<=4;p++){const j=i+q*nx+p;if(j<0||j>=nx*nz||!free(j))continue;const e=Math.hypot(px(j)-x,pz(j)-z);if(e<d){d=e;b=j}}return b},from=near(w.x,w.z),to=near(3.2,113.4);if(from<0||to<0)return null;
+  const D=new Float32Array(nx*nz).fill(1e9),P=new Int32Array(nx*nz).fill(-1),Q=[[from,0]];D[from]=0;const N=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]],H=i=>Math.hypot(px(i)-px(to),pz(i)-pz(to))/c;
+  const push=(i,f)=>{let k=Q.length;Q.push([i,f]);while(k){const p=(k-1)>>1;if(Q[p][1]<=Q[k][1])break;[Q[p],Q[k]]=[Q[k],Q[p]];k=p}},pop=()=>{const t=Q[0],l=Q.pop();if(Q.length){Q[0]=l;let k=0;for(;;){let a=k*2+1;if(a>=Q.length)break;if(a+1<Q.length&&Q[a+1][1]<Q[a][1])a++;if(Q[k][1]<=Q[a][1])break;[Q[k],Q[a]]=[Q[a],Q[k]];k=a}}return t};
+  while(Q.length){const[i]=pop();if(i===to)break;const a=i%nx,b=i/nx|0;for(const[p,q,l]of N){const X=a+p,Z=b+q;if(X<0||Z<0||X>=nx||Z>=nz)continue;const j=Z*nx+X;if(!free(j)||(p&&q&&(!free(b*nx+X)||!free(Z*nx+a))))continue;const d=D[i]+l;if(d<D[j]){D[j]=d;P[j]=i;push(j,d+H(j))}}}
+  if(P[to]<0&&from!==to)return null;let L=[];for(let i=to;i>=0;i=P[i])L.unshift([px(i),pz(i)]);L[0]=[w.x,w.z];L[L.length-1]=[3.2,113.4];
+  // pull it straight, then round the corners
+  const clear=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.7);for(let k=1;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n,[p,q]=A.walk(x,z,false);if(Math.hypot(p-x,q-z)>.05)return false}return true},O=[L[0]];for(let i=0;i<L.length-1;){let j=Math.min(L.length-1,i+60);while(j>i+1&&!clear(L[i],L[j]))j--;O.push(L[j]);i=j}
+  L=O;for(let t=0;t<3;t++){const R=[L[0]];for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],m=Math.min(.25,5/Math.max(.1,Math.hypot(b[0]-a[0],b[1]-a[1])));if(i)R.push([a[0]+(b[0]-a[0])*m,a[1]+(b[1]-a[1])*m]);if(i<L.length-2)R.push([b[0]+(a[0]-b[0])*m,b[1]+(a[1]-b[1])*m])}R.push(L.at(-1));L=R}
+  const S0=[0];for(let i=1;i<L.length;i++)S0.push(S0[i-1]+Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]));return{L,S:S0,s:0,v:Math.max(0,w.v||0),len:S0.at(-1),i:0,ox:w.x,oz:w.z}}
+const onWay=(t,s)=>{s=clamp(s,0,t.len);let i=t.i;while(i<t.S.length-2&&t.S[i+1]<s)i++;const k=(s-t.S[i])/Math.max(1e-4,t.S[i+1]-t.S[i]);return[t.L[i][0]+(t.L[i+1][0]-t.L[i][0])*k,t.L[i][1]+(t.L[i+1][1]-t.L[i][1])*k,i]};
+function dash(dt){const w=GR.w,t=w.trip,left=t.len-t.s;t.v+=(Math.min(16,2.2+left*1.15)-t.v)*ease(dt,1.7);t.ox=w.x;t.oz=w.z;t.s+=t.v*dt;const[x,z,i]=onWay(t,t.s);t.i=i;[w.x,w.z]=GR.A.walk(x,z,false);const[a,b]=onWay(t,t.s+3+t.v*.35);
+  if(Math.hypot(a-w.x,b-w.z)>.6){const y=wrap(Math.atan2(-(a-w.x),-(b-w.z))-w.yaw),y0=w.yaw;w.yaw=wrap(w.yaw+y*ease(dt,6));w.turn=wrap(w.yaw-y0)/dt*.5}w.run=1;w.pitch+=(0-w.pitch)*ease(dt,2);
+  if(left<.4){w.trip=null;w.v=0;w.run=0;w.yaw=wrap(w.yaw)}}
+function goBack(){const w=GR.w;if(GR.mode!=='foot'||GR.fade)return;snd.click();if(w.trip){w.trip=null;return}const run=()=>{const t=wayBack();if(!t){dip(()=>Object.assign(w,{x:3.2,z:113.4,y:undefined,v:0}));return}w.orb=0;w.trip=t};
+  if(w.up)dip(()=>{Object.assign(w,{x:0,z:-201.5,yaw:Math.PI,pitch:0,up:false,y:undefined,cd:undefined,cy:undefined,v:0});run()});else run()}
 // what you can do from where you are standing
 const notice=k=>{GR.seen[k]=true;clearChat();radio.q.push({w:'you',t:NOTICED[k],k:'you-'+k});snd.click()};
 const boardAt=b=>({x:0,z:120,r:7.6,l:!b&&'Board Wren',go:()=>dip(()=>{GR.A.wren.visible=false;mode('down');S.p.copy(GD);snd.play('startup',.4)})});
 const argentSpots=()=>{const f=flags,s=GR.seen,b=story.busy();return GR.w.up?[
     {x:GR.A.tomas.g.position.x,z:GR.A.tomas.g.position.z,r:4.2,l:!b&&!f.nineLit&&!f.nineDark&&'Talk to him',go:()=>scene('tomas')},
-    {x:-3.2,z:-206.4,r:3.2,l:!b&&'Go down',go:()=>dip(()=>{Object.assign(GR.w,{x:0,z:-201.5,yaw:Math.PI,pitch:0,up:false,y:undefined,v:0})})},
+    {x:-3.2,z:-206.4,r:3.2,l:!b&&'Go down',go:()=>dip(()=>{Object.assign(GR.w,{x:0,z:-201.5,yaw:Math.PI,pitch:0,up:false,y:undefined,cd:undefined,cy:undefined,orb:0,v:0})})},
     {x:3,z:-217.5,r:3,l:!b&&!s.view&&'Look out',go:()=>notice('view')}]:[
     {x:-6,z:-14,r:4.2,l:!b&&(!f.metVera?'Talk to her':f.nineLit&&!s.lit?'Talk to her':f.nineDark&&!s.dk?'Talk to her':''),go:()=>{if(!f.metVera)scene('vera');else if(f.nineLit){s.lit=1;scene('veraLit')}else{s.dk=1;scene('veraDark')}}},
-    {x:0,z:-204,r:7,l:!b&&'Take the lift up',go:()=>dip(()=>{Object.assign(GR.w,{x:-2.6,z:-206.6,yaw:Math.PI-.25,pitch:-.06,up:true,y:undefined,v:0});snd.play('hall',0)})},
+    {x:0,z:-204,r:7,l:!b&&'Take the lift up',go:()=>dip(()=>{Object.assign(GR.w,{x:-2.6,z:-206.6,yaw:Math.PI-.25,pitch:-.06,up:true,y:undefined,cd:undefined,cy:undefined,orb:0,v:0});snd.play('hall',0)})},
     {x:16.6,z:1.2,r:3,l:!b&&!s.door&&'Look closer',go:()=>notice('door')},{x:-17.4,z:-.6,r:3,l:!b&&!s.boots&&'Look closer',go:()=>notice('boots')},{x:8,z:-26,r:3.2,l:!b&&!s.table&&'Look closer',go:()=>notice('table')},{x:-1,z:28,r:5,l:!b&&!s.shore&&'Watch the water',go:()=>notice('shore')},
     boardAt(b)]};
 const viridianSpots=()=>{const f=flags,s=GR.seen,b=story.busy(),A=GR.A,a=A.ansel.g.position,P=A.panes,near=(k,n)=>({x:P[k].p.x,z:P[k].p.z,r:3.3,l:!b&&'Lay your hand on it',go:()=>scene(n)}),done=f.junoTook||f.junoKept;return[
@@ -273,10 +300,10 @@ const WORLDS={
     marks:()=>{const f=flags;if(f.metAnsel&&!GR.A.atOld&&GR.w.z<8)GR.A.stand(true);return!f.metAnsel?[V(5.4,4.6,25.6),'Someone is there']:!f.junoTook&&!f.junoKept?[V(-3,9,-70),'The old tree']:[V(0,9,120),'Wren']}}};
 const SPOTS=()=>GR.W.spots();
 let here=null;
-function groundOffer(){let t='',t2='';here=null;if(!GR.fade){if(GR.mode==='down'){t='Step outside';t2=story.busy()?'':'Take off'}else if(GR.mode==='foot'){let bd=1e9;for(const s of SPOTS()){const d=Math.hypot(GR.w.x-s.x,GR.w.z-s.z);if(s.l&&d<s.r&&d<bd){bd=d;here=s}}if(here)t=here.l}}button('act',t);button('act2',t2)}
-function groundAct(){if(GR.fade)return;if(GR.mode==='down')dip(()=>{GR.A.wren.visible=true;Object.assign(GR.w,{x:5.6,z:114.5,yaw:.12,pitch:.05,up:false,y:undefined,v:0});mode('foot');if(!GR.taught){GR.taught=1;flash(touch?'One thumb to walk and turn. A second thumb looks around.':'Arrow keys to walk')}});else if(here)here.go()}
+function groundOffer(){let t='',t2='';here=null;if(!GR.fade){if(GR.mode==='down'){t='Step outside';t2=story.busy()?'':'Take off'}else if(GR.mode==='foot'){let bd=1e9;for(const s of SPOTS()){const d=Math.hypot(GR.w.x-s.x,GR.w.z-s.z);if(s.l&&d<s.r&&d<bd){bd=d;here=s}}if(here)t=here.l}}const w=GR.w,far=GR.mode==='foot'&&!GR.fade&&story.phase!=='choose'&&(w.up||Math.hypot(w.x,w.z-120)>13);button('act',w.trip?'':t);button('act2',t2);button('back',GR.mode==='foot'&&w.trip?'Stop here':far?'Return to ship':'')}
+function groundAct(){if(GR.fade)return;if(GR.mode==='down')dip(()=>{GR.A.wren.visible=true;Object.assign(GR.w,{x:5.6,z:114.5,yaw:.12,pitch:.05,up:false,y:undefined,v:0,cd:undefined,cy:undefined,orb:0,trip:null});mode('foot');if(!GR.taught){GR.taught=1;flash(touch?'One thumb walks and turns. A second thumb looks around him.':'Arrow keys to walk')}});else if(here)here.go()}
 function groundAct2(){if(GR.mode==='down'&&!GR.fade){snd.play('release',.6);snd.play('entry',.5,1.1);mode('rise')}}
-$('act2').addEventListener('click',groundAct2);
+$('act2').addEventListener('click',groundAct2);$('back').addEventListener('click',goBack);
 function groundMarks(){['mark','tag','aim'].forEach(i=>$(i).style.opacity=0);const pn=$('place');pn.style.opacity=0;if(GR.mode!=='foot'||story.busy())return;const g=GR.W.marks();if(!g)return;const d=Math.hypot(GR.w.x-g[0].x,GR.w.z-g[0].z);if(d>13&&!px(g[0],s2)){pn.textContent=g[1];pn.style.opacity=.85;pn.style.transform=`translate(${s2.x}px,${s2.y}px)`}}
 
 // --- what your body feels
@@ -331,10 +358,11 @@ function feel(ev){const g=ev.accelerationIncludingGravity;if(!g||g.x===null||g.x
 function steerWheel(dt){if(!wheel.on||performance.now()-wheel.seen>1500){wheel.lean=wheel.yaw=wheel.pit=0;return}
   // Twist left or right: she rolls and turns that way, as much as you twist. Top edge away: nose down. Top edge back: nose up.
   if(wheel.zero===null||S.docked){wheel.zero=wheel.a;wheel.level=wheel.tip}
-  const q=set.sens/6,d=wrap(wheel.a-wheel.zero),f=wheel.tip-wheel.level,cv=(x,dead,full)=>Math.sign(x)*Math.pow(clamp((Math.abs(x)-dead/q)*q/full,0,1),1.2);
-  // it slowly learns how you like to hold it, but only while you hold it still
-  if(Math.abs(d)<.07)wheel.zero=wrap(wheel.zero+d*dt*.18);if(Math.abs(f)<.06)wheel.level+=f*dt*.18;
-  const y=cv(d,.028,.50),p=cv(f,.028,.36);wheel.yaw=-y;wheel.pit=-p;wheel.lean+=(y*.62-wheel.lean)*ease(dt,10);
+  // gentle and exact near level; the further you go, the faster it builds: hard turns, steep dives
+  const q=set.sens/6,d=wrap(wheel.a-wheel.zero),f=wheel.tip-wheel.level,cv=(x,full,top)=>{const u=clamp((Math.abs(x)*q-.010)/full,0,1);return Math.sign(x)*top*(.17*u+.83*Math.pow(u,2.15))};
+  // it learns your level only while you hold it very nearly there
+  if(Math.abs(d)<.018)wheel.zero=wrap(wheel.zero+d*dt*.12);if(Math.abs(f)<.018)wheel.level+=f*dt*.12;
+  const y=cv(d,.50,2.1),p=cv(f,.40,1.95);wheel.yaw=-y;wheel.pit=-p;wheel.lean+=(clamp(y,-1,1)*.62-wheel.lean)*ease(dt,10);
   if(S.auto&&(Math.abs(y)>.5||Math.abs(p)>.5))handBack()}
 const center=()=>{wheel.zero=wheel.level=null;flash('This is level now')};
 const SENS=[['devicemotion',feel],['deviceorientation',feelAngle]];
@@ -363,7 +391,7 @@ const pair=()=>{const[a,b]=[...pts.values()].sort((u,v)=>u.id-v.id);return{a:Mat
 view.addEventListener('pointerdown',ev=>{if(!S.on||pts.size>1)return;panel.classList.add('hide');$('gear').setAttribute('aria-expanded','false');try{view.setPointerCapture(ev.pointerId)}catch{}const p=local(ev);p.id=ev.pointerId;pts.set(ev.pointerId,p);
   if(pts.size===1||(GR.mode==='foot'&&GR.look)){input.held=true;if(S.flown>0&&story.phase!=='until')hint('');solo(p);if(ev.button===2)duo={mouse:true,x:p.x,y:p.y},input.duo=true,ringOff()}else if(GR.mode==='foot')GR.look={id:ev.pointerId,x:p.x,y:p.y};else{ringOff();input.x=input.y=0;moved=99;duo=pair();input.duo=true}});
 view.addEventListener('pointermove',ev=>{const p=pts.get(ev.pointerId);if(!p)return;Object.assign(p,local(ev));
-  if(GR.look&&GR.look.id===ev.pointerId){const w=GR.w,l=GR.look;w.yaw-=(p.x-l.x)*.0052;w.pitch=clamp(w.pitch-(p.y-l.y)*.0042,-1.1,1.25);w.rest=S.t+4;l.x=p.x;l.y=p.y;return}
+  if(GR.look&&GR.look.id===ev.pointerId){const w=GR.w,l=GR.look;if(set.view==='behind')w.orb=wrap((w.orb||0)-(p.x-l.x)*.0062);else w.yaw-=(p.x-l.x)*.0052;w.pitch=clamp(w.pitch-(p.y-l.y)*.0042,-1.1,1.25);w.rest=S.t+4;l.x=p.x;l.y=p.y;return}
   if(duo){const n=duo.mouse?{x:p.x,y:p.y,a:0}:pair(),d=duo.mouse?0:wrap(n.a-duo.a),t=clamp((Math.abs(d)-.12)/.62,0,1);input.twist=-Math.sign(d)*t;
     const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-16),k=1-clamp(t*1.6,0,1);input.lx=clamp(-dz(n.x-duo.x)/(W*.2),-1,1)*1.6*k;input.ly=clamp(-dz(n.y-duo.y)/(H*.3),-1,1)*.75*k;return}
   const r=R();let dx=p.x-ox,dy=p.y-oy,l=Math.hypot(dx,dy);moved=Math.max(moved,l);
@@ -391,10 +419,12 @@ document.addEventListener('contextmenu',ev=>ev.preventDefault());
 const hint=t=>{const h=$('hint');if(t)h.textContent=t;h.style.opacity=t?1:0};
 
 const panel=$('panel');
-panel.innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<div class="row" role="group" aria-label="${n}"><span>${n}</span>${Object.entries(o).map(([v,l])=>`<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`).join('');{const d=document.createElement('div');d.className='row';d.innerHTML='<span><label for="sens">Phone sensitivity</label></span><input id="sens" type="range" min="1" max="10" step="1">';panel.querySelector('[aria-label="Steer with"]').after(d);const x=d.querySelector('input');x.value=set.sens;x.addEventListener('input',()=>{set.sens=+x.value;save()})}panel.append($('leave'));{const c=document.createElement('p');c.style.cssText='margin:8px 0 0;font-size:13px;opacity:.75';c.textContent='Recorded voices made with Pocket TTS by Kyutai (CC BY 4.0). All speakers are invented.';panel.append(c)}
+panel.innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<div class="row" role="group" aria-label="${n}"><span>${n}</span>${Object.entries(o).map(([v,l])=>`<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`).join('');{const d=document.createElement('div');d.className='row';d.innerHTML='<span><label for="sens">Phone sensitivity</label></span><input id="sens" type="range" min="1" max="20" step="1"><output></output>';panel.querySelector('[aria-label="Steer with"]').after(d);const x=d.querySelector('input');const u=x.nextElementSibling;x.value=u.textContent=set.sens;x.addEventListener('input',()=>{set.sens=+x.value;u.textContent=x.value;save()});
+  const box=document.createElement('div');box.innerHTML='<h2>Sound mix</h2>'+[['radio','Radio chatter'],['people','People you meet'],['music','Music'],['ship','Engine and ship'],['place','Places, footsteps']].map(([k,n])=>`<div class="row"><span><label for="mix-${k}">${n}</label></span><input id="mix-${k}" data-mix="${k}" type="range" min="0" max="100" step="1"><output></output></div>`).join('')+'<h2>Flying and walking</h2>';panel.prepend(box);
+  box.querySelectorAll('input').forEach(i=>{const k=i.dataset.mix,w=i.nextElementSibling,p=()=>w.textContent=i.value;i.value=set.mix[k];p();i.addEventListener('input',()=>{set.mix[k]=+i.value;p();snd.level(k,set.mix[k]);save()});i.addEventListener('change',()=>snd.sample(k))})}panel.append($('leave'));{const c=document.createElement('p');c.style.cssText='margin:8px 0 0;font-size:13px;opacity:.75';c.textContent='Recorded voices made with Pocket TTS by Kyutai (CC BY 4.0). All speakers are invented.';panel.append(c)}
 const save=()=>{try{localStorage.setItem('first-flight',JSON.stringify({...set,v:2}))}catch{}};
 const paint=()=>panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',set[b.dataset.k]===b.dataset.v));paint();
-panel.addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;const{k,v}=b.dataset;if(k==='turn'){setWheel(v);return}set[k]=v;paint();if(k==='music'||k==='voices'||k==='ship')snd.level(k,v);if(k==='cast')snd.cast(v).then(ok=>{if(!ok&&v==='claude'){set.cast='actors';snd.cast('actors');paint();flash('Claude voices are not available here')}});save()});
+panel.addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;const{k,v}=b.dataset;if(k==='turn'){setWheel(v);return}set[k]=v;paint();if(k==='cast')snd.cast(v).then(ok=>{if(!ok&&v==='claude'){set.cast='actors';snd.cast('actors');paint();flash('Claude voices are not available here')}});save()});
 $('gear').addEventListener('click',()=>{const h=panel.classList.toggle('hide');$('gear').setAttribute('aria-expanded',!h)});
 
 // full screen. Some apps refuse it, so say what to do instead of failing silently.
@@ -410,7 +440,7 @@ async function goFull(){const d=document.documentElement,f=d.requestFullscreen||
   try{await screen.orientation.lock('landscape')}catch{}}
 const leave=$('leave');leave.addEventListener('click',()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document));
 
-function launch(){if(S.on)return;S.on=true;if(touch&&set.turn==='on'&&!wheel.on&&(!wheel.want||wheel.no))setWheel('on');$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.play('startup',.85);
+function launch(){if(S.on)return;S.on=true;if(touch&&set.turn==='on'&&!wheel.on&&(!wheel.want||wheel.no))setWheel('on');$('title').classList.add('hide');snd.start();for(const k in set.mix)snd.level(k,set.mix[k]);snd.play('startup',.85);
   if(touch&&!isFull())goFull().catch(()=>{});
   setTimeout(()=>{lev.classList.remove('hide');$('gear').classList.remove('hide');$('cruise').classList.remove('hide');$('comm').classList.add('on');$('level').classList.toggle('hide',!wheel.on)},2300)}
 $('go').addEventListener('click',launch);$('wheel').addEventListener('click',()=>setWheel(set.turn==='on'&&!wheel.no?'off':'on'));$('level').addEventListener('click',()=>{snd.click();center()});
@@ -438,6 +468,6 @@ $('view').addEventListener('webglcontextlost',ev=>{ev.preventDefault();dead=true
 [0,1,2].forEach(i=>K.draw(i,{speed:0,want:0,blips,t:0,dist:0,laps:0,mouth:0}));
 setLever(0);snd.preload();
 const awake=()=>{$('go').disabled=false;$('go').textContent=touch?'Fly full screen':'Start engines'};
-if(test)window.G={GR,descend,groundAct,groundAct2,groundOffer,SPOTS,wheel,feel,useWheel,engage,land,act,route,HOME,story,scene,flags,pts,cam2,S,set,world,K,input,step,draw,launch,setLever,radio,cam,renderer,pointAt};
+if(test)window.G={GR,goBack,descend,groundAct,groundAct2,groundOffer,SPOTS,wheel,feel,useWheel,engage,land,act,route,HOME,story,scene,flags,pts,cam2,S,set,world,K,input,step,draw,launch,setLever,radio,cam,renderer,pointAt};
 else requestAnimationFrame(t=>{last=t;requestAnimationFrame(loop)});
 awake();
