@@ -2,6 +2,7 @@
 // Built only when you come near. Units are metres. The sea is at y = 0.
 import * as THREE from './three.js';
 import {merge} from './world.js';
+import {personIn,makeWren} from './figures.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let sd=91;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},pick=a=>a[rnd()*a.length|0];
 export const PAD=V(0,3.2,120),SUN2=V(-.62,.20,-.76).normalize(),TOWER=V(0,0,-212),TOP=46;
@@ -20,7 +21,7 @@ const surf=(x,z)=>{let wsum=0,hs=0,dmin=1e9;const add=(d,h)=>{const w=1/(Math.ma
 export const ground=(x,z)=>surf(x,z);
 
 export function buildArgent(renderer,small,glow){
-  const scene=new THREE.Scene(),A={scene,blocks:[],spots:[],lit:false};
+  const scene=new THREE.Scene(),A={scene,sun:SUN2,blocks:[],spots:[],lit:false};
   // --- sky: dusk under the gas giant
   const sky=new THREE.Scene();
   sky.add(new THREE.Mesh(new THREE.BoxGeometry(10,10,10),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{sun:{value:SUN2}},
@@ -97,23 +98,9 @@ export function buildArgent(renderer,small,glow){
   add(merge(dark),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.15,metalness:.4}),false);const dimWin=scene.children[scene.children.length-1].material;dimWin.emissive.set('#ffae5c');dimWin.emissiveIntensity=0;
   const w2=merge(warm);for(let i=0;i<w2.attributes.color.array.length;i++)w2.attributes.color.array[i]*=1.7;add(w2,new THREE.MeshBasicMaterial({vertexColors:true}),false);const globes=add(merge(GL),new THREE.MeshBasicMaterial({color:'#17130f'}),false);
   // --- Wren, seen from outside at last
-  {const g=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color:'#e9dcc0',roughness:.35,metalness:.2,clearcoat:.8}),red=new THREE.MeshPhysicalMaterial({color:'#a5432c',roughness:.4,clearcoat:.8}),gl=new THREE.MeshPhysicalMaterial({color:'#20343a',roughness:.04,metalness:.7,clearcoat:1});const p=(geo,m,x,y,z,rx=0,ry=0,rz=0,s=[1,1,1])=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(...s);o.castShadow=true;g.add(o);return o};
-   p(new THREE.SphereGeometry(1,40,24),paint,0,0,-.4,0,0,0,[1.35,.98,4.3]);p(new THREE.SphereGeometry(1,32,20,0,2*PI,0,PI/2),gl,0,.42,-1.1,0,0,0,[1.02,.95,1.7]);p(new THREE.TorusGeometry(1.03,.05,8,48),brass,0,.44,-1.1,PI/2,0,0,[1,1.66,1]);[0,1].forEach(k=>p(new THREE.TorusGeometry(.96,.045,8,30,PI),brass,0,.44,-1.7+k*1.2,0,0,0));
-   p(new THREE.BoxGeometry(7.4,.14,1.6),paint,0,-.25,.6);p(new THREE.BoxGeometry(7.42,.15,.28),red,0,-.25,.1);p(new THREE.BoxGeometry(.12,1.5,1.3),red,0,1.1,2.9,-.35);[-1,1].forEach(s=>{p(new THREE.CapsuleGeometry(.46,2.7,8,22),paint,s*3.2,-.2,.5,PI/2);p(new THREE.TorusGeometry(.43,.07,8,28),brass,s*3.2,-.2,-1.25);p(new THREE.CylinderGeometry(.3,.4,.4,20),brass,s*3.2,-.2,2.2,PI/2);p(new THREE.CylinderGeometry(.05,.07,1.3,8),brass,s*1.1,-1.15,1.3);p(new THREE.CylinderGeometry(.3,.34,.1,16),brass,s*1.1,-1.75,1.3)});p(new THREE.CylinderGeometry(.05,.07,1.2,8),brass,0,-1.15,-2.1);p(new THREE.CylinderGeometry(.3,.34,.1,16),brass,0,-1.7,-2.1);p(new THREE.CylinderGeometry(.03,.05,1.3,8),brass,0,-.1,-5.1,PI/2);
-   g.position.set(0,5.1,120);g.rotation.y=0;scene.add(g);A.wren=g;A.blocks.push([0,120,3.4])}
+  {const g=makeWren(brass);g.position.set(0,5.1,120);scene.add(g);A.wren=g;A.blocks.push([0,120,3.4])}
   // --- the people who stayed
-  const person=({skin,hair,coat,trim,style,h=1})=>{const g=new THREE.Group(),mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r}),sk=mat(skin,.6),ct=mat(coat),hr=mat(hair,.9),tr=mat(trim);const o=(geo,m,x,y,z,p=g)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q};
-    o(new THREE.LatheGeometry([[.30,.12],[.285,.5],[.215,.92],[.235,1.2],[.215,1.36],[.10,1.45],[0,1.46]].map(a=>new THREE.Vector2(...a)),22),ct,0,0,0).scale.z=.74;[-.1,.1].forEach(x=>o(new THREE.BoxGeometry(.12,.14,.27),mat('#2a211c'),x,.07,.03));o(new THREE.TorusGeometry(.125,.05,8,20),tr,0,1.445,.01).rotation.x=PI/2-.12;
-    const head=new THREE.Group();head.position.set(0,1.615,.02);g.add(head);
-    const ga=(x,y,cx,cy,sx,sy)=>Math.exp(-((x-cx)**2)/(sx*sx)-((y-cy)**2)/(sy*sy));
-    {const hg=new THREE.SphereGeometry(1,72,56),a=hg.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i),y=a.getY(i),z=a.getZ(i);const f=clamp(z*1.6,0,1),ax=Math.abs(x);let w=1-(y<0?.30*y*y+.10*-y:.06*y*y),dz=0;
-       dz+=.17*ga(x,y,0,.28,.62,.13)*f-.17*ga(ax,y,.36,.10,.19,.13)*f+.07*ga(ax,y,.52,-.10,.22,.2)*f;const nt=clamp((.22-y)/.44,0,1);if(y>-.26&&y<.24)dz+=(.05+.30*nt)*Math.exp(-(x*x)/(.012+.02*nt))*f*clamp((y+.26)/.06,0,1);dz+=.055*ga(x,y,0,-.40,.24,.055)*f+.05*ga(x,y,0,-.50,.2,.05)*f-.06*ga(x,y,0,-.445,.26,.02)*f+.11*ga(x,y,0,-.78,.26,.17)*f;
-       a.setXYZ(i,x*w*.079,y*.118,(z*(1-.05*Math.max(0,-y))+dz)*.096)}hg.computeVertexNormals();o(hg,sk,0,0,0,head)}
-    const white=mat('#e9e0d4',.25),iris=mat('#3b2417',.12);[-1,1].forEach(q=>{o(new THREE.SphereGeometry(.0125,16,12),white,q*.0285,.011,.0725,head);o(new THREE.SphereGeometry(.0062,12,10),iris,q*.0280,.0105,.0805,head);const lid=o(new THREE.SphereGeometry(.0142,18,10,0,2*PI,0,PI*.40),sk,q*.0285,.011,.0725,head);lid.rotation.x=.62;const br=o(new THREE.CapsuleGeometry(.0036,.026,4,8),hr,q*.030,.0345,.0905,head);br.rotation.z=PI/2-q*.16;o(new THREE.SphereGeometry(.018,12,10),sk,q*.078,.0,.0,head).scale.set(.35,1,.6)});
-    const lip=o(new THREE.SphereGeometry(.018,16,10),mat(new THREE.Color(skin).lerp(new THREE.Color('#8a2f2a'),.35),.5),0,-.052,.0815,head);lip.scale.set(1,.2,.35);g.lip=lip;o(new THREE.CylinderGeometry(.045,.055,.12,16),sk,0,-.13,-.012,head);
-    const cap=o(new THREE.SphereGeometry(.1,40,24,0,2*PI,0,PI*.56),hr,0,.018,-.016,head);cap.scale.set(.88,1.13,1.02);cap.rotation.x=-.46;if(style==='bun')o(new THREE.SphereGeometry(.046,18,14),hr,0,.085,-.105,head);if(style==='beard'){const b=o(new THREE.SphereGeometry(.076,32,18,0,2*PI,PI*.56,PI*.44),hr,0,-.036,.022,head);b.scale.set(.98,1.32,.98)}
-    o(new THREE.CapsuleGeometry(.115,.26,8,20),ct,0,1.335,-.005).rotation.z=PI/2;{const t=o(new THREE.TorusGeometry(.105,.042,12,30),tr,0,1.455,.0);t.rotation.x=PI/2-.18;const e2=o(new THREE.CapsuleGeometry(.036,.42,6,12),tr,.06,1.20,.165);e2.rotation.set(-.10,0,.06)}
-    const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.225,1.33,0);o(new THREE.CapsuleGeometry(.055,.46,6,12),ct,0,-.27,0,a);o(new THREE.SphereGeometry(.05,12,10),sk,0,-.56,.01,a);a.rotation.z=s*.12;g.add(a);return a});g.scale.setScalar(h);scene.add(g);return{g,head,arms,lip:g.lip,t:rnd()*9}};
+  const person=personIn(scene);
   A.vera=person({skin:'#c99d80',hair:'#efece4',coat:'#8c3b2e',trim:'#e6d3ab',style:'bun',h:.94});A.vera.g.position.set(-6,surf(-6,-14),-14);A.vera.face=.35;
   A.tomas=person({skin:'#7d553d',hair:'#3a322c',coat:'#a98436',trim:'#efe0c0',style:'beard',h:1.03});A.tomas.g.position.set(4.6,ty+TOP+.35,-209.6);A.tomas.face=PI*.75;
   const far=[person({skin:'#a8734f',hair:'#2a211c',coat:'#33565a',trim:'#d29a3c',style:'short'}),person({skin:'#e0b08a',hair:'#8d8377',coat:'#4d3a55',trim:'#e6d3ab',style:'bun',h:.9})];far[0].g.position.set(-27,surf(-27,-49),-49);far[0].face=2;far[1].g.position.set(24,surf(24,-45),-45);far[1].face=-1;const ppl=[A.vera,A.tomas,...far];
@@ -133,7 +120,7 @@ export function buildArgent(renderer,small,glow){
   const m4=new THREE.Matrix4(),q0=new THREE.Quaternion(),pv=V(0,0,0),sv=V(0,0,0),col=new THREE.Color(),on=new THREE.Color(2.3,1.45,.7),off=new THREE.Color('#17130f');let t=0;A.k=0;
   A.ignite=()=>{A.lit=true};
   const fill=new THREE.PointLight('#ffd9bd',0,9,1.3);scene.add(fill);
-  A.update=(dt,cam,who,mouth=0)=>{t+=dt;fill.position.copy(cam.position);fill.position.y+=.35;fill.intensity=A.fill?5:0;ppl.forEach((p,i)=>p.lip.scale.y=.2+(who===i?mouth*.55:0));sea.material.uniforms.t.value=t;A.k+=((A.lit?1:0)-A.k)*Math.min(1,dt*.7);const k=A.k*(A.k<.9&&A.lit?(.7+.3*Math.sin(t*31)):1);
+  A.update=(dt,cam,name,mouth=0)=>{const who=name==='vera'?0:name==='tomas'?1:-1;t+=dt;fill.position.copy(cam.position);fill.position.y+=.35;fill.intensity=A.fill?5:0;ppl.forEach((p,i)=>p.lip.scale.y=.2+(who===i?mouth*.55:0));sea.material.uniforms.t.value=t;A.k+=((A.lit?1:0)-A.k)*Math.min(1,dt*.7);const k=A.k*(A.k<.9&&A.lit?(.7+.3*Math.sin(t*31)):1);
     core.material.color.copy(off).lerp(col.set('#fff').multiplyScalar(0).setRGB(6,4.2,2.2),k);globes.material.color.copy(off).lerp(on,k);dimWin.emissiveIntensity=k*1.5;lamp.intensity=k*20;halo.material.opacity=k*.85;halo.scale.setScalar(16+16*k+Math.sin(t*2));lens.rotation.y=t*.5;beams.rotation.y=t*.42;beams.visible=k>.01;beams.children.forEach(b=>b.material.uniforms.k.value=k);sea.material.uniforms.lk.value=k;sea.material.uniforms.la.value=PI/2-t*.42;
     D.forEach((d,i)=>{const u=(d.p+t*d.v/d.h)%1,grow=clamp(u*9,0,1),s=d.s*grow*(1-clamp((u-.86)/.14,0,1)),wob=u<.16?1+Math.sin(u*70)*.18*(1-u/.16):1;pv.set(d.x+Math.sin(t*.3+i)*u*2.4,-d.s*.5+Math.pow(u,1.25)*d.h,d.z+Math.cos(t*.26+i)*u*2.4);sv.set(s/Math.sqrt(wob),s*wob*(u<.1?1.35:1),s/Math.sqrt(wob));m4.compose(pv,q0,sv);drops.setMatrixAt(i,m4)});drops.instanceMatrix.needsUpdate=true;
     cloths.forEach(o=>{o.rotation.x=Math.sin(t*1.1+o.ph)*.16+Math.sin(t*2.3+o.ph*2)*.06+.1});swing.rotation.x=Math.sin(t*1.25)*.14;

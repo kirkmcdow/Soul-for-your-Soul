@@ -1,6 +1,6 @@
 // Mixes the recorded sounds in sound/ and voices in voice/. Three buses: music, voices, ship.
 let A=null,S={},B={},mix={music:1,voices:1,ship:1},musicBlob=null,wanted={};
-const VOL={off:0,low:.4,full:1},ONE=['startup','release','thud','pass','roll','puff','open','close','click','invite','gate0','gate1','gate2','gate3','gate4','gate5','step0','step1','step2','step3','lamp','entry'],LOOPS=['argent','e-idle','e-cruise','e-high','air','hall','crowd'];
+const VOL={off:0,low:.4,full:1},ONE=['startup','release','thud','pass','roll','puff','open','close','click','invite','gate0','gate1','gate2','gate3','gate4','gate5','step0','step1','step2','step3','lamp','entry','leaf0','leaf1','leaf2','leaf3','unseal','bloom'],LOOPS=['argent','viridian','e-idle','e-cruise','e-high','air','hall','crowd'];
 const get=u=>fetch((self.PACK||{})[u]||u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
 // one file per person, with every line's place in it listed in voice/index.json
 const packs={};
@@ -11,10 +11,17 @@ export function start(){if(A){A.resume();return}const C=window.AudioContext||win
   const lim=A.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=8;lim.attack.value=.004;lim.connect(A.destination);S.master=G(1,lim);S.music=G(mix.music,S.master);S.duck=G(1,S.music);S.ship=G(mix.ship,S.master);S.shipDuck=G(1,S.ship);S.voices=G(mix.voices,S.master);
   // voices are left alone: full, warm and close
   const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;S.vlp=A.createBiquadFilter();S.vlp.type='lowpass';S.vlp.frequency.value=14000;S.vin=G(1,hp);hp.connect(S.vlp);S.vlp.connect(S.voices);
+  // the ship's radio: narrow, warm, mono, low, and to one side
+  {const f=(t,hz,qv,g)=>{const b=A.createBiquadFilter();b.type=t;b.frequency.value=hz;if(qv)b.Q.value=qv;if(g!==undefined)b.gain.value=g;return b},mono=G(1,A.destination);mono.disconnect();mono.channelCount=1;mono.channelCountMode='explicit';
+   const a=f('highpass',330,.6),b=f('highpass',240,.6),m=f('peaking',1150,.8,4),h=f('peaking',2700,1,-3);S.rlp=f('lowpass',2900,.6);const lp2=f('lowpass',3600,.6),sh=A.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.tanh(1.7*x)/Math.tanh(1.7)}sh.curve=cv;
+   const cp=A.createDynamicsCompressor();cp.threshold.value=-24;cp.ratio.value=4;S.rin=G(1,a);a.connect(b);b.connect(m);m.connect(h);h.connect(cp);cp.connect(sh);sh.connect(S.rlp);S.rlp.connect(lp2);lp2.connect(mono);
+   const out=G(.40,S.voices);if(A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=-.62;mono.connect(p);p.connect(out)}else mono.connect(out);
+   // a little of it comes back off the cabin wall
+   const n=A.sampleRate*.16|0,ib=A.createBuffer(1,n,A.sampleRate),x=ib.getChannelData(0);let l=0;for(let i=0;i<n;i++){l+=.5*((Math.random()*2-1)-l);x[i]=l*Math.pow(1-i/n,2.6)}const c=A.createConvolver();c.buffer=ib;mono.connect(c);c.connect(G(.10,S.voices))}
   // a small, soft cabin around the voice
   {const n=A.sampleRate*.32|0,b=A.createBuffer(2,n,A.sampleRate);for(let c=0;c<2;c++){const x=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=.35*((Math.random()*2-1)-l);x[i]=l*Math.pow(1-i/n,3.2)}}const cv=A.createConvolver();cv.buffer=b;S.vlp.connect(cv);cv.connect(G(.16,S.voices))}
   S.lp=A.createBiquadFilter();S.lp.type='lowpass';S.lp.frequency.value=300;S.lp.Q.value=.5;S.lp.connect(S.shipDuck);S.L={};
-  const len=A.sampleRate*4,nb=A.createBuffer(1,len,A.sampleRate),d=nb.getChannelData(0);let l=0;for(let i=0;i<len;i++){l+=.18*((Math.random()*2-1)-l);d[i]=l*1.6+(Math.random()<.0007?(Math.random()-.5)*1.3:0)}const ns=A.createBufferSource();ns.buffer=nb;ns.loop=true;S.static=G(0,S.vin);ns.connect(S.static);ns.start();
+  const len=A.sampleRate*4,nb=A.createBuffer(1,len,A.sampleRate),d=nb.getChannelData(0);let l=0;for(let i=0;i<len;i++){l+=.18*((Math.random()*2-1)-l);d[i]=l*1.6+(Math.random()<.0007?(Math.random()-.5)*1.3:0)}const ns=A.createBufferSource();ns.buffer=nb;ns.loop=true;S.static=G(0,S.rin);ns.connect(S.static);ns.start();
   Object.entries(raw).forEach(([n,p])=>p.then(b=>b&&A.decodeAudioData(b)).then(b=>{if(!b)return;B[n]=b;if(LOOPS.includes(n)){const s=A.createBufferSource(),g=G(0,n[1]==='-'?S.lp:S.shipDuck);s.buffer=b;s.loop=true;s.loopStart=.5;s.loopEnd=8.5;s.connect(g);s.start(0,.5+Math.random()*7);S.L[n]={s,g}}if(wanted[n]){const w=wanted[n];delete wanted[n];if(performance.now()-w.at<900)play(n,w.v,w.r,w.pan,w.bus)}}).catch(()=>{}));
   // music: two players that overlap by the length of its own fade, so it never stops
   musicBlob&&musicBlob.then(u=>{if(!u)return;const mk=()=>{const a=new Audio(u);a.preload='auto';A.createMediaElementSource(a).connect(S.duck);return a};const p=[mk(),mk()];let i=0;const go=()=>{const a=p[i];a.currentTime=0;a.play().catch(()=>{});a.ontimeupdate=()=>{if(a.duration&&a.currentTime>a.duration-7){a.ontimeupdate=null;i=1-i;go()}}};S.tracks=p;setTimeout(go,2600)}).catch(()=>{});
@@ -36,15 +43,15 @@ export const click=()=>play('click',.35);
 const VB={},VP={};
 export function fetchVoice(k){if(VP[k])return VP[k];return VP[k]=packs.index.then(ix=>packs[k.split('-')[0]].then(b=>[ix,b])).then(([ix,b])=>{if(!A)throw 0;const[o,n]=ix[k];return A.decodeAudioData(b.slice(o,o+n))}).then(b=>{VB[k]=b;return b}).catch(()=>{VB[k]=null;return null})}
 let cur=null,live=null,liveOn=false,liveBusy=false,turn=0;
-const duck=on=>{if(A){to(S.duck.gain,on?.45:1,on?.15:.8);to(S.shipDuck.gain,on?.6:1,on?.15:.7)}};
+const duck=on=>{if(A){to(S.duck.gain,on?on===.5?.78:.45:1,on?.15:.8);to(S.shipDuck.gain,on?on===.5?.85:.6:1,on?.15:.7)}};
 // Claude's own voices, spoken live. Four of them, shared out across the cast with their own pace.
 const LIVE={odile:['rounded',.98],teo:['buttery',1.04],ines:['airy',1],bram:['buttery',.86],juno:['glassy',1.08],hesper:['rounded',.92],wick:['buttery',.94],otis:['buttery',.8],marge:['glassy',.94],ferris:['buttery',1.12],calla:['airy',.86],nell:['airy',1.04]};
 export async function cast(v){if(v!=='claude'){liveOn=false;return true}try{live=live||await window.claude.use('tts')}catch{live=null}liveOn=!!live;return liveOn}
 export const busy=()=>liveBusy;
-export function speak(k,who,text){hush();
+export function speak(k,who,text,near){hush();
   if(liveOn&&mix.voices>0){const[voice,rate]=LIVE[who]||['rounded',1],me=++turn;liveBusy=true;duck(true);live.speak(text,{voice,rate,language:'en'}).catch(e=>{if(e&&/rate|grant/.test(e.code||''))liveOn=false}).finally(()=>{if(turn===me){liveBusy=false;duck(false)}});return .6}
-  const b=VB[k];if(!A||!b)return 0;const s=A.createBufferSource(),an=A.createAnalyser();an.fftSize=512;s.buffer=b;s.connect(an);an.connect(S.vin);s.start(A.currentTime+.1);cur={s,an,d:new Uint8Array(512)};duck(true);s.onended=()=>{if(cur&&cur.s===s){cur=null;duck(false)}};return b.duration+.1}
+  const b=VB[k];if(!A||!b)return 0;const s=A.createBufferSource(),an=A.createAnalyser();an.fftSize=512;s.buffer=b;s.connect(an);an.connect(near?S.vin:S.rin);s.start(A.currentTime+.1);cur={s,an,d:new Uint8Array(512)};duck(near?1:.5);s.onended=()=>{if(cur&&cur.s===s){cur=null;duck(false)}};return b.duration+.1}
 export function hush(){turn++;if(liveBusy){liveBusy=false;try{live.stop()}catch{}duck(false)}if(cur){const s=cur.s;cur=null;try{s.stop()}catch{}duck(false)}}
 export function mouth(){if(liveBusy)return .3+.5*Math.abs(Math.sin(performance.now()/90)*Math.sin(performance.now()/310));if(!cur)return 0;cur.an.getByteTimeDomainData(cur.d);let m=0;for(const x of cur.d)m=Math.max(m,Math.abs(x-128));return Math.min(1,m/55)}
 // 1 = clear, 0 = too far away to hear. Distance is softness, not noise.
-export function signal(x,talking){if(!A)return;to(S.vlp.frequency,1100+12900*x*x,.2);to(S.vin.gain,.06+.86*x,.2);to(S.static.gain,talking?.03*(1-x):0,.2)}
+export function signal(x,talking){if(!A)return;to(S.rlp.frequency,900+2000*x*x,.2);to(S.rin.gain,.06+.86*x,.2);to(S.static.gain,talking?.016+.03*(1-x):0,.12)}

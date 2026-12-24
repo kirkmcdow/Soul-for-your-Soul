@@ -15,6 +15,7 @@ export const PEOPLE = {
   calla:  { name:'Sister Calla', ship:'the Lamplighters', look:{skin:'#c79a78',hair:'#e8e2d2',style:'long',top:'#e0b04a'} },
   vera:   { name:'Vera Quill', ship:'Argent', look:{skin:'#c99d80',hair:'#efece4',style:'bun',top:'#8c3b2e'} },
   tomas:  { name:'Brother Tomas', ship:'light nine', look:{skin:'#7d553d',hair:'#3a322c',style:'beard',top:'#c9a24a'} },
+  ansel:  { name:'Ansel Roe', ship:'Viridian', look:{skin:'#8a5c42',hair:'#d8d2c6',style:'beard',top:'#3d5a48'} },
   you:    { name:'', ship:'' },
   nell:   { name:'Nell Abara', ship:'mail skiff', look:{skin:'#6f4630',hair:'#201512',style:'short',top:'#5b8f9c'} },
 };
@@ -60,6 +61,8 @@ export const NEWS = [
   {after:260,z:'open',l:[['teo',"Corrigan's offering triple to run past the markers. No questions asked."],['bram',"When a man says no questions, that's the answer to one."],['teo',"I'm four months behind, Bram."],['bram',"I know you are. I've got some put away. Ask me before you ask them."],['teo',"I can't do that."],['bram',"Then I'm asking you."]]},
   {after:330,z:'freight',l:[['hesper',"Odile, a Compact cruiser just passed us with its lights off. No call sign. No answer."],['odile',"I have nothing on the board."],['hesper',"I know what I saw. So did thirty people."],['odile',"Hesper. Listen to me. I have nothing on the board."],['hesper',"Understood, control."]]},
   {after:380,z:'rocks',l:[['marge',"If those lights go out for good, what happens to the towns past ten?"],['wick',"Same as happens to any town, when the road closes."],['marge',"People live there, Wick."],['wick',"I know they do. I drew them on the map."]]},
+  {need:'junoTook',since:60,z:'open',l:[['juno',"Otis. I wasn't asleep."],['otis',"I know, kid."],['juno',"What do you mean, you know?"],['otis',"You told it different every time. People who were asleep only have the one story."],['juno',"Why didn't you say something?"],['otis',"I was waiting for you to be done carrying it."]]},
+  {need:'junoKept',since:60,z:'open',l:[['otis',"You're quiet tonight, Juno."],['juno',"Just tired."],['otis',"You said that yesterday."],['juno',"I was tired yesterday."]]},
   {need:'nineLit',since:70,z:'open',l:[['ferris',"The Compact's sending two ships out toward nine. They're calling it an inspection."],['odile',"And what are we calling it?"],['ferris',"I'm calling it a light somebody finally saw."]]},
   {need:'nineDark',since:70,z:'open',l:[['marge',"We lost a hauler on the nine road last night. It never saw the rocks."],['otis',"Who was it?"],['marge',"I don't know yet, Otis. Nobody does. That's what I hate about it."]]},
   {need:'hesperFriend',since:40,z:'open',l:[['hesper',"We found something under the letters, Odile. An old lamp. Nobody packed it, and it won't go out."],['odile',"Hesper, stop talking. Right now."],['hesper',"Switching channel."]]},
@@ -161,14 +164,33 @@ export const SCENES = {
   tomasDark:{set:'nineDark',say:[['tomas',"Thank you. I've wanted somebody to tell me that, and I'm ashamed of how much."],['tomas',"Tell Sister Calla I'm not lost. Tell her I'm hiding. She'll know the difference."],['calla',"He's alive. Then that's enough for tonight."]]},
   veraLit:{say:[['vera',"I'd forgotten what color the houses were."]]},
   veraDark:{say:[['vera',"A quiet night. Thank you for that. They're harder to come by than you'd think."]]},
+  // Viridian, the glass forest. People tell it what they can't tell anyone.
+  juno:{ask:[['juno',"Hey, small ship. It's Juno. Can I ask you something I don't want Otis to hear?"],['juno',"There's a forest on Viridian that keeps what you tell it. Eleven years ago, I told it something. I'd like to know if it's still there."]],choices:[["I'll go and see",'junoGo'],['Ask somebody else','junoNo']]},
+  junoNo:{say:[['juno',"Yeah. No, that's fair. Forget I said it. Please."]]},
+  junoGo:{say:[['juno',"It's the green one. It looks like somebody rolled a church into a ball. Find the glazier. And don't listen to mine. Or do. I don't know."]],go:'viridian',label:'Viridian',act:'Land on Viridian'},
+  viridianLand:{say:[['odile',"Wren, I'm losing you under the trees. Walk softly down there. People say the forest listens. I say it's wind, and I still mind my language."]]},
+  ansel:{quiet:1,ask:[['ansel',"Mind the leaves. They ring when you step on them, and then everybody knows where you are."],['ansel',"People come here and tell a tree the thing they can't tell anyone. By morning, it's grown a new pane. I only do the leading."]],choices:[["I'm here about Juno's",'anselJuno'],['Do you listen to them?','anselListen']]},
+  anselJuno:{set:'metAnsel',say:[['ansel',"Past the pool, on the old tree. It's cracked. A thing you never tell anybody goes brittle, after a while. I've been putting off what to do about it."]]},
+  anselListen:{set:'metAnsel',say:[['ansel',"I used to. Then I'd see the person buying bread, and I'd know. It's a heavy way to know somebody."],['ansel',"There's one on the old tree, past the pool. It's cracked. A thing you never tell anybody goes brittle, after a while. I've been putting off what to do about it."]]},
+  paneJuno:{quiet:1,ask:[['juno',"My brother called me, the night he went out to number four. I let it ring. I was awake."],['juno',"I've told everybody I was asleep. I've told it so many times, I can see the room."],['ansel',"So. You heard. I can lead that back together, and it'll hold another eleven years. Or you can carry it up to her."]],choices:[['Take it to her','paneTake'],['Mend it, and leave it','paneMend']]},
+  paneTake:{set:'junoTook',fx:'take',say:[['ansel',"Careful. It's lighter than you'd think. They always are, once they're out."],['ansel',"Take one out down here, and one comes down up there. Don't be sorry. The young trees only come up under the gaps."],['juno',"You've got it, haven't you. You've gone very quiet. All right. Bring it up. I think I'd like Otis to hear it."]]},
+  paneMend:{set:'junoKept',fx:'mend',say:[['ansel',"That's kind. I'm not sure it's the same as good. But it's kind."],['ansel',"Would you look at that. Twenty years, and I've never seen the whole roof go gold."],['juno',"Is it still there? Good. No, don't tell me what it looked like. Thank you."]]},
+  anselTook:{say:[['ansel',"There's a seedling under that gap already. Mind your feet."]]},
+  anselKept:{say:[['ansel',"It'll hold. That's what I'm good at. I do wonder, sometimes, if it's what I should be good at."]]},
+  paneBram:{say:[['bram',"I did look it up. The ship at Tessaly. It was in the drawer, right where I said. Forty-one people. I tell everyone I never looked."]]},
+  paneTeo:{say:[['teo',"I took the Corrigan run. I told Bram I couldn't do it, and he was so proud of me. I paid off the four months. She has new shoes."]]},
+  paneCalla:{say:[['calla',"Some nights, I don't believe any of it. I light the lamps anyway. Nobody has ever asked me, and I'm so grateful."]]},
   boxFound:{ask:[['wick',"Don't touch that, please. I've had a long night."],['wick',"It's Hesper's. I know it's Hesper's. But there's a buyer, and I owe the kind of people you don't owe."]],choices:[['It belongs to Hesper','toHesper'],['I never saw it','toWick']],stay:'toWick'},
   toHesper:{set:'hesperFriend',say:[['hesper',"You found it? That's three years of letters. There are people on this ship who've had children born in those letters."],['hesper',"I don't know how to thank you. Come and eat with us. Any night. I mean that."],['wick',"All right. All right. I think I wanted somebody to stop me."]]},
   toWick:{set:'wickFriend',say:[['wick',"That's decent of you. Or it isn't. I can never tell the difference anymore."],['wick',"I'll owe you, Wren. And I do pay. Ask anybody who's still speaking to me."],['nell',"I heard that, Wren. I thought you were different."]]},
 };
 // When invitations come, in seconds of flying.
-export const CALENDAR = [['roll',38],['nine',80],['nell',230],['tunnel',420]];
+export const CALENDAR = [['roll',38],['nine',80],['juno',150],['nell',230],['tunnel',420]];
 // What you notice on foot. Read, not spoken.
 export const NOTICED = {
+  pool:"The pool holds the whole roof. You could fall up into it.",
+  ladder:"A ladder, a pot of lead, and lunch for two. Nobody has sat in the other place for a while.",
+  sapling:"A tree no taller than your hand. One leaf, and it's perfectly clear.",
   door:"Pencil marks on a door frame. Ana, four. Ana, five. Ana, six. Nothing after that.",
   table:"Three cups on the table. One of them is still warm.",
   boots:"Eleven pairs of boots, in a row, smallest to largest. Nobody took the smallest pair.",

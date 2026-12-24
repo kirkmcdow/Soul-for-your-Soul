@@ -5,7 +5,8 @@ import {buildCockpit} from './cockpit.js';
 import {IN,HL,RIB0,RIBD,DOCK} from './harbor.js';
 import {PEOPLE,CHATTER,HELLO,AGAIN,AFTER,NEWS,BUZZED,EVENTS,NOTICED,SCENES,CALENDAR,key} from './people.js';
 import * as snd from './sound.js';
-import {buildArgent,PAD,SUN2,TOWER,TOP} from './argent.js';
+import {buildArgent,PAD} from './argent.js';
+import {buildViridian} from './viridian.js';
 
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),D=Math.PI/180;
 const ease=(dt,k)=>1-Math.exp(-k*dt);
@@ -13,9 +14,9 @@ const touch=matchMedia('(pointer:coarse)').matches,test=location.hash==='#test';
 
 // turn = top turn rate (deg/s) · snap = how fast she answers · grip = how fast her path follows her nose · push = acceleration
 const FEEL={nimble:{turn:74,snap:5.5,grip:5,push:1.7,bank:.62},balanced:{turn:56,snap:3.1,grip:2.5,push:.95,bank:.56},heavy:{turn:38,snap:1.6,grip:1.15,push:.5,bank:.44}};
-const OPT={weight:['Ship',{nimble:'Nimble',balanced:'Balanced',heavy:'Heavy'}],turn:['Fly by phone',{off:'Off',on:'On'}],assist:['Helping hand',{on:'On',off:'Off'}],pull:['Drag up',{up:'Nose up',down:'Nose down'}],motion:['Cabin motion',{full:'Full',calm:'Calm'}],music:['Music',{off:'Off',low:'Low',full:'Full'}],voices:['Radio voices',{off:'Off',low:'Low',full:'Full'}],words:['Language',{rough:'Grown-up',family:'Family'}],ship:['Ship sounds',{off:'Off',low:'Low',full:'Full'}]};
-const set={weight:'balanced',assist:'on',turn:'off',sens:6,pull:'up',motion:matchMedia('(prefers-reduced-motion:reduce)').matches?'calm':'full',music:'full',voices:'full',words:'rough',ship:'full'};
-try{const o=JSON.parse(localStorage.getItem('first-flight')||'{}');for(const k in set)if(OPT[k]&&OPT[k][1][o[k]])set[k]=o[k];if(o.sens>=1&&o.sens<=10)set.sens=+o.sens}catch{}
+const OPT={weight:['Ship',{nimble:'Nimble',balanced:'Balanced',heavy:'Heavy'}],turn:['Steer with',{on:'The phone',off:'My thumb'}],assist:['Helping hand',{on:'On',off:'Off'}],pull:['Drag up',{up:'Nose up',down:'Nose down'}],motion:['Cabin motion',{full:'Full',calm:'Calm'}],music:['Music',{off:'Off',low:'Low',full:'Full'}],voices:['Radio voices',{off:'Off',low:'Low',full:'Full'}],cast:['Voice style',{actors:'Recorded',claude:'Claude live'}],words:['Language',{rough:'Grown-up',family:'Family'}],ship:['Ship sounds',{off:'Off',low:'Low',full:'Full'}]};
+const set={weight:'balanced',assist:'on',turn:'on',sens:6,pull:'up',motion:matchMedia('(prefers-reduced-motion:reduce)').matches?'calm':'full',music:'full',voices:'full',cast:'actors',words:'rough',ship:'full'};
+try{const o=JSON.parse(localStorage.getItem('first-flight')||'{}');if(o.v!==2)delete o.turn;for(const k in set)if(OPT[k]&&OPT[k][1][o[k]])set[k]=o[k];if(o.sens>=1&&o.sens<=10)set.sens=+o.sens}catch{}
 
 // --- screen. If a phone is locked upright, the picture turns so it is right when you hold it sideways.
 const stage=$('stage');let W=0,H=0,turned=false;
@@ -34,13 +35,21 @@ addEventListener('resize',size);size();
 const S={p:DOCK.clone(),v:V(),yaw:0,pitch:0,yr:0,pr:0,roll:0,rv:0,q:new THREE.Quaternion(),speed:0,want:0,lever:0,power:0,on:false,t:0,acc:V(),head:V(),hv:V(),look:V(),bob:V(),bobv:V(),shake:0,hit:0,hd:V(0,0,-1),near:0,lit:1,puff:0,load:0,
   docked:true,lift:0,flown:0,out:false,auto:null,land:null,dip:0,hands:0,cruise:false,spin:0,sr:0,turned:0,gx:0,gy:0,gate:4,close:1e9,laps:0,idle:0,bumps:0,tunMax:0,inTun:false,fastTun:0,aim:null,target:null};
 const input={x:0,y:0,held:false,twist:0,lx:0,ly:0,duo:false},keys={};
-const spd=l=>l<.5?l*2*96:96+(l-.5)*2*144,unspd=v=>v<96?v/192:.5+(v-96)/288;
+const TOP=700,spd=l=>TOP*(.10*l+.90*Math.pow(l,3.3)),unspd=v=>{let a=0,b=1;for(let i=0;i<18;i++){const m=(a+b)/2;spd(m)<v?a=m:b=m}return b<.002?0:b};
 const fwd=V(),tmp=V(),tmp2=V(),n=V(),qh=new THREE.Quaternion(),qi=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),prev=V();
 const angles=d=>[Math.atan2(-d.x,-d.z),Math.asin(clamp(d.y,-1,1))],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
+// Every place you could stop has a zone round it. Head into one, at any speed, and she eases down and offers to land.
+// Touch the thrust while you are in there and she leaves it to you.
+function arrive(){let z=null,cap=1e9;if(!S.land&&S.flown>14&&!S.inTun){for(const w of Object.values(WORLDS)){const d=S.p.distanceTo(w.o.p)-w.o.r;if(d<2600){z=w;if(tmp.subVectors(w.o.p,S.p).normalize().dot(fwd)>.45)cap=Math.max(d>170?34:0,(d-420)*.36);break}}
+    if(!z&&S.flown>25){const d=S.p.distanceTo(HOME);if(d<1700&&d>90&&tmp.subVectors(HOME,S.p).normalize().dot(fwd)>(S.zone===WHERE.home?.5:.9)){z=WHERE.home;cap=Math.max(26,(d-230)*.4)}}
+    if(!z&&story.phase==='go'&&!isWorld(story.place)){const s=stopAt(story.place),d=S.p.distanceTo(story.place.p);if(d<1300&&tmp.subVectors(story.place.p,S.p).normalize().dot(fwd)>.6){z=WHERE.there;z.name=story.s.label;cap=Math.max(d>s?16:0,(d-s-30)*.42)}}}
+  if(z!==S.zone){S.zone=z;if(z!==S.free)S.free=null}
+  if(z&&z!==S.free&&!S.auto&&lid===null&&spd(S.lever)>cap){setLever(unspd(cap),true);if(S.told!==z){S.told=z;flash('Slowing for '+z.name)}}if(!z)S.told=null}
+const WHERE={home:{name:'Halloway'},there:{name:''}};
 function flight(dt){
   if(S.land){glide(dt);return}
-  const F=FEEL[set.weight],mt=F.turn*D*(1-.22*clamp((S.speed-100)/140,0,1)),mp=mt*.95;
+  const F=FEEL[set.weight],slow=1-clamp((S.speed-8)/82,0,1),mt=F.turn*D*(1+.8*slow-.42*clamp((S.speed-120)/420,0,1)),mp=mt*.95,snap=F.snap*(1+.7*slow);
   // 1. what you asked for, as a turn rate
   let ty=0,tp=0,m=0;
   const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
@@ -48,14 +57,14 @@ function flight(dt){
   else{if(kx||ky||input.x||input.y){S.aim=S.target=null;if(S.auto)handBack()}
     // steering follows the cockpit, even upside down
     const x0=kx||input.x,y0=(ky||input.y)*(set.pull==='down'&&!ky?-1:1),cs=Math.cos(S.spin),sn=Math.sin(S.spin),x=x0*cs-y0*sn,y=x0*sn+y0*cs;m=Math.min(1,Math.hypot(x,y));const c=m?Math.pow(m,1.55)/m:0;ty=-x*c*mt;tp=y*c*mp}
-  if(wheel.on&&wheel.yaw&&!S.auto){ty=clamp(ty+wheel.yaw*mt,-mt,mt);m=Math.max(m,Math.abs(wheel.yaw));if(Math.abs(wheel.yaw)>.12)S.aim=S.target=null}
+  if(wheel.on&&(wheel.yaw||wheel.pit)&&!S.auto){ty=clamp(ty+wheel.yaw*mt,-mt,mt);tp=clamp(tp+wheel.pit*mp,-mp,mp);m=Math.max(m,Math.hypot(wheel.yaw,wheel.pit));if(m>.14)S.aim=S.target=null}
   if(S.docked){ty=tp=0}
   if(S.auto&&!kx&&!ky&&!input.x&&!input.y){const o=S.auto,wp=route(o,tmp),d=S.p.distanceTo(o.p),[a,b]=angles(tmp.sub(S.p).normalize()),dy=wrap(a-S.yaw),dp=b-S.pitch,k=F.snap*.42,off=Math.hypot(dy,dp);
     if(!o.there){ty=clamp(dy*k,-mt,mt);tp=clamp(dp*k,-mp,mp)}
     // once there, turn to face what you came for
     else{const[a2,b2]=angles((o.p===HOME?tmp.set(0,0,0):tmp.copy(o.p)).sub(S.p).normalize());ty=clamp(wrap(a2-S.yaw)*k,-mt,mt)*.7;tp=clamp((b2-S.pitch)*k,-mp,mp)*.7}
     // brisk in the open, gentle at the end, and it slows for sharp turns
-    const left=o.via?o.viaLeft+90:d-o.stop;o.v=o.there?0:clamp(left*.42+4,0,o.via?170:225)*clamp(1.25-off*.7,.28,1);if(!o.there&&d<o.stop+6){o.there=true;flash('Autopilot has arrived')}}
+    const left=o.via?o.viaLeft+90:d-o.stop;o.v=o.there?0:clamp(left*.42+4,0,o.via?170:400)*clamp(1.25-off*.7,.28,1);if(!o.there&&d<o.stop+6){o.there=true;flash('Autopilot has arrived')}}
   // 2. a helping hand: lines you up when you are nearly there, and eases you off anything solid
   S.near=0;
   if(S.speed>4){tmp.copy(S.v).normalize();let worst=1,at=0;const far=.75+1.5/F.snap;for(const s of[.2,.45,.75,1.1,1.5]){const d=world.dist(tmp2.copy(S.p).addScaledVector(S.v,s*far));if(d<20&&(20-d)/20/(.55+s)>at){at=(20-d)/20/(.55+s);worst=s*far}}
@@ -63,27 +72,27 @@ function flight(dt){
     if(set.assist==='on'||S.auto){if(at>0){world.grad(tmp2.copy(S.p).addScaledVector(S.v,worst),n);n.addScaledVector(fwd,-n.dot(fwd));const[a,b]=angles(tmp.copy(fwd).addScaledVector(n,.8).normalize());const k=clamp(at*3,0,1.6);S.v.addScaledVector(n,clamp(at,0,1.4)*(40+S.speed*.55)*dt);ty+=clamp(wrap(a-S.yaw)*2,-1,1)*k*mt*.8;tp+=clamp((b-S.pitch)*2,-1,1)*k*mp*.8}
       const g=world.gates[S.gate].p,d=tmp.subVectors(g,S.p),L=d.length();d.normalize();const dot=d.dot(fwd);if(m>.02)S.hands=S.t;if(!S.auto&&S.t-S.hands>1.6&&dot>.975&&L>45&&L<950){const[a,b]=angles(d),k=clamp((S.t-S.hands-1.6)/2,0,1)*.6;ty+=clamp(wrap(a-S.yaw)*1.1,-.3,.3)*k;tp+=clamp((b-S.pitch)*1.1,-.3,.3)*k}}}
   // never lets you get lost
-  if(S.p.length()>4300){const[a,b]=angles(tmp.copy(S.p).negate().normalize());ty=clamp(wrap(a-S.yaw),-mt,mt);tp=clamp(b-S.pitch,-mp,mp);event('far',60)}
+  if(S.p.length()>11500||tmp.set(-5600,-1300,-9200).distanceTo(S.p)<5600){const[a,b]=angles(tmp.copy(S.p).negate().normalize());ty=clamp(wrap(a-S.yaw),-mt,mt);tp=clamp(b-S.pitch,-mp,mp);event('far',60)}
   tp*=clamp((78*D-Math.sign(tp)*S.pitch)/(20*D),0,1);
   // 3. she takes a moment to answer: this is the weight
-  const oy=S.yr;const settle=m<.05?1.35:1;S.yr+=(ty-S.yr)*ease(dt,F.snap*settle);S.pr+=(tp-S.pr)*ease(dt,F.snap*settle);
+  const oy=S.yr;const settle=m<.05?1.35:1;S.yr+=(ty-S.yr)*ease(dt,snap*settle);S.pr+=(tp-S.pr)*ease(dt,snap*settle);
   S.puff+=(clamp(Math.abs(ty-S.yr)+Math.abs(tp-S.pr),0,1)-S.puff)*ease(dt,12);
   S.yaw=wrap(S.yaw+S.yr*dt);S.pitch=clamp(S.pitch+S.pr*dt,-80*D,80*D);
   // she leans into turns by herself, and levels by herself
-  const rt=S.yr/(F.turn*D)*F.bank;S.rv+=((rt-S.roll)*F.snap*5.5-S.rv*Math.sqrt(F.snap)*3.1)*dt;S.roll+=S.rv*dt;
+  const rt=clamp(S.yr/(F.turn*D),-1.25,1.25)*F.bank;S.rv+=((rt-S.roll)*F.snap*5.5-S.rv*Math.sqrt(F.snap)*3.1)*dt;S.roll+=S.rv*dt;
   // two thumbs, twisted: she rolls as long as you hold the twist, then finds level again
-  const kr=(keys.KeyQ?1:0)-(keys.KeyE?1:0),tw=S.docked?0:kr||input.twist||wheel.roll,rmax=(set.weight==='nimble'?285:set.weight==='heavy'?165:225)*D;
+  const kr=(keys.KeyQ?1:0)-(keys.KeyE?1:0),tw=S.docked?0:kr||input.twist,rmax=(set.weight==='nimble'?285:set.weight==='heavy'?165:225)*D;
   if(tw||input.duo){S.sr+=(Math.sign(tw)*Math.pow(Math.abs(tw),1.25)*rmax-S.sr)*ease(dt,F.snap*1.9);if(Math.abs(tw)>.25&&!S.rolling){S.rolling=true;snd.play('roll',.55,.9+Math.random()*.2)}}
   else{S.rolling=false;const goal=Math.round((S.spin+wheel.lean+S.sr*.30)/6.28319)*6.28319-wheel.lean;S.sr+=((goal-S.spin)*13-S.sr*7.2)*dt;if(Math.abs(goal-S.spin)<.004&&Math.abs(S.sr)<.02){S.spin=goal-Math.round(goal/6.28319)*6.28319;S.sr=0;S.turned=0}}
   S.spin+=S.sr*dt;S.turned+=S.sr*dt;if(Math.abs(S.turned)>5.4){S.turned=0;did('roll')}
   S.q.setFromEuler(e.set(S.pitch,S.yaw,S.roll+S.spin,'YXZ'));fwd.set(0,0,-1).applyQuaternion(S.q);
   // 4. engines, then momentum
-  if((keys.KeyW||keys.KeyS)&&S.auto)handBack();if(keys.KeyW)setLever(S.lever+dt*.55);if(keys.KeyS)setLever(S.lever-dt*.7);
+  if((keys.KeyW||keys.KeyS)&&S.auto)handBack();if(keys.KeyW||keys.KeyS)S.free=S.zone;if(keys.KeyW)setLever(S.lever+dt*.42);if(keys.KeyS)setLever(S.lever-dt*.6);arrive();
   if(S.docked){S.v.set(0,0,0);S.speed=S.want=0;S.near=0;if((S.lever>.04||S.auto)&&S.power>=1)undock();return}
   S.flown+=dt;if(S.lift>0)S.lift-=dt;world.harbor.open=Math.min(1,world.harbor.open+dt*1.6);
-  if(S.auto){S.want=S.auto.v*S.power;if(lid===null)setLever(unspd(S.want),true)}else S.want=spd(S.lever)*S.power;const dv=(S.want-S.speed)*ease(dt,F.push*(S.want<S.speed?1.25:1));const a=clamp(dv,-95*dt,(38+F.push*42)*dt);S.speed+=a;S.load+=(clamp(a/dt/60,0,1)-S.load)*ease(dt,5);
+  if(S.auto){S.want=S.auto.v*S.power;if(lid===null)setLever(unspd(S.want),true)}else S.want=spd(S.lever)*S.power;const dv=(S.want-S.speed)*ease(dt,S.zone&&S.zone!==S.free&&S.want<S.speed?4:F.push*(S.want<S.speed?1.25:1));const a=clamp(dv,-(95+S.speed*1.6)*dt,(38+F.push*42+S.speed*.75)*dt);S.speed+=a;S.load+=(clamp(a/dt/60,0,1)-S.load)*ease(dt,5);
   prev.copy(S.v);S.v.lerp(tmp.copy(fwd).multiplyScalar(S.speed),ease(dt,F.grip));if(S.speed<.4&&S.v.length()<.4)S.v.set(0,0,0);
-  S.p.addScaledVector(S.v,dt);if(S.lift>0)S.p.y+=dt*3.2*Math.sin(clamp(S.lift/2.2,0,1)*Math.PI);
+  {const k=Math.min(8,Math.ceil(S.v.length()*dt/5)||1);for(let i=0;i<k;i++){S.p.addScaledVector(S.v,dt/k);if(k>1&&world.dist(S.p)<4.5)break}}if(S.lift>0)S.p.y+=dt*3.2*Math.sin(clamp(S.lift/2.2,0,1)*Math.PI);
   // 5. bump: shove, don't punish
   const d=S.lift>0?99:world.dist(S.p);if(d<4.5){world.grad(S.p,n);S.p.addScaledVector(n,4.5-d);const vn=S.v.dot(n);if(vn<0){S.v.addScaledVector(n,-1.5*vn);const f=clamp(-vn/70,.12,1);if(S.hit<.35){S.shake=Math.max(S.shake,f);snd.thud(f);try{navigator.vibrate&&navigator.vibrate(f*90|0)}catch{}if(f>.3){S.bumps++;event(S.bumps>1?'bump2':'bump',25)}}S.hit=1;S.hd.copy(n).negate().applyQuaternion(qi.copy(S.q).invert());
       const[a2,b2]=angles(tmp.copy(fwd).addScaledVector(n,.55).normalize());S.yaw+=wrap(a2-S.yaw)*.35;S.pitch+=(b2-S.pitch)*.35;S.speed*=1-f*.35;S.aim=S.target=null}}
@@ -138,6 +147,11 @@ function chat(){const z=zone();
   if(i>=0){const n=news.splice(i,1)[0];if(n.fx==='dark')world.eleven.lit=0;say(n.l,false,n.z===z?z:'open');radio.q.forEach(l=>l.news=n);return}
   const old=flags.hesperFriend||flags.wickFriend,c=[...CHATTER[z].filter(x=>!(old&&x[0][1].includes('container'))).map(x=>[x,z,0]),...(z==='open'||z==='port'?[]:CHATTER.open.map(x=>[x,'open',.6]))];let best=null,bs=1e9;for(const[x,h,b]of c){const v=(radio.plays.get(x)||0)+b+Math.random()*.5;if(v<bs){bs=v;best=[x,h]}}
   radio.plays.set(best[0],(radio.plays.get(best[0])||0)+1);say(best[0],false,best[1])}
+// the running screen: words arrive as they are said, and older lines scroll up and away
+const comm=$('comm'),tape=comm.querySelector('.tape');let line=null,lastWho='',quietAt=0;
+function run(n){if(n.w==='you')return;const P=PEOPLE[n.w];if(lastWho!==n.w){const h=document.createElement('b');h.textContent=P.name;tape.append(h);lastWho=n.w}const p=document.createElement('p');tape.append(p);line={n,p,words:n.t.split(' '),k:0};while(tape.children.length>16)tape.firstChild.remove()}
+function type(){if(line){const u=clamp((S.t-line.n.at-.1)/(line.n.len*.94),0,1),k=radio.cur===line.n?Math.ceil(u*line.words.length):line.words.length;if(k!==line.k){line.k=k;line.p.textContent=line.words.slice(0,k).join(' ')}if(radio.cur!==line.n)line=null;quietAt=S.t+7}
+  const o=radio.cur&&radio.cur.w!=='you'?.45+.55*radio.sig:S.t<quietAt?.8:.38;comm.style.opacity=o;const y=Math.max(0,tape.offsetHeight-tape.parentElement.clientHeight);type.y=(type.y||0)+(y-(type.y||0))*Math.min(1,DT*5);tape.style.transform=`translateY(${-type.y}px)`}
 function people(dt){
   for(const s of GR.inside?[]:[...world.ships,world.big]){if(!s.who)continue;const d=S.p.distanceTo(s.p),b=s===world.big,m=met[s.who]||(met[s.who]={n:0,t:-99,near:false});
     if(d<(b?430:200)&&!m.near&&S.flown>12&&!radio.cur&&!radio.q.length){m.near=true;if(S.t-m.t>45&&!story.busy()&&radio.q.length<2&&!(radio.cur&&radio.cur.greet)){m.t=S.t;s.flash=1.4;const w=s.who;let t=null;
@@ -148,47 +162,50 @@ function people(dt){
     if(!b){if(d<46&&!s.passed&&tmp.subVectors(S.v,s.vel).length()>45){s.passed=true;qi.copy(S.q).invert();const x=tmp.subVectors(s.p,S.p).applyQuaternion(qi).x;snd.play('pass',.55,.85+Math.random()*.3,clamp(x/40,-.5,.5))}if(d>140)s.passed=false}}
   // strength of whoever is talking
   const l=radio.cur;let want=1;if(l&&l.home){const z=zone();want=l.home===z?1:l.home==='open'?(z==='port'?.35:.86):0;want*=.93+.07*Math.sin(S.t*.9)}
-  radio.sig+=(want-radio.sig)*ease(dt,want<radio.sig?.38:2.2);snd.signal(l?radio.sig:1,!!l);const box=$('radio');if(l)box.style.opacity=.35+.65*radio.sig;
+  radio.sig+=(want-radio.sig)*ease(dt,want<radio.sig?.38:2.2);snd.signal(l?radio.sig:1,!!l);const box=$('radio');if(l)box.style.opacity=GR.mode==='foot'?.35+.65*radio.sig:0;type();
   if(l&&l.home&&radio.sig<.16){snd.hush();if(l.news){news.unshift(l.news);radio.gap=14}radio.q=radio.q.filter(x=>!x.home);radio.until=0}
   if(S.t>radio.until&&!(l&&snd.busy())){
     if(l){radio.cur=null;box.style.opacity=0;radio.until=S.t+(radio.q.length?.28:0);if(l.done)l.done();if(!radio.q.length)radio.gap=5+Math.random()*9;radio.sig=radio.q.length?radio.sig:1}
     else if(radio.q.length){const n=radio.q[0];if(!n.asked){n.asked=S.t;n.ok=false;snd.fetchVoice(n.k).then(()=>n.ok=true)}
-      if(n.ok||S.t-n.asked>1.6){radio.q.shift();radio.cur=n;if(!n.home)radio.sig=1;const P=PEOPLE[n.w],d=snd.speak(n.k,n.w,n.t);radio.until=S.t+(d?d+.22:Math.max(2.3,n.t.length*.062+.9));box.firstElementChild.textContent=n.w==='you'?'':P.name+', '+P.ship;box.lastElementChild.textContent=n.t;box.style.opacity=.9;if(radio.q[0])snd.fetchVoice(radio.q[0].k)}}
+      if(n.ok||S.t-n.asked>1.6){radio.q.shift();radio.cur=n;if(!n.home)radio.sig=1;const P=PEOPLE[n.w],near=GR.mode==='foot'&&(/^(vera|tomas|ansel)$/.test(n.w)||/^pane(Bram|Teo|Calla|Juno)$/.test(story.name||'')),d=snd.speak(n.k,n.w,n.t,near);n.at=S.t;n.len=d||Math.max(2.3,n.t.length*.062+.9);if(GR.mode!=='foot')run(n);radio.until=S.t+(d?d+.22:Math.max(2.3,n.t.length*.062+.9));box.firstElementChild.textContent=n.w==='you'?'':P.name+', '+P.ship;box.lastElementChild.textContent=n.t;box.style.opacity=GR.mode==='foot'?.9:0;if(radio.q[0])snd.fetchVoice(radio.q[0].k)}}
     else if(S.power>=1&&S.flown>10&&!GR.mode&&!story.busy()&&(radio.gap-=dt)<0)chat()}
   radio.mouth=radio.cur?snd.mouth()||(.3+.3*Math.sin(S.t*14)):0;
 }
 
 // --- the story: invitations, places to go, choices that are remembered
 const story={name:null,phase:null,s:null,t:0,place:null,due:CALENDAR.map(([n,t])=>({n,t})),busy(){return this.phase==='talk'||this.phase==='choose'}};
-const PLACES={skiff:world.skiff,box:world.box,argent:world.moon};
+const PLACES={skiff:world.skiff,box:world.box,argent:world.moon,viridian:world.green};
 function talk(lines,done){story.phase='talk';clearChat();lines.forEach((x,i)=>{const l={...said(x),story:true};if(i===lines.length-1)l.done=done;radio.q.push(l);snd.fetchVoice(l.k)})}
 function scene(n){const s=SCENES[n];story.name=n;story.s=s;story.t=S.t;if(!s){story.name=story.phase=null;return}
   if(s.set){flags[s.set]=true;since[s.set]=S.t;if(s.set==='nellSafe')story.nell=S.t+45;for(const w of['hesper','wick'])if(met[w])met[w].t=-99,met[w].near=false}
   if(n==='nellGo')world.skiff.o.beacon.visible=true;
   if(s.set==='nineLit')world.moon.light.visible=true;
+  if(s.set==='junoKept')world.green.o.material.uniforms.gold.value=1;
   if(n==='boxFound'){world.box.lights(true);world.wickShip.visible=true}
   if(s.ask){if(!s.quiet)snd.play('invite',.5,1,0,'voices');talk(s.ask,()=>{story.phase='choose';story.t=S.t;ask(s.choices)});return}
   const tl=()=>{if(s.hint)hint(s.hint);if(s.go){story.phase='go';story.place=PLACES[s.go];story.t=S.t;flash('Marked. Press Autopilot to go there.')}else if(s.until){story.phase='until';story.t=S.t}else{if(s.later)story.due.push({n:s.later[0],t:S.flown+s.later[1]});end()}};talk(s.say,tl);
+  if(s.fx==='take')radio.q.filter(l=>l.story)[0].done=()=>{GR.A.take();snd.play('unseal',.9);S.shake=.08};
+  if(s.fx==='mend')radio.q.filter(l=>l.story)[0].done=()=>{GR.A.mend();snd.play('bloom',.9)};
   if(s.fx==='lamp')radio.q.filter(l=>l.story)[1].done=()=>{GR.A.ignite();snd.play('lamp',.9);S.shake=.1}}
 const end=()=>{story.name=story.phase=story.place=null;radio.gap=8};
 function did(what){if(story.phase==='until'&&story.s.until===what){hint('');scene(story.s.then)}else if(what==='roll')event('roll',1e9)}
 const askBox=$('ask');
-function ask(ch){askBox.replaceChildren(...ch.map(([l,to])=>{const b=document.createElement('button');b.textContent=l;b.addEventListener('click',()=>{if(story.phase!=='choose')return;askBox.classList.remove('on');snd.click();scene(to)});return b}));askBox.classList.add('on');$('radio').style.opacity=.85}
+function ask(ch){askBox.replaceChildren(...ch.map(([l,to])=>{const b=document.createElement('button');b.textContent=l;b.addEventListener('click',()=>{if(story.phase!=='choose')return;askBox.classList.remove('on');snd.click();scene(to)});return b}));askBox.classList.add('on');$('radio').style.opacity=GR.mode==='foot'?.85:0}
 // one button for whatever makes sense here: land, or do the next thing in the story
 const button=(id,t)=>{const b=$(id);if((b.dataset.t||'')!==t){b.dataset.t=t;if(t)b.textContent=t;b.classList.toggle('on',!!t)}};
-let doing=0;const stopAt=p=>p===world.moon?world.moon.r+260:p===world.box?72:46;
-const byMoon=()=>S.p.distanceTo(world.moon.p)<world.moon.r+560;
-function act(){if(GR.mode)return groundAct();if($('act').dataset.t==='Land on Argent')return descend();if(story.phase==='go'){const pl=story.place,s=story.s,box=pl===world.box;if(doing)return;doing=S.t+3.4;if(!S.auto)engage(pl.p,stopAt(pl),s.label);world.beam(pl.p,box?'#8fe3da':'#ffc65c',3.2);snd.play(box?'invite':'startup',.4,box?.7:1.25);if(box)world.box.lights(true);else setTimeout(()=>world.skiff.lights(true),2200)}else land()}
+let doing=0;const stopAt=p=>p.r>400?p.r+260:p===world.box?72:46;
+const nearest=()=>Object.values(WORLDS).find(w=>S.p.distanceTo(w.o.p)<w.o.r+2600),isWorld=p=>Object.values(WORLDS).some(w=>w.o===p);
+function act(){if(GR.mode)return groundAct();if(/^Auto-land on/.test($('act').dataset.t||''))return descend(nearest());if($('act').dataset.t==='Auto-land at Halloway'&&!S.land)return land();if(story.phase==='go'){const pl=story.place,s=story.s,box=pl===world.box;if(doing)return;doing=S.t+3.4;if(!S.auto)engage(pl.p,stopAt(pl),s.label);world.beam(pl.p,box?'#8fe3da':'#ffc65c',3.2);snd.play(box?'invite':'startup',.4,box?.7:1.25);if(box)world.box.lights(true);else setTimeout(()=>world.skiff.lights(true),2200)}else land()}
 $('act').addEventListener('click',act);
-function offer(){if(GR.mode){groundOffer();return}let t='';if(story.phase==='go'){if(!doing&&(story.place===world.moon?byMoon():S.p.distanceTo(story.place.p)<190))t=story.s.act}
-  else if(!S.docked&&!S.land&&!story.busy()&&byMoon())t='Land on Argent';
-  else if(!S.docked&&!S.land&&S.flown>25&&!story.busy()&&(S.p.distanceTo(HOME)<520||(S.inTun&&S.p.z>DOCK.z+40)))t='Land at Halloway';
+function offer(){if(GR.mode){groundOffer();return}let t='';if(story.phase==='go'){if(!doing&&(isWorld(story.place)?nearest()&&nearest().o===story.place:S.p.distanceTo(story.place.p)<190))t=isWorld(story.place)?'Auto-land on '+story.s.label:story.s.act}
+  if(!t&&story.phase!=='choose'&&!S.docked&&!S.land&&!doing&&nearest())t='Auto-land on '+nearest().name;
+  if(!t&&story.phase!=='choose'&&!doing&&!S.docked&&!S.land&&S.flown>25&&(S.zone===WHERE.home||S.p.distanceTo(HOME)<760||(S.inTun&&S.p.z>DOCK.z+40)))t='Auto-land at Halloway';
   button('act',t);
   if(doing&&S.t>doing){doing=0;if(story.phase==='go')scene(story.s.then)}}
 function plot(){offer();const s=story.s;
   if(story.phase==='choose'){const left=GR.mode?99:20-(S.t-story.t);askBox.style.opacity=clamp(left/3,0,1);if(left<0){$('radio').style.opacity=0;askBox.classList.remove('on');if(s.stay)scene(s.stay);else{if(s.missed)story.due.push({n:s.missed,t:S.flown+75});end()}}}
   if(story.phase==='until'&&S.t-story.t>s.within){hint('');s.else?scene(s.else):end()}
-  if(flags.metVera)story.due=story.due.filter(d=>!/^nine/.test(d.n));
+  if(flags.metVera||flags.metAnsel)story.due=story.due.filter(d=>!(flags.metVera&&/^nine/.test(d.n))&&!(flags.metAnsel&&d.n==='juno'));
   if(!GR.mode&&!story.phase&&!radio.cur&&!radio.q.length&&S.out){const i=story.due.findIndex(d=>d.t<S.flown);if(i>=0)scene(story.due.splice(i,1)[0].n)}
   // Nell goes back to work once you are out of sight
   if(story.nell&&S.t>story.nell&&S.p.distanceTo(world.skiff.p)>700){story.nell=0;const o=world.skiff.o;world.extra.splice(world.extra.indexOf(world.skiff),1);world.ships.push({who:'nell',o,t:.5,v:54,side:28,y:3,p:V(),vel:V(),r:9,flash:0})}
@@ -197,55 +214,70 @@ function plot(){offer();const s=story.s;
 // --- Argent: down through the air, out of the ship, and back up again
 const GR={A:null,mode:null,inside:false,t:0,look:null,w:{x:0,z:0,yaw:0,pitch:0,up:false,step:0,bob:0,v:0,rest:0},seen:{},fade:null},veil=$('veil');
 const shade=(o,c)=>{veil.style.opacity=o;if(c)veil.style.background=c};
-const HOT='radial-gradient(ellipse at 50% 60%,#fff1d6,#ff9d55 45%,#7a2a18)',mode=m=>{GR.mode=m;GR.t=0;stage.classList.toggle('foot',m==='foot')};
-function descend(){if(GR.mode||S.land)return;S.auto=S.aim=S.target=null;S.cruise=false;paintAuto();hint('');if(story.phase==='go')end();stage.classList.add('down');GR.a=S.p.clone();GR.ay=S.yaw;GR.ap=S.pitch;S.spin=S.sr=0;mode('dive');snd.play('entry',.9);button('act','');
-  if(!GR.told){GR.told=1;scene('argentLand')}}
-function enter(){const ac=renderer.autoClear;if(!GR.A){renderer.autoClear=true;GR.A=buildArgent(renderer,small,world.glowTex);renderer.autoClear=ac;renderer.setRenderTarget(null);if(flags.nineLit)GR.A.lit=true}
-  GR.inside=true;K.scene.environment=GR.A.env;K.sun.color.set('#ffbf86');GR.A.wren.visible=false;cam.near=.12;cam.far=6000;cam.updateProjectionMatrix();snd.place('argent',.42)}
-function leaveAir(){GR.inside=false;K.scene.environment=world.env;K.sun.color.set('#ffdcae');cam.near=1;cam.far=45000;cam.updateProjectionMatrix();snd.place('argent',0)}
+const mode=m=>{GR.mode=m;GR.t=0;stage.classList.toggle('foot',m==='foot')};
+function descend(w=nearest()||WORLDS.argent){if(GR.mode||S.land)return;GR.W=w;S.auto=S.aim=S.target=null;S.cruise=false;paintAuto();hint('');if(story.phase==='go')end();stage.classList.add('down');GR.a=S.p.clone();GR.ay=S.yaw;GR.ap=S.pitch;S.spin=S.sr=0;mode('dive');snd.play('entry',.9);button('act','');
+  if(!w.told&&!story.busy()){w.told=1;scene(w.land)}}
+function enter(){const ac=renderer.autoClear,w=GR.W;if(!w.A){renderer.autoClear=true;w.A=w.build();renderer.autoClear=ac;renderer.setRenderTarget(null);w.ready(w.A)}
+  GR.A=w.A;GR.inside=true;K.scene.environment=GR.A.env;K.sun.color.set(w.light);GR.A.wren.visible=false;cam.near=.12;cam.far=6000;cam.updateProjectionMatrix();snd.place(w.loop,w.vol)}
+function leaveAir(){GR.inside=false;K.scene.environment=world.env;K.sun.color.set('#ffdcae');cam.near=1;cam.far=45000;cam.updateProjectionMatrix();snd.place(GR.W.loop,0)}
 const bez=(o,a,b,c,d,u)=>{const i=1-u;return o.set(0,0,0).addScaledVector(a,i*i*i).addScaledVector(b,3*i*i*u).addScaledVector(c,3*i*u*u).addScaledVector(d,u*u*u)};
-const GA=V(520,190,700),GB=V(250,60,430),GC=V(6,34,205),GD=V(PAD.x,5.9,PAD.z),RA=V(0,46,60),RB=V(-120,150,-140),RC=V(-420,560,-420);
+const GD=V(PAD.x,5.9,PAD.z),RA=V(0,46,60),RB=V(-120,150,-140),RC=V(-420,560,-420);
 function pose(yaw,pitch,roll,dt){S.yr=wrap(yaw-S.yaw)/dt*.3;S.yaw=yaw;S.pitch=pitch;S.roll+=(roll-S.roll)*ease(dt,2);S.q.setFromEuler(e.set(S.pitch,S.yaw,S.roll,'YXZ'))}
 function dip(mid){GR.fade={t:0,mid}} // a blink to black while you change places
 function groundStep(dt){GR.t+=dt;const t=GR.t,m=GR.mode;people(dt);plot();
-  if(m==='dive'){const u=clamp(t/6,0,1),k=u*u*u;q1.subVectors(GR.a,world.moon.p).normalize();prev.copy(S.p);S.p.copy(GR.a).lerp(q1.multiplyScalar(world.moon.r+30).add(world.moon.p),k);S.v.subVectors(S.p,prev).divideScalar(dt);S.speed+=(240-S.speed)*ease(dt,.8);const[a,b]=angles(tmp.subVectors(world.moon.p,S.p).normalize());pose(wrap(GR.ay+wrap(a-GR.ay)*clamp(u*2.4,0,1)),GR.ap+(b-GR.ap)*clamp(u*2.4,0,1),0,dt);S.shake=Math.max(S.shake,.16+u*.42);S.load=u;shade(clamp((u-.42)/.5,0,1),HOT);world.update(dt,cam);
-    if(u>=1){enter();mode('glide');S.p.copy(GA);S.speed=110}}
-  else if(m==='glide'){const u=clamp(t/16,0,1),k=1-Math.pow(1-u,2.1);prev.copy(S.p);bez(S.p,GA,GB,GC,GD,k);S.v.subVectors(S.p,prev).divideScalar(dt);S.speed=S.v.length();bez(tmp,GA,GB,GC,GD,Math.min(1,k+.02));tmp.sub(S.p);const[a]=angles(tmp.normalize()),f=clamp((k-.86)/.14,0,1),yaw=wrap(a*(1-f*f*(3-2*f)));pose(k>.985?S.yaw*(1-ease(dt,3)):yaw,-.10+.10*k,clamp(wrap(yaw-S.yaw)*12,-.4,.4),dt);shade(clamp(1-t/2.2,0,1));S.shake=Math.max(S.shake,.3*(1-u)*(t<3?1:.25));S.load=.2;S.puff=u>.8&&Math.random()<.04?.7:S.puff*.9;
+  if(m==='dive'){const u=clamp(t/6,0,1),k=u*u*u;q1.subVectors(GR.a,GR.W.o.p).normalize();prev.copy(S.p);S.p.copy(GR.a).lerp(q1.multiplyScalar(GR.W.o.r+30).add(GR.W.o.p),k);S.v.subVectors(S.p,prev).divideScalar(dt);S.speed+=(240-S.speed)*ease(dt,.8);const[a,b]=angles(tmp.subVectors(GR.W.o.p,S.p).normalize());pose(wrap(GR.ay+wrap(a-GR.ay)*clamp(u*2.4,0,1)),GR.ap+(b-GR.ap)*clamp(u*2.4,0,1),0,dt);S.shake=Math.max(S.shake,.16+u*.42);S.load=u;shade(clamp((u-.42)/.5,0,1),GR.W.hot);world.update(dt,cam);
+    if(u>=1){enter();mode('glide');S.p.copy(GR.W.path[0]);S.speed=110}}
+  else if(m==='glide'){const u=clamp(t/16,0,1),k=1-Math.pow(1-u,2.1);prev.copy(S.p);bez(S.p,...GR.W.path,GD,k);S.v.subVectors(S.p,prev).divideScalar(dt);S.speed=S.v.length();bez(tmp,...GR.W.path,GD,Math.min(1,k+.02));tmp.sub(S.p);const[a]=angles(tmp.normalize()),f=clamp((k-.86)/.14,0,1),yaw=wrap(a*(1-f*f*(3-2*f)));pose(k>.985?S.yaw*(1-ease(dt,3)):yaw,-.10+.10*k,clamp(wrap(yaw-S.yaw)*12,-.4,.4),dt);shade(clamp(1-t/2.2,0,1));S.shake=Math.max(S.shake,.3*(1-u)*(t<3?1:.25));S.load=.2;S.puff=u>.8&&Math.random()<.04?.7:S.puff*.9;
     if(u>=1){snd.play('release',.5,.8);S.shake=.32;S.v.set(0,0,0);S.speed=0;S.yaw=S.pitch=S.roll=0;S.acc.set(0,0,0);mode('down')}}
   else if(m==='down'){S.v.set(0,0,0);S.speed=0;S.load*=.95;S.puff*=.9;S.acc.multiplyScalar(.9);S.p.copy(GD);pose(0,0,0,dt)}
-  else if(m==='rise'){const u=clamp(t/8,0,1),k=u*u*(1.4-.4*u);prev.copy(S.p);bez(S.p,GD,RA,RB,RC,k);S.v.subVectors(S.p,prev).divideScalar(dt);S.speed=S.v.length();bez(tmp,GD,RA,RB,RC,Math.min(1,k+.03));const[a,b]=angles(tmp.sub(S.p).normalize()),c=clamp(u*2.2-.25,0,1);pose(wrap(a*c),Math.min(b,.75)*c,clamp(wrap(a)*.35*c,-.35,.35),dt);S.shake=Math.max(S.shake,.12+u*.3);S.load=1;shade(clamp((u-.72)/.28,0,1),HOT);
-    if(u>=1){leaveAir();q1.copy(world.moon.p).negate().normalize();S.p.copy(world.moon.p).addScaledVector(q1,world.moon.r+190);const[a2,b2]=angles(q1);S.yaw=a2;S.pitch=b2;S.roll=0;S.speed=96;S.v.copy(q1).multiplyScalar(96);S.acc.set(0,0,0);setLever(.5,true);stage.classList.remove('down');GR.mode=null;GR.up=1.6;button('act2','');S.hands=S.t;radio.gap=6}}
+  else if(m==='rise'){const u=clamp(t/8,0,1),k=u*u*(1.4-.4*u);prev.copy(S.p);bez(S.p,GD,RA,RB,RC,k);S.v.subVectors(S.p,prev).divideScalar(dt);S.speed=S.v.length();bez(tmp,GD,RA,RB,RC,Math.min(1,k+.03));const[a,b]=angles(tmp.sub(S.p).normalize()),c=clamp(u*2.2-.25,0,1);pose(wrap(a*c),Math.min(b,.75)*c,clamp(wrap(a)*.35*c,-.35,.35),dt);S.shake=Math.max(S.shake,.12+u*.3);S.load=1;shade(clamp((u-.72)/.28,0,1),GR.W.hot);
+    if(u>=1){leaveAir();q1.copy(GR.W.o.p).negate().normalize();S.p.copy(GR.W.o.p).addScaledVector(q1,GR.W.o.r+190);const[a2,b2]=angles(q1);S.yaw=a2;S.pitch=b2;S.roll=0;S.speed=96;S.v.copy(q1).multiplyScalar(96);S.acc.set(0,0,0);setLever(.5,true);stage.classList.remove('down');GR.mode=null;GR.up=1.6;button('act2','');S.hands=S.t;radio.gap=6}}
   if(GR.fade){const f=GR.fade;f.t+=dt;shade(f.t<.45?f.t/.45:clamp(1-(f.t-.6)/.6,0,1),'#050608');if(f.t>.45&&f.mid){f.mid();f.mid=null}if(f.t>1.25){GR.fade=null;shade(0)}}
   if(GR.mode==='foot')walk(dt);else body(dt);
-  if(GR.inside)GR.A.fill=GR.mode==='foot',GR.A.update(dt,cam,radio.cur?radio.cur.w==='vera'?0:radio.cur.w==='tomas'?1:-1:-1,radio.mouth);
-  K.power(S.power,S.t);if(GR.mode!=='foot'&&++tick%4===0){const i=(tick/4)%3;if(i!==1)K.draw(i,{speed:S.speed,want:0,blips,who:radio.cur&&radio.cur.w!=='you'&&radio.cur.w,mouth:radio.mouth,t:S.t,dist:0,goal:'Argent',laps:S.laps})}
+  if(GR.inside)GR.A.fill=GR.mode==='foot',GR.A.hear=story.name&&story.name.startsWith('pane')?story.name.slice(4).toLowerCase():'',GR.A.update(dt,cam,radio.cur?radio.cur.w:'',radio.mouth);
+  K.power(S.power,S.t);if(GR.mode!=='foot'&&++tick%4===0){const i=(tick/4)%3;if(i!==1)K.draw(i,{speed:S.speed,want:0,blips,who:radio.cur&&radio.cur.w!=='you'&&radio.cur.w,mouth:radio.mouth,t:S.t,dist:0,goal:GR.W.name,laps:S.laps})}
   const p=GR.mode==='foot'?0:GR.mode==='down'?.3:1;snd.engine(p,S.speed/240,S.load,0,S.puff,GR.mode==='glide'?.2:0,0,0)}
 // one thumb: push to walk, sideways to turn. A second thumb looks around.
 function walk(dt){const w=GR.w,A=GR.A,kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0),x=GR.fade?0:kx||input.x,y=GR.fade?0:ky||input.y;
   w.turn=(w.turn||0)+(-Math.sign(x)*Math.pow(Math.abs(x),1.5)*1.9-(w.turn||0))*ease(dt,7);w.yaw=wrap(w.yaw+w.turn*dt);w.run=y>.93?Math.min(1,(w.run||0)+dt*.5):Math.max(0,(w.run||0)-dt*2);
   const sp=(Math.abs(y)<.05?0:Math.sign(y)*Math.pow(Math.abs(y),1.2))*(y<0?2.2:4.3+w.run*2.7);w.v+=(sp-w.v)*ease(dt,6);const ox=w.x,oz=w.z;[w.x,w.z]=A.walk(w.x-Math.sin(w.yaw)*w.v*dt,w.z-Math.cos(w.yaw)*w.v*dt,w.up);const d=Math.hypot(w.x-ox,w.z-oz);
-  w.step+=d;w.bob+=d*3.9;if(w.step>1.62){w.step=0;snd.play('step'+(Math.random()*4|0),.20+.12*w.run,.92+Math.random()*.16,Math.sin(w.bob)>0?.15:-.15)}
+  w.step+=d;w.bob+=d*3.9;if(w.step>1.62){w.step=0;snd.play(GR.W.step+(Math.random()*4|0),.20+.12*w.run,.92+Math.random()*.16,Math.sin(w.bob)>0?.15:-.15)}
   const f=A.floor(w.x,w.z,w.up);w.y=w.y===undefined?f:w.y+(f-w.y)*ease(dt,12);if(S.t>w.rest&&Math.abs(w.v)>.5)w.pitch*=Math.exp(-dt*.7);
   // when someone is talking to you, you look at them
-  const wh=story.busy()&&/^(vera|tomas)/.test(story.name||'')?(/^vera/.test(story.name)?GR.A.vera:GR.A.tomas).g.position:null,dh=wh?Math.hypot(wh.x-w.x,wh.z-w.z):99,lean=wh&&dh<6&&Math.abs(w.v)<.6&&S.t>w.rest-3;
-  if(lean){const y=Math.atan2(-(wh.x-w.x),-(wh.z-w.z))+.10;w.yaw=wrap(w.yaw+wrap(y-w.yaw)*ease(dt,2.4));w.pitch+=(-.12-w.pitch)*ease(dt,2.4)}w.lean=(w.lean||0)+((lean?1:0)-(w.lean||0))*ease(dt,1.6);
+  const wh=story.busy()?GR.W.face(story.name||''):null,dh=wh?Math.hypot(wh.x-w.x,wh.z-w.z):99,lean=wh&&dh<6&&Math.abs(w.v)<.6&&S.t>w.rest-3;
+  if(lean){const y=Math.atan2(-(wh.x-w.x),-(wh.z-w.z))+(wh.pane?0:.10);w.yaw=wrap(w.yaw+wrap(y-w.yaw)*ease(dt,2.4));w.pitch+=((wh.pane?.02:-.12)-w.pitch)*ease(dt,2.4);if(wh.pane){w.x+=(wh.front.x-w.x)*ease(dt,2);w.z+=(wh.front.z-w.z)*ease(dt,2)}}w.lean=(w.lean||0)+((lean&&!wh.pane?1:0)-(w.lean||0))*ease(dt,1.6);
   const am=Math.min(1,Math.abs(w.v)/4)*(set.motion==='calm'?.25:1);S.shake=Math.max(0,S.shake-dt*1.7);cam.position.set(w.x+Math.cos(w.yaw)*Math.sin(w.bob/2)*.022*am,w.y+1.66+Math.sin(w.bob)*.034*am+Math.sin(S.t*1.4)*.006,w.z-Math.sin(w.yaw)*Math.sin(w.bob/2)*.022*am);cam.quaternion.setFromEuler(e.set(w.pitch,w.yaw,-w.turn*.012,'YXZ'));cam.fov+=(66+w.run*3-w.lean*clamp(66-Math.atan(.62/Math.max(dh,1.2))*115,0,42)-cam.fov)*ease(dt,4);cam.updateProjectionMatrix()}
 // what you can do from where you are standing
 const notice=k=>{GR.seen[k]=true;clearChat();radio.q.push({w:'you',t:NOTICED[k],k:'you-'+k});snd.click()};
-const SPOTS=()=>{const f=flags,s=GR.seen,b=story.busy();return GR.w.up?[
+const boardAt=b=>({x:0,z:120,r:7.6,l:!b&&'Board Wren',go:()=>dip(()=>{GR.A.wren.visible=false;mode('down');S.p.copy(GD);snd.play('startup',.4)})});
+const argentSpots=()=>{const f=flags,s=GR.seen,b=story.busy();return GR.w.up?[
     {x:GR.A.tomas.g.position.x,z:GR.A.tomas.g.position.z,r:4.2,l:!b&&!f.nineLit&&!f.nineDark&&'Talk to him',go:()=>scene('tomas')},
     {x:-3.2,z:-206.4,r:3.2,l:!b&&'Go down',go:()=>dip(()=>{Object.assign(GR.w,{x:0,z:-201.5,yaw:Math.PI,pitch:0,up:false,y:undefined,v:0})})},
     {x:3,z:-217.5,r:3,l:!b&&!s.view&&'Look out',go:()=>notice('view')}]:[
     {x:-6,z:-14,r:4.2,l:!b&&(!f.metVera?'Talk to her':f.nineLit&&!s.lit?'Talk to her':f.nineDark&&!s.dk?'Talk to her':''),go:()=>{if(!f.metVera)scene('vera');else if(f.nineLit){s.lit=1;scene('veraLit')}else{s.dk=1;scene('veraDark')}}},
     {x:0,z:-204,r:7,l:!b&&'Take the lift up',go:()=>dip(()=>{Object.assign(GR.w,{x:-2.6,z:-206.6,yaw:Math.PI-.25,pitch:-.06,up:true,y:undefined,v:0});snd.play('hall',0)})},
     {x:16.6,z:1.2,r:3,l:!b&&!s.door&&'Look closer',go:()=>notice('door')},{x:-17.4,z:-.6,r:3,l:!b&&!s.boots&&'Look closer',go:()=>notice('boots')},{x:8,z:-26,r:3.2,l:!b&&!s.table&&'Look closer',go:()=>notice('table')},{x:-1,z:28,r:5,l:!b&&!s.shore&&'Watch the water',go:()=>notice('shore')},
-    {x:0,z:120,r:7.6,l:!b&&'Board Wren',go:()=>dip(()=>{GR.A.wren.visible=false;mode('down');S.p.copy(GD);snd.play('startup',.4)})}]};
+    boardAt(b)]};
+const viridianSpots=()=>{const f=flags,s=GR.seen,b=story.busy(),A=GR.A,a=A.ansel.g.position,P=A.panes,near=(k,n)=>({x:P[k].p.x,z:P[k].p.z,r:3.3,l:!b&&'Lay your hand on it',go:()=>scene(n)}),done=f.junoTook||f.junoKept;return[
+    {x:a.x,z:a.z,r:4.2,l:!b&&(!f.metAnsel?'Talk to him':done&&!s.ans?'Talk to him':''),go:()=>{if(!f.metAnsel)scene('ansel');else{s.ans=1;scene(f.junoTook?'anselTook':'anselKept')}}},
+    near('bram','paneBram'),near('teo','paneTeo'),near('calla','paneCalla'),{...near('juno','paneJuno'),r:4.4,l:!b&&f.metAnsel&&!done&&'Lay your hand on it'},
+    {x:A.bench[0],z:A.bench[1],r:2.6,l:!b&&!s.ladder&&'Look closer',go:()=>notice('ladder')},{x:5.4,z:8.5,r:3,l:!b&&!s.pool&&'Look in the water',go:()=>notice('pool')},{x:A.foot.x,z:A.foot.z,r:3.4,l:!b&&A.taken&&!s.sapling&&'Look closer',go:()=>notice('sapling')},boardAt(b)]};
+const facing=(re,o)=>n=>{for(const[k,f]of o)if(k.test(n))return f();return null};
+const WORLDS={
+  argent:{name:'Argent',o:world.moon,land:'argentLand',light:'#ffbf86',loop:'argent',vol:.42,step:'step',hot:'radial-gradient(ellipse at 50% 60%,#fff1d6,#ff9d55 45%,#7a2a18)',path:[V(520,190,700),V(250,60,430),V(6,34,205)],
+    build:()=>buildArgent(renderer,small,world.glowTex),ready:A=>{if(flags.nineLit)A.lit=true},spots:argentSpots,face:facing(0,[[/^vera/,()=>GR.A.vera.g.position],[/^tomas/,()=>GR.A.tomas.g.position]]),
+    marks:()=>{const f=flags;return GR.w.up?null:!f.metVera?[V(-6,7,-14),'Someone is there']:!f.nineLit&&!f.nineDark?[V(0,16,-205),'The tower']:[V(0,9,120),'Wren']}},
+  viridian:{name:'Viridian',o:world.green,land:'viridianLand',light:'#fff0c4',loop:'viridian',vol:.5,step:'leaf',hot:'radial-gradient(ellipse at 50% 60%,#fbffe2,#9fe07a 45%,#0e4a2c)',path:[V(470,300,760),V(230,135,470),V(4,92,222)],
+    build:()=>buildViridian(renderer,small,world.glowTex,world.green.tex),ready:A=>{if(flags.junoTook)A.take(1);if(flags.junoKept)A.mend(1);A.stand(!!flags.metAnsel)},spots:viridianSpots,
+    face:facing(0,[[/^ansel/,()=>GR.A.ansel.g.position],[/^pane/,()=>{const w=radio.cur&&radio.cur.w;if(w==='ansel'||(story.name!=='paneJuno'&&/^pane(Take|Mend)/.test(story.name)))return GR.A.ansel.g.position;if(story.name==='paneJuno'&&story.phase==='choose')return GR.A.ansel.g.position;const p=GR.A.panes[story.name.slice(4).toLowerCase()];return p?Object.assign(p.p,{pane:1}):null}]]),
+    marks:()=>{const f=flags;if(f.metAnsel&&!GR.A.atOld&&GR.w.z<8)GR.A.stand(true);return!f.metAnsel?[V(5.4,4.6,25.6),'Someone is there']:!f.junoTook&&!f.junoKept?[V(-3,9,-70),'The old tree']:[V(0,9,120),'Wren']}}};
+const SPOTS=()=>GR.W.spots();
 let here=null;
 function groundOffer(){let t='',t2='';here=null;if(!GR.fade){if(GR.mode==='down'){t='Step outside';t2=story.busy()?'':'Take off'}else if(GR.mode==='foot'){let bd=1e9;for(const s of SPOTS()){const d=Math.hypot(GR.w.x-s.x,GR.w.z-s.z);if(s.l&&d<s.r&&d<bd){bd=d;here=s}}if(here)t=here.l}}button('act',t);button('act2',t2)}
 function groundAct(){if(GR.fade)return;if(GR.mode==='down')dip(()=>{GR.A.wren.visible=true;Object.assign(GR.w,{x:5.6,z:114.5,yaw:.12,pitch:.05,up:false,y:undefined,v:0});mode('foot');if(!GR.taught){GR.taught=1;flash(touch?'One thumb to walk and turn. A second thumb looks around.':'Arrow keys to walk')}});else if(here)here.go()}
 function groundAct2(){if(GR.mode==='down'&&!GR.fade){snd.play('release',.6);snd.play('entry',.5,1.1);mode('rise')}}
 $('act2').addEventListener('click',groundAct2);
-function groundMarks(){['mark','tag','aim'].forEach(i=>$(i).style.opacity=0);const pn=$('place');pn.style.opacity=0;if(GR.mode!=='foot'||story.busy()||GR.w.up)return;const f=flags,g=!f.metVera?[V(-6,7,-14),'Someone is there']:!f.nineLit&&!f.nineDark?[V(0,16,-205),'The tower']:[V(0,9,120),'Wren'],d=Math.hypot(GR.w.x-g[0].x,GR.w.z-g[0].z);if(d>13&&!px(g[0],s2)){pn.textContent=g[1];pn.style.opacity=.85;pn.style.transform=`translate(${s2.x}px,${s2.y}px)`}}
+function groundMarks(){['mark','tag','aim'].forEach(i=>$(i).style.opacity=0);const pn=$('place');pn.style.opacity=0;if(GR.mode!=='foot'||story.busy())return;const g=GR.W.marks();if(!g)return;const d=Math.hypot(GR.w.x-g[0].x,GR.w.z-g[0].z);if(d>13&&!px(g[0],s2)){pn.textContent=g[1];pn.style.opacity=.85;pn.style.transform=`translate(${s2.x}px,${s2.y}px)`}}
 
 // --- what your body feels
 function body(dt){const calm=set.motion==='calm'?.25:1,a=S.acc;
@@ -254,17 +286,17 @@ function body(dt){const calm=set.motion==='calm'?.25:1,a=S.acc;
   S.hv.addScaledVector(tmp.sub(S.head),70*dt).multiplyScalar(Math.exp(-11*dt));S.head.addScaledVector(S.hv,dt);
   // eyes lead into the turn
   S.look.x+=(S.pr*.10*calm-S.look.x)*ease(dt,4.5);S.dip+=(clamp(-S.pr/(FEEL[set.weight].turn*D)*.8+(-S.pitch-.08)*.35,0,1)-S.dip)*ease(dt,2.6);S.look.y+=(S.yr*.15*calm-S.look.y)*ease(dt,4.5);S.look.z+=(-S.roll*.22-S.look.z)*ease(dt,6);
-  S.shake=Math.max(0,S.shake-dt*1.7);const hum=(.00022+S.load*.0008+Math.pow(S.speed/240,2)*.0007+S.near*S.speed*3e-6)*S.power*calm,k=S.shake*S.shake*.03*calm,t=S.t;
+  S.shake=Math.max(0,S.shake-dt*1.7);const hum=(.00022+S.load*.0008+Math.pow(Math.min(1.5,S.speed/240),2)*.0007+S.near*S.speed*3e-6)*S.power*calm,k=S.shake*S.shake*.03*calm,t=S.t;
   const jx=(Math.sin(t*71)+Math.sin(t*113+1))*hum+Math.sin(t*47)*k,jy=(Math.sin(t*83+2)+Math.sin(t*127))*hum+Math.sin(t*59+1)*k;
   const br=Math.sin(t*1.5)*.0011;
-  cam2.position.set(S.head.x+jx,S.head.y+jy+br-.044+S.dip*.085,S.head.z-S.dip*.05);const lk=input.duo||keys.KeyJ||keys.KeyL?6:4.2;S.gy+=((keys.KeyJ?1.75:keys.KeyL?-1.75:input.lx)-S.gy)*ease(dt,lk);S.gx+=(input.ly-S.gx)*ease(dt,lk);
+  cam2.position.set(S.head.x+jx,S.head.y+jy+br-.044+S.dip*.085,S.head.z-S.dip*.05);const lk=input.duo||input.lx||keys.KeyJ||keys.KeyL?6:4.2;S.gy+=((keys.KeyJ?1.75:keys.KeyL?-1.75:input.lx)-S.gy)*ease(dt,lk);S.gx+=(input.ly-S.gx)*ease(dt,lk);
   qh.setFromEuler(e.set(S.look.x+S.gx-S.dip*.10+jy*.5+Math.sin(t*53)*k*.5,S.look.y+S.gy+jx*.5,S.look.z*Math.cos(S.gy)+Math.sin(t*41)*k*.8,'YXZ'));cam2.quaternion.copy(qh);
   cam.quaternion.copy(S.q).multiply(qh);cam.position.copy(S.p).add(tmp.copy(cam2.position).applyQuaternion(S.q));
-  const fov=60+Math.pow(S.speed/240,1.4)*9*(calm<1?.3:1)+S.load*2*calm;cam.fov+=(fov-cam.fov)*ease(dt,3);cam2.fov=60+(cam.fov-60)*.45;cam.updateProjectionMatrix();cam2.updateProjectionMatrix();
+  const fov=60+Math.min(24,Math.pow(S.speed/240,1.4)*9)*(calm<1?.3:1)+S.load*2*calm;cam.fov+=(fov-cam.fov)*ease(dt,3);cam2.fov=60+(cam.fov-60)*.45;cam.updateProjectionMatrix();cam2.updateProjectionMatrix();
   // plumb bob
   const bx=clamp(a.x*.011+S.rv*.35,-.9,.9),bz=clamp(a.z*.011,-.9,.9);S.bobv.x+=((bx-S.bob.x)*85-S.bobv.x*1.7)*dt;S.bobv.z+=((bz-S.bob.z)*85-S.bobv.z*1.7)*dt;S.bob.x+=S.bobv.x*dt;S.bob.z+=S.bobv.z*dt;K.bob.rotation.set(S.bob.z+jy*8,0,-S.bob.x+jx*8);
   // sunlight comes from a real place, so it sweeps the cabin as you turn
-  qi.copy(S.q).invert();const sl=tmp.copy(GR.inside?SUN2:SUN).applyQuaternion(qi);K.sun.position.copy(sl).multiplyScalar(4);S.lit+=((GR.inside?.85:world.sunlit(S.p))-S.lit)*ease(dt,9);K.sun.intensity=4.4*S.lit;
+  qi.copy(S.q).invert();const sl=tmp.copy(GR.inside?GR.A.sun:SUN).applyQuaternion(qi);K.sun.position.copy(sl).multiplyScalar(4);S.lit+=((GR.inside?.85:world.sunlit(S.p))-S.lit)*ease(dt,9);K.sun.intensity=4.4*S.lit;
   K.glass.material.uniforms.s.value.copy(sl);K.glass.material.uniforms.k.value=S.lit;K.glass.material.uniforms.hit.value=S.hit;K.glass.material.uniforms.hd.value.copy(S.hd);K.scene.environmentRotation.setFromQuaternion(qi,'XYZ');K.scene.environmentIntensity=S.inTun?.7:1.5;K.ball.quaternion.copy(qi);
   // tunnel lamps slide over the dash as you pass under them
   if(S.inTun){const c=(S.p.z-RIB0)/RIBD,r=(Math.round(c)-c)*RIBD;K.lamp.position.copy(tmp2.set(-S.p.x*.04,2.0,r*.12).applyQuaternion(qi));K.lamp.intensity=7*Math.pow(1-Math.abs(r)/23.8,2)*clamp(S.speed/30,.25,1)+1.1}else K.lamp.intensity*=.8;
@@ -286,27 +318,26 @@ function screens(){tick++;if(tick%4===0){const i=(tick/4)%3;if(i===1){blips.leng
     K.draw(i,{speed:S.speed,want:S.want,blips,who:radio.cur&&radio.cur.w,mouth:radio.mouth,t:S.t,dist:S.p.distanceTo((story.phase==='go'?story.place:world.gates[S.gate]).p),goal:story.phase==='go'?'To '+story.s.label:'',laps:S.laps})}}
 
 // --- the phone as a yoke. Turn it to steer, turn it hard to roll right over, tip it forward for thrust, back to brake.
-const wheel={on:false,a:0,zero:null,lean:0,roll:0,rolling:false,seen:0,tip:0,level:null,push:0,yaw:0};
+const wheel={on:false,a:0,zero:null,lean:0,roll:0,seen:0,tip:0,level:null,yaw:0,pit:0};
 const apple=/iP(hone|ad|od)/.test(navigator.userAgent);
 function feel(ev){const g=ev.accelerationIncludingGravity;if(!g||g.x===null)return;wheel.seen=performance.now();const s=apple?-1:1,o=((screen.orientation&&screen.orientation.angle)??window.orientation??0)*D+(turned?Math.PI/2:0),x=g.x*s,y=g.y*s;
   // which way is up, as the screen sees it
   const rt=x*Math.cos(o)-y*Math.sin(o),up=x*Math.sin(o)+y*Math.cos(o),flat=Math.hypot(rt,up)/9.8;wheel.tip+=(Math.atan2(g.z*s,Math.hypot(rt,up))-wheel.tip)*.35;if(flat<.22)return;const a=Math.atan2(-rt,up);wheel.a+=wrap(a-wheel.a)*(flat<.4?.08:.3)}
-function steerWheel(dt){if(!wheel.on||performance.now()-wheel.seen>1500){wheel.lean=wheel.roll=wheel.push=wheel.yaw=0;wheel.rolling=false;return}
-  if(wheel.zero===null||S.docked)wheel.zero=wheel.a;const d=wrap(wheel.a-wheel.zero),m=Math.abs(d);if(m<.14)wheel.zero=wrap(wheel.zero+d*dt*.25);
-  const q=set.sens/6,sg=Math.sign(d),t=clamp((m-.035/q)*q/.42,0,1);
-  wheel.rolling=m>(wheel.rolling?.62:.80);wheel.roll=wheel.rolling?-sg*clamp((m-.46)/.55,.4,1):0;
-  wheel.yaw=wheel.rolling?0:-sg*Math.pow(t,1.25);wheel.lean+=(sg*(wheel.rolling?0:t)*.42-wheel.lean)*ease(dt,9);
-  // tip: a couple of degrees is enough. It slowly learns how you like to hold the phone.
-  if(wheel.level===null||S.docked)wheel.level=wheel.tip;const f=wheel.tip-wheel.level;wheel.level+=f*dt*(Math.abs(f)<.05/q?.5:.05);
-  wheel.push=S.docked||S.land||wheel.rolling?0:Math.sign(f)*Math.pow(clamp((Math.abs(f)-.032/q)*q/.20,0,1),1.2);
-  if(S.auto&&(Math.abs(wheel.yaw)>.45||Math.abs(wheel.push)>.5))handBack();
-  if(!S.auto&&wheel.push&&lid===null)setLever(S.lever+wheel.push*dt*(wheel.push<0?1.15:.8),true)}
-async function useWheel(on){removeEventListener('devicemotion',feel);wheel.on=false;wheel.zero=wheel.level=null;wheel.lean=wheel.roll=wheel.push=wheel.yaw=0;if(!on)return true;
+function steerWheel(dt){if(!wheel.on||performance.now()-wheel.seen>1500){wheel.lean=wheel.yaw=wheel.pit=0;return}
+  // Twist left or right: she rolls and turns that way, as much as you twist. Top edge away: nose down. Top edge back: nose up.
+  if(wheel.zero===null||S.docked){wheel.zero=wheel.a;wheel.level=wheel.tip}
+  const q=set.sens/6,d=wrap(wheel.a-wheel.zero),f=wheel.tip-wheel.level,cv=(x,dead,full)=>Math.sign(x)*Math.pow(clamp((Math.abs(x)-dead/q)*q/full,0,1),1.2);
+  // it slowly learns how you like to hold it, but only while you hold it still
+  if(Math.abs(d)<.07)wheel.zero=wrap(wheel.zero+d*dt*.18);if(Math.abs(f)<.06)wheel.level+=f*dt*.18;
+  const y=cv(d,.028,.50),p=cv(f,.028,.36);wheel.yaw=-y;wheel.pit=-p;wheel.lean+=(y*.62-wheel.lean)*ease(dt,10);
+  if(S.auto&&(Math.abs(y)>.5||Math.abs(p)>.5))handBack()}
+const center=()=>{wheel.zero=wheel.level=null;flash('This is level now')};
+async function useWheel(on){removeEventListener('devicemotion',feel);wheel.on=false;wheel.zero=wheel.level=null;wheel.lean=wheel.yaw=wheel.pit=0;if(!on)return true;
   try{const p=window.claude&&claude.use&&await Promise.race([claude.use('permissions'),new Promise(k=>setTimeout(()=>k(null),4000))]);if(p)await p.request(['motion'])}catch{}
   try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch{}
   wheel.seen=0;addEventListener('devicemotion',feel);await new Promise(k=>setTimeout(k,1200));if(!wheel.seen){removeEventListener('devicemotion',feel);return false}return wheel.on=true}
-async function setWheel(v){set.turn=v;save();paint();const b=$('wheel');b.textContent=v==='on'?'Checking your phone…':'Fly by moving my phone';const ok=await useWheel(v==='on');if(!ok){set.turn='off';save();paint()}
-  b.textContent=ok&&v==='on'?'Flying by phone: on':v==='on'?'Phone movement is not available here':'Fly by moving my phone';b.setAttribute('aria-pressed',set.turn==='on')}
+async function setWheel(v,quiet){set.turn=v;save();paint();const b=$('wheel');const ok=await useWheel(v==='on');b.textContent=v==='on'?'Steering: the phone':'Steering: my thumb';b.setAttribute('aria-pressed',v==='on');
+  if(v==='on'&&S.on)flash(ok?'Tilt to climb or dive. Twist to turn.':'This browser is not sharing movement. Your thumb steers instead.');return ok}
 
 // --- controls: one thumb anywhere, one lever
 // Second thumb: twist the pair to roll, slide the pair to look around.
@@ -314,7 +345,7 @@ let ox=0,oy=0,ta=0,moved=0,lid=null,duo=null;const pts=new Map(),R=()=>clamp(H*.
 function pointAt(x,y){
   // the marked place first, then home, then ships and gates
   const seen=(p,r)=>{const o=V();return!px(p,o)&&Math.hypot(o.x-x,o.y-y)<r},far=S.p.length();
-  const mr=Math.max(44,world.moon.r/S.p.distanceTo(world.moon.p)*H*.85);if(story.phase!=='go'||story.place===world.moon)if(!S.inTun&&seen(world.moon.p,mr))return engage(world.moon.p,stopAt(world.moon),'Argent');
+  if(!S.inTun)for(const w of Object.values(WORLDS))if((story.phase!=='go'||story.place===w.o)&&seen(w.o.p,Math.max(44,w.o.r/S.p.distanceTo(w.o.p)*H*.85)))return engage(w.o.p,stopAt(w.o),w.name);
   if(story.phase==='go'&&seen(story.place.p,60))return engage(story.place.p,stopAt(story.place),story.s.label);
   if(far>420&&!S.inTun&&seen(world.station.position,Math.max(46,480/far*H*.85)))return engage(HOME,60,'Halloway');
   if(S.auto)handBack();tmp.set(x/W*2-1,1-y/H*2,.5).unproject(cam).sub(cam.position).normalize();S.aim=tmp.clone();S.target=null;let best=.9955;const c=[...(story.phase==='go'?[{p:story.place.p,stop:75}]:[]),{p:world.gates[S.gate].p,stop:45},...world.ships.map(s=>({p:s.p,stop:70})),...world.gates.map(g=>({p:g.p,stop:45}))];for(const o of c){const d=tmp2.subVectors(o.p,S.p);if(d.length()>3200)continue;const k=d.normalize().dot(tmp);if(k>best){best=k;S.target=o}}}
@@ -327,7 +358,9 @@ view.addEventListener('pointermove',ev=>{const p=pts.get(ev.pointerId);if(!p)ret
   if(GR.look&&GR.look.id===ev.pointerId){const w=GR.w,l=GR.look;w.yaw-=(p.x-l.x)*.0052;w.pitch=clamp(w.pitch-(p.y-l.y)*.0042,-1.1,1.25);w.rest=S.t+4;l.x=p.x;l.y=p.y;return}
   if(duo){const n=duo.mouse?{x:p.x,y:p.y,a:0}:pair(),d=duo.mouse?0:wrap(n.a-duo.a),t=clamp((Math.abs(d)-.12)/.62,0,1);input.twist=-Math.sign(d)*t;
     const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-16),k=1-clamp(t*1.6,0,1);input.lx=clamp(-dz(n.x-duo.x)/(W*.2),-1,1)*1.6*k;input.ly=clamp(-dz(n.y-duo.y)/(H*.3),-1,1)*.75*k;return}
-  const r=R();let dx=p.x-ox,dy=p.y-oy,l=Math.hypot(dx,dy);moved=Math.max(moved,l);if(S.cruise){if(moved<14)return;$('ring').style.opacity=.55;$('knob').style.opacity=.6}
+  const r=R();let dx=p.x-ox,dy=p.y-oy,l=Math.hypot(dx,dy);moved=Math.max(moved,l);
+  if(wheel.on&&GR.mode!=='foot'){ringOff();if(moved<14)return;const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-14);input.lx=clamp(-dz(dx)/(W*.2),-1,1)*2.3;input.ly=clamp(-dz(dy)/(H*.3),-1,1)*.75;return}
+if(S.cruise){if(moved<14)return;$('ring').style.opacity=.55;$('knob').style.opacity=.6}
   if(l>r){ox+=dx*(1-r/l);oy+=dy*(1-r/l);dx*=r/l;dy*=r/l;l=r;$('ring').style.transform=`translate(${ox-r}px,${oy-r}px)`}
   // if you started low on the screen, a short pull still gets the whole dive
   const ry=clamp(dy>0?H-oy-16:oy-16,40,r),ux=dx/r,uy=clamp(dy/ry,-1,1),m=Math.min(1,Math.hypot(ux,uy)),k=m<.07?0:(m-.07)/.93/m;input.x=ux*k;input.y=-uy*k;$('knob').style.transform=`translate(${p.x}px,${p.y}px)`});
@@ -335,25 +368,25 @@ const lift=ev=>{const p=pts.get(ev.pointerId);if(!p)return;pts.delete(ev.pointer
   if(GR.mode==='foot'){if(GR.look&&GR.look.id===ev.pointerId)GR.look=null;else{input.x=input.y=0;input.held=false;ringOff()}return}
   if(duo){duo=null;input.duo=false;input.twist=input.lx=input.ly=0;if(pts.size){solo([...pts.values()][0]);moved=99;ringOff();return}}
   else if(S.cruise&&moved<14&&performance.now()-ta<450&&ev.type==='pointerup'){pointAt(p.x,p.y);if(S.flown>0||S.docked)hint('')}
-  if(!pts.size){input.x=input.y=0;input.held=false;ringOff()}};
+  if(!pts.size){if(wheel.on)input.lx=input.ly=0;input.x=input.y=0;input.held=false;ringOff()}};
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>view.addEventListener(t,lift));
 function paintAuto(){const b=$('cruise');b.setAttribute('aria-pressed',S.cruise);b.textContent=S.auto?'Autopilot on':'Autopilot'}
 $('cruise').addEventListener('click',()=>{snd.click();if(S.land)return;if(S.cruise){S.cruise=false;S.aim=S.target=null;if(S.auto)handBack();paintAuto();hint('');return}
   S.cruise=true;paintAuto();if(story.phase==='go')engage(story.place.p,stopAt(story.place),story.s.label);else flash('Tap where you want to go. Tap the station to head home.')});
 let flashT=0;const flash=t=>{hint(t);clearTimeout(flashT);if(t)flashT=setTimeout(()=>hint(''),3800)};
 const lev=$('lever');let det=-1;
-function setLever(v,quiet){v=clamp(v,0,1);if(lid!==null&&Math.abs(v-.5)<.035)v=.5;if(v<.03)v=0;S.lever=v;const z=v===0?0:v===.5?1:v===1?2:-1;if(z!==det){det=z;if(z>=0&&S.on&&!quiet){snd.click();try{navigator.vibrate&&navigator.vibrate(12)}catch{}}}lev.querySelector('.fill').style.height=v*100+'%';lev.querySelector('.grip').style.bottom=v*100+'%';lev.setAttribute('aria-valuenow',Math.round(v*100))}
-const levAt=ev=>{if(S.land)return;if(S.auto){S.auto=null;paintAuto()}const p=local(ev);setLever(1-(p.y-lev.offsetTop)/lev.offsetHeight)};
+function setLever(v,quiet){v=clamp(v,0,1);if(v<.02)v=0;if(v>.985)v=1;S.lever=v;const z=v===0?0:v===1?2:-1;if(z!==det){det=z;if(z>=0&&S.on&&!quiet){snd.click();try{navigator.vibrate&&navigator.vibrate(12)}catch{}}}lev.querySelector('.fill').style.width=v*100+'%';lev.querySelector('.grip').style.left=v*100+'%';lev.setAttribute('aria-valuenow',Math.round(v*100))}
+const levAt=ev=>{if(S.land)return;if(S.auto){S.auto=null;paintAuto()}const p=local(ev),t=lev.firstElementChild;S.free=S.zone;setLever((p.x-lev.offsetLeft-t.offsetLeft)/t.offsetWidth)};
 lev.addEventListener('pointerdown',ev=>{if(lid!==null)return;lid=ev.pointerId;try{lev.setPointerCapture(lid)}catch{}levAt(ev)});lev.addEventListener('pointermove',ev=>{if(ev.pointerId===lid)levAt(ev)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>lev.addEventListener(t,ev=>{if(ev.pointerId===lid)lid=null}));
 addEventListener('keydown',ev=>{keys[ev.code]=true;if(/Arrow|Space/.test(ev.code)&&S.on)ev.preventDefault()});addEventListener('keyup',ev=>{keys[ev.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 document.addEventListener('contextmenu',ev=>ev.preventDefault());
 const hint=t=>{const h=$('hint');if(t)h.textContent=t;h.style.opacity=t?1:0};
 
 const panel=$('panel');
-panel.innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<div class="row" role="group" aria-label="${n}"><span>${n}</span>${Object.entries(o).map(([v,l])=>`<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`).join('');{const d=document.createElement('div');d.className='row';d.innerHTML='<span><label for="sens">Phone sensitivity</label></span><input id="sens" type="range" min="1" max="10" step="1">';panel.querySelector('[aria-label="Fly by phone"]').after(d);const x=d.querySelector('input');x.value=set.sens;x.addEventListener('input',()=>{set.sens=+x.value;save()})}panel.append($('leave'));{const c=document.createElement('p');c.style.cssText='margin:8px 0 0;font-size:13px;opacity:.75';c.textContent='Recorded voices made with Pocket TTS by Kyutai (CC BY 4.0). All speakers are invented.';panel.append(c)}
-const save=()=>{try{localStorage.setItem('first-flight',JSON.stringify(set))}catch{}};
+panel.innerHTML=Object.entries(OPT).map(([k,[n,o]])=>`<div class="row" role="group" aria-label="${n}"><span>${n}</span>${Object.entries(o).map(([v,l])=>`<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`).join('');{const d=document.createElement('div');d.className='row';d.innerHTML='<span><label for="sens">Phone sensitivity</label></span><input id="sens" type="range" min="1" max="10" step="1">';panel.querySelector('[aria-label="Steer with"]').after(d);const x=d.querySelector('input');x.value=set.sens;x.addEventListener('input',()=>{set.sens=+x.value;save()})}panel.append($('leave'));{const c=document.createElement('p');c.style.cssText='margin:8px 0 0;font-size:13px;opacity:.75';c.textContent='Recorded voices made with Pocket TTS by Kyutai (CC BY 4.0). All speakers are invented.';panel.append(c)}
+const save=()=>{try{localStorage.setItem('first-flight',JSON.stringify({...set,v:2}))}catch{}};
 const paint=()=>panel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',set[b.dataset.k]===b.dataset.v));paint();
-panel.addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;const{k,v}=b.dataset;if(k==='turn'){setWheel(v).then(()=>{if(v==='on')flash(set.turn==='on'?'Turn to steer. Tip forward for speed, back to brake.':'Your browser is not sharing movement here')});return}set[k]=v;paint();if(k==='music'||k==='voices'||k==='ship')snd.level(k,v);if(k==='cast')snd.cast(v).then(ok=>{if(!ok&&v==='claude'){set.cast='actors';snd.cast('actors');paint();flash('Claude voices are not available here')}});save()});
+panel.addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;const{k,v}=b.dataset;if(k==='turn'){setWheel(v);return}set[k]=v;paint();if(k==='music'||k==='voices'||k==='ship')snd.level(k,v);if(k==='cast')snd.cast(v).then(ok=>{if(!ok&&v==='claude'){set.cast='actors';snd.cast('actors');paint();flash('Claude voices are not available here')}});save()});
 $('gear').addEventListener('click',()=>{const h=panel.classList.toggle('hide');$('gear').setAttribute('aria-expanded',!h)});
 
 // full screen. Some apps refuse it, so say what to do instead of failing silently.
@@ -369,27 +402,23 @@ async function goFull(){const d=document.documentElement,f=d.requestFullscreen||
   try{await screen.orientation.lock('landscape')}catch{}}
 const leave=$('leave');leave.addEventListener('click',()=>(document.exitFullscreen||document.webkitExitFullscreen).call(document));
 
-$('full').addEventListener('click',async()=>{if(isFull()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
-  try{await goFull()}catch{blocked()}});
-['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{const f=isFull();$('full').classList.toggle('hide',f);leave.classList.toggle('hide',!f);size();setTimeout(size,300)}));
-
-function launch(){if(S.on)return;S.on=true;$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.play('startup',.85);
+function launch(){if(S.on)return;S.on=true;if(touch&&set.turn==='on'&&!wheel.on)setWheel('on');$('title').classList.add('hide');snd.start();['music','voices','ship'].forEach(k=>snd.level(k,set[k]));snd.cast(set.cast);snd.play('startup',.85);
   if(touch&&!isFull())goFull().catch(()=>{});
-  setTimeout(()=>{lev.classList.remove('hide');$('gear').classList.remove('hide');$('cruise').classList.remove('hide')},2300)}
-$('go').addEventListener('click',launch);$('wheel').addEventListener('click',()=>setWheel(set.turn==='on'?'off':'on'));
-if(!touch)$('wheel').classList.add('hide');else if(set.turn==='on')setWheel('on');
+  setTimeout(()=>{lev.classList.remove('hide');$('gear').classList.remove('hide');$('cruise').classList.remove('hide');$('comm').classList.add('on');$('level').classList.toggle('hide',!wheel.on)},2300)}
+$('go').addEventListener('click',launch);$('wheel').addEventListener('click',()=>setWheel(set.turn==='on'?'off':'on'));$('level').addEventListener('click',()=>{snd.click();center()});
+if(!touch)$('wheel').classList.add('hide');else{const b=$('wheel');b.textContent=set.turn==='on'?'Steering: the phone':'Steering: my thumb';b.setAttribute('aria-pressed',set.turn==='on')}
 
 // --- loop
 let DT=1/60,last=0,slow=0,fast=0,frames=0,dead=false,greeted=false,hintOff=0,steered=false;
 function step(dt){DT=dt;S.t+=dt;
   if(S.on&&S.power<1){S.power=Math.min(1,S.power+dt/3.4);S.shake=Math.max(S.shake,.18*Math.sin(S.power*Math.PI));}
-  if(S.power>=1&&!greeted){greeted=true;event('ready',5);hint(touch?'Look around by sliding two thumbs. Push the thrust lever when you are ready.':'Look around with J and L or a right-drag. Push the thrust lever, or press W, when you are ready.')}
-  if(!steered&&S.flown>2.5){steered=true;hint(wheel.on?'Turn the phone to steer. Tip it forward for speed, back to brake.':touch?'One thumb anywhere to steer':'Drag anywhere to steer, or use the arrow keys');hintOff=S.t+6}
+  if(S.power>=1&&!greeted){greeted=true;event('ready',5);hint(touch?(wheel.on?'Slide the thrust to the right when you are ready. Drag the view to look around.':'Slide the thrust to the right when you are ready. Two thumbs look around.'):'Look around with J and L or a right-drag. Slide the thrust, or press W, when you are ready.')}
+  if(!steered&&S.flown>2.5){steered=true;hint(wheel.on?'Tilt to climb or dive. Twist to turn. Tap Level if it drifts.':touch?'One thumb anywhere to steer':'Drag anywhere to steer, or use the arrow keys');hintOff=S.t+6}
   if(GR.up){GR.up=Math.max(0,GR.up-dt);shade(GR.up/1.6)}
   if(hintOff&&S.t>hintOff){hintOff=0;hint('')}
   if(GR.mode){groundStep(dt);return}
   steerWheel(dt);flight(dt);gates();people(dt);plot();world.update(dt,cam);body(dt);K.power(S.power,S.t);screens();
-  const sd=S.p.length();snd.engine(S.power,S.speed/240,S.load,S.yr/(FEEL[set.weight].turn*D),S.puff,S.near*(S.inTun?.4:1),S.inTun?1:clamp((520-sd)/200,0,.5),S.inTun?1:0)}
+  const sd=S.p.length();snd.engine(S.power,Math.min(1.2,S.speed/240),S.load,S.yr/(FEEL[set.weight].turn*D),S.puff,S.near*(S.inTun?.4:1),S.inTun?1:clamp((520-sd)/200,0,.5),S.inTun?1:0)}
 function draw(){if(GR.inside)cam.updateMatrixWorld(true);renderer.clear();renderer.render(GR.inside?GR.A.scene:world.scene,cam);if(GR.mode!=='foot'){renderer.clearDepth();renderer.render(K.scene,cam2)}overlays()}
 function loop(t){requestAnimationFrame(loop);if(dead)return;const raw=(t-last)/1000;last=t;const dt=clamp(raw,.001,.05);
   // long frames are split so she handles the same on every phone

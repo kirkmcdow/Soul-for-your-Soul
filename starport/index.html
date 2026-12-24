@@ -30,6 +30,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #act.on,#act2.on{display:block}
 #act2{position:absolute;left:50%;top:calc(60% + 66px);transform:translateX(-50%);display:none;min-height:46px;padding:6px 24px;border-radius:23px;border:1.5px solid #f7ecd999;background:#0b1a1c99;font-size:16px;font-weight:600}
 #veil{position:absolute;inset:0;opacity:0;pointer-events:none}
+.foot #radio span{font-size:clamp(21px,6.2vmin,34px);color:#fff6e4d9}
 .foot #radio{top:auto;bottom:calc(78px + env(safe-area-inset-bottom))}
 .foot #act{top:auto;bottom:calc(18px + env(safe-area-inset-bottom))}
 .foot #ask{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
@@ -37,7 +38,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #leave{width:100%;min-height:44px;border-radius:9px;background:#1d3436;font-weight:600;font-size:14px}
 #place{white-space:nowrap;position:absolute;left:0;top:0;margin:16px 0 0 -50px;width:100px;text-align:center;color:#8fe3da;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0}
 #place::before{content:"";position:absolute;left:39px;top:-27px;width:20px;height:20px;border:2px solid #8fe3da;transform:rotate(45deg)}
-#cruise{position:absolute;right:14px;top:60%;min-height:48px;padding:0 18px;border-radius:24px;border:1.5px solid #f7ecd966;background:#0b1a1c99;font-weight:600;font-size:15px}
+#cruise{position:absolute;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));min-height:48px;padding:0 18px;border-radius:24px;border:1.5px solid #f7ecd966;background:#0b1a1c99;font-weight:600;font-size:15px}
 #cruise[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1a04}
 #away{position:absolute;right:14px;top:62px;z-index:3;width:min(330px,60%);padding:14px 16px;border-radius:14px;background:#0b1a1cf2;font-size:15px}
 #away p{margin:0 0 10px}#away div{display:flex;flex-wrap:wrap;gap:8px}
@@ -48,12 +49,21 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #aim::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--ink)}
 #ring{position:absolute;left:0;top:0;border:2px solid #f7ecd966;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .15s}
 #knob{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px;border-radius:50%;background:#f7ecd9aa;pointer-events:none;opacity:0;transition:opacity .15s}
-#lever{position:absolute;left:0;top:19%;width:92px;height:66%;touch-action:none}
-#lever .track{position:absolute;left:34px;top:0;bottom:0;width:10px;border-radius:5px;background:#0b1a1ccc;border:1px solid #f7ecd955}
-#lever .fill{position:absolute;left:0;right:0;bottom:0;border-radius:5px;background:var(--gold)}
-#lever .grip{position:absolute;left:10px;width:58px;height:30px;margin-bottom:-15px;border-radius:9px;background:linear-gradient(#fff6e4,#cdbb98);box-shadow:0 3px 8px #000a}
-#lever .grip::after{content:"";position:absolute;left:12px;right:12px;top:13px;height:3px;background:#7b5a2a;border-radius:2px}
-#lever i{position:absolute;left:76px;font-style:normal;font-size:13px;font-weight:600;text-shadow:0 1px 3px #000;transform:translateY(50%)}
+#lever{position:absolute;right:14px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(44%,380px);height:74px;touch-action:none}
+#lever .track{position:absolute;left:26px;right:26px;top:36px;height:12px;border-radius:6px;background:linear-gradient(90deg,#0b1a1ccc 0 55%,#3a2410cc);border:1px solid #f7ecd955}
+#lever .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ffc65c,#ffc65c 60%,#ff8a3c)}
+#lever .grip{position:absolute;top:-17px;width:34px;height:44px;margin-left:-17px;border-radius:10px;background:linear-gradient(90deg,#fff6e4,#cdbb98);box-shadow:0 3px 8px #000a}
+#lever .grip::after{content:"";position:absolute;top:10px;bottom:10px;left:15px;width:3px;background:#7b5a2a;border-radius:2px}
+#lever i{position:absolute;top:0;font-style:normal;font-size:13px;font-weight:600;text-shadow:0 1px 3px #000}
+#level{position:absolute;right:150px;top:10px;height:44px;padding:0 16px;border-radius:22px;background:#0b1a1cb3;font-weight:600;font-size:14px}
+#comm{position:absolute;left:calc(8px + env(safe-area-inset-left));top:15%;width:clamp(178px,25%,290px);height:46%;opacity:0;pointer-events:none;transform:perspective(620px) rotateY(17deg);transform-origin:0 50%;border-radius:12px;padding:7px;background:linear-gradient(120deg,#c99a4b,#6d4a1e 45%,#a87b35);box-shadow:0 6px 18px #0009;display:none}
+#comm.on{display:block}
+#comm .glass{position:relative;height:100%;overflow:hidden;border-radius:7px;background:radial-gradient(ellipse at 40% 30%,#10302a,#061412 80%);-webkit-mask-image:none}
+#comm .glass::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px),linear-gradient(#061412 0,#0000 26%);pointer-events:none}
+#comm .tape{padding:12px 12px 10px}
+#comm b{display:block;margin:9px 0 1px;font-size:13px;font-weight:600;color:#ffc65c}
+#comm p{margin:0 0 3px;font-size:17px;line-height:1.24;font-weight:500;color:#c8f5dc;text-shadow:0 0 7px #4fe0a055}
+.foot #comm,.foot #level{display:none}
 #gear{position:absolute;right:12px;top:10px;height:44px;padding:0 14px;border-radius:22px;background:#0b1a1cb3;font-weight:600;font-size:14px}
 #full{position:absolute;right:128px;top:10px;height:44px;padding:0 14px;border-radius:22px;background:#0b1a1cb3;font-weight:600;font-size:14px;z-index:2}
 #title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 max(28px,6%);background:linear-gradient(90deg,#071012d9,#07101266 55%,#07101200)}
@@ -88,17 +98,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div id="away" class="hide"></div>
   <button id="act"></button><button id="act2"></button>
   <div id="lever" class="hide" role="slider" aria-label="Thrust" aria-valuemin="0" aria-valuemax="100" tabindex="0">
-    <div class="track"><div class="fill"></div></div><i style="bottom:0">Stop</i><i style="bottom:50%">Half</i><i style="bottom:100%">Fast</i><div class="grip"></div>
+    <div class="track"><div class="fill"></div><div class="grip"></div></div><i style="left:12px">Stop</i><i style="right:12px">Warp</i>
   <button id="full" aria-pressed="false">Full screen</button>
   </div>
+  <div id="comm"><div class="glass"><div class="tape"></div></div></div>
+  <button id="level" class="hide">Level</button>
   <button id="gear" class="hide" aria-expanded="false">Adjust feel</button>
   <div id="panel" class="hide"></div><button id="leave" class="hide">Exit full screen</button>
   <div id="title">
     <h1>StarPort</h1>
     <p>Your ship is Wren. She's docked inside Halloway, at shift change.</p>
-    <p>One thumb steers. Two thumbs twist to roll, or slide to look around. The lever on your left is thrust.</p>
+    <p>Hold your phone sideways like a yoke. Tilt to climb or dive, twist to turn. Your right thumb slides the thrust.</p>
     <button id="go" disabled>Warming up…</button>
-    <button id="wheel" aria-pressed="false">Fly by moving my phone</button>
+    <button id="wheel" aria-pressed="false">Steering: the phone</button>
   </div>
 </div>
 <script type="module" src="game.js"></script>
