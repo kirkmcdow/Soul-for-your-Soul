@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:33 */
+/* kingdom-groove-offline-build:34 */
 (() => {
 "use strict";
 const catalogs = {
@@ -24,7 +24,7 @@ const catalogs = {
   {"key":"sfys-pearl-of-great-price","name":"Pearl of Great Price","id":"kSQ6slDFdDw","aliases":["fQiOnSvNm-4"],"time":"4:54","bytes":6190856,"file":"sfys-pearl-of-great-price.mp3"},
   {"key":"sfys-light-of-the-world","name":"Light of the World","id":"SCVLQPHB2AE","aliases":[],"time":"4:30","bytes":5383780,"file":"sfys-light-of-the-world.mp3"},
   {"key":"sfys-the-hidden-treasure","name":"The Hidden Treasure","id":"8r6_0Uckk5s","aliases":[],"time":"4:37","bytes":5950950,"file":"sfys-the-hidden-treasure.mp3"},
-  {"key":"sfys-the-lost-sheep","name":"The Lost Sheep","id":"qXo-M8Z9-Oc","aliases":[],"time":"4:20","bytes":5487100,"file":"sfys-the-lost-sheep.mp3"},
+  {"key":"sfys-the-lost-sheep","name":"The Lost Sheep","id":"qXo-M8Z9-Oc","aliases":["KQQysS4lBPY"],"time":"4:20","bytes":5487100,"file":"sfys-the-lost-sheep.mp3"},
   {"key":"sfys-the-good-samaritan","name":"The Good Samaritan","id":"8yQVJtq6IGM","aliases":[],"time":"3:54","bytes":4727189,"file":"sfys-the-good-samaritan.mp3"},
   {"key":"sfys-faith-like-a-seed","name":"Faith Like a Seed","id":"IIlGB4u8Q9o","aliases":[],"time":"4:32","bytes":5536213,"file":"sfys-faith-like-a-seed.mp3"},
   {"key":"sfys-go-the-second-mile","name":"Go the Second Mile","id":"FTgCCmnLaJo","aliases":[],"time":"4:00","bytes":4902651,"file":"sfys-go-the-second-mile.mp3"},
@@ -111,6 +111,8 @@ const catalogs = {
   {key:"narrow-road-lead-me-to-the-water",name:"Lead Me to the Water",id:"KjQy2LMupRA",time:"4:58",bytes:6830498,file:"lead-me-to-the-water.mp3"},
   {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]},
  PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3:{title:"What the Phunk",artist:"What the Phunk",partial:true,tracks:[
+  {"key":"what-the-phunk-declared-incompetency-9hrxPrCQVT4","name":"Declared Incompetency","id":"9hrxPrCQVT4","time":"4:44","bytes":6636877,"file":"what-the-phunk-declared-incompetency-9hrxPrCQVT4.mp3","mime":"audio/mpeg","sha256":"4941f09151065b67be42be5c320224fad558a15895231268f14b97dbcf59e093","storage":"r2"},
+
   {"key":"what-the-phunk-arrogance-vRPO_Ajw-bY","name":"Arrogance","id":"vRPO_Ajw-bY","time":"4:26","bytes":4301563,"file":"what-the-phunk-arrogance-vRPO_Ajw-bY.m4a","mime":"audio/mp4","sha256":"96c644d5dd77cb37bdb12fda541bf2ba07f7b3352bbb137d7d1dd4700f126bd4","storage":"r2"},
   {"key":"what-the-phunk-responsibility-mKRBEEmguao","name":"Responsibility","id":"mKRBEEmguao","time":"4:41","bytes":4543125,"file":"what-the-phunk-responsibility-mKRBEEmguao.m4a","mime":"audio/mp4","sha256":"8f96c08929d7d84c346a0e4c05a0181706b66015c97fdce5d334c32f49960652","storage":"r2"},
   {"key":"what-the-phunk-sacred-yes-V6r-zyEbzdg","name":"Sacred Yes","id":"V6r-zyEbzdg","time":"3:50","bytes":3720738,"file":"what-the-phunk-sacred-yes-V6r-zyEbzdg.m4a","mime":"audio/mp4","sha256":"07198db21146471cacce949a06f5cb81bbc7aa422df712849375b202116804fc","storage":"r2"},
