@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:37 */
+/* kingdom-groove-offline-build:38 */
 (() => {
 "use strict";
 const catalogs = {
@@ -111,6 +111,17 @@ const catalogs = {
   {key:"narrow-road-lead-me-to-the-water",name:"Lead Me to the Water",id:"KjQy2LMupRA",time:"4:58",bytes:6830498,file:"lead-me-to-the-water.mp3"},
   {key:"narrow-road-carry-the-fire",name:"Carry the Fire",id:"1tsnWc_yysg",time:"5:07",bytes:7049224,file:"carry-the-fire.mp3"}]},
  PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3:{title:"What the Phunk",artist:"What the Phunk",partial:true,tracks:[
+  {"key":"what-the-phunk-what-will-you-leave-people-with-b4lhti49bx8","name":"What Will You Leave People With","id":"b4lhti49bx8","time":"5:02","bytes":4885568,"file":"what-the-phunk-what-will-you-leave-people-with-b4lhti49bx8.m4a","mime":"audio/mp4","sha256":"06bf107609cf22aca67b2b37ff87ef0096e27d5190ead32d2f90eb7b73201c9f","storage":"r2","aliases":["t70rLhw8ziI"]},
+  {"key":"what-the-phunk-open-hands-EqJMe3NBkHI","name":"Open Hands","id":"EqJMe3NBkHI","time":"4:06","bytes":3977284,"file":"what-the-phunk-open-hands-EqJMe3NBkHI.m4a","mime":"audio/mp4","sha256":"8fec9e1b1e2d12ad38103b83bd745dc8ef59b0e7f3da2b7a0eaf442c9358ff93","storage":"r2"},
+  {"key":"what-the-phunk-aint-mine-to-fix-xz9dYq1GoY4","name":"Ain’t Mine to Fix","id":"xz9dYq1GoY4","time":"3:15","bytes":3153154,"file":"what-the-phunk-aint-mine-to-fix-xz9dYq1GoY4.m4a","mime":"audio/mp4","sha256":"7eb7b79ed6a2dcf9975256ed339d5e6ef63a84900a82aff579bd603a36fad5bd","storage":"r2"},
+  {"key":"what-the-phunk-marry-each-word-alternate-recording-u45RAnvvj1E","name":"Marry Each Word (alternate recording)","id":"u45RAnvvj1E","time":"3:04","bytes":3821478,"file":"what-the-phunk-marry-each-word-alternate-recording-u45RAnvvj1E.mp3","mime":"audio/mpeg","sha256":"990eec404de59f974e866b1f56dba2ac583ab82a58f815ac11f6d3df7e94fdf5","storage":"r2"},
+  {"key":"what-the-phunk-my-heart-is-full-7WNcg7vTbAA","name":"My Heart Is Full","id":"7WNcg7vTbAA","time":"2:35","bytes":2504478,"file":"what-the-phunk-my-heart-is-full-7WNcg7vTbAA.m4a","mime":"audio/mp4","sha256":"e00a66075c25179d84ab145b49a315a71f4345f60e6d8a6c9cfaa5753601d634","storage":"r2","aliases":["bjX8HjVfmZI"]},
+  {"key":"what-the-phunk-the-smile-FuTFzk9kLL4","name":"The Smile","id":"FuTFzk9kLL4","time":"4:00","bytes":3875878,"file":"what-the-phunk-the-smile-FuTFzk9kLL4.m4a","mime":"audio/mp4","sha256":"0a6c4256edaeaa2d7693985ee15fd708cb01b8f32515580e6d2607be851b635b","storage":"r2"},
+  {"key":"what-the-phunk-five-levels-locEeYWaxrs","name":"Five Levels","id":"locEeYWaxrs","time":"3:52","bytes":3744822,"file":"what-the-phunk-five-levels-locEeYWaxrs.m4a","mime":"audio/mp4","sha256":"fb82518e8ccc775c5d049d05c77cf42435206fcacc968e73d2daaf25eac21f52","storage":"r2","aliases":["aQm4soXKTcE"]},
+  {"key":"what-the-phunk-interruption-ZMEyVfXMayw","name":"Interruption","id":"ZMEyVfXMayw","time":"3:20","bytes":3227475,"file":"what-the-phunk-interruption-ZMEyVfXMayw.m4a","mime":"audio/mp4","sha256":"4f7629e6ebdf7fa3c2e77c4594fcc7832933b72bafc1f50a187ede9a74738424","storage":"r2","aliases":["lOdOP0d-cS8"]},
+  {"key":"what-the-phunk-the-tao-CnF4iKMnWWA","name":"The Tao","id":"CnF4iKMnWWA","time":"3:18","bytes":3205835,"file":"what-the-phunk-the-tao-CnF4iKMnWWA.m4a","mime":"audio/mp4","sha256":"d99ac7da1309c9c67cab8db7e587a4ba3125a5c216979e6b60a3846f1fbda787","storage":"r2"},
+  {"key":"what-the-phunk-remembered-c1iZXGdyLCk","name":"Remembered","id":"c1iZXGdyLCk","time":"4:08","bytes":4006857,"file":"what-the-phunk-remembered-c1iZXGdyLCk.m4a","mime":"audio/mp4","sha256":"681b103d1f996c59996cadca6200ed2a53430436e242c70487a7c2b48851ccf7","storage":"r2","aliases":["rMqyV3lQDcw"]},
+  {"key":"what-the-phunk-fall-on-your-sword-EKkdzBk-yiw","name":"Fall On Your Sword","id":"EKkdzBk-yiw","time":"3:40","bytes":3556311,"file":"what-the-phunk-fall-on-your-sword-EKkdzBk-yiw.m4a","mime":"audio/mp4","sha256":"5f08a822507cadeb91b3bd59f79095196aef3055449329995572eee5b421b143","storage":"r2"},
 
   {"key":"what-the-phunk-declared-incompetency-9hrxPrCQVT4","name":"Declared Incompetency","id":"9hrxPrCQVT4","time":"4:44","bytes":6636877,"file":"what-the-phunk-declared-incompetency-9hrxPrCQVT4.mp3","mime":"audio/mpeg","sha256":"4941f09151065b67be42be5c320224fad558a15895231268f14b97dbcf59e093","storage":"r2"},
 
