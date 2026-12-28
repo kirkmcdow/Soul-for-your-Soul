@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:67 */
+/* kingdom-groove-app-build:68 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -299,7 +299,8 @@
   }
 
   function playlistStats(p) {
-    if (!Number.isInteger(p?.tracks) || !Number.isFinite(p?.seconds)) return "";
+    if (!Number.isInteger(p?.tracks)) return "";
+    if (!Number.isFinite(p?.seconds)) return '<span class="tile-stats" id="stats-'+esc(p.slug)+'">'+p.tracks+' '+(p.tracks===1?'track':'tracks')+'</span>';
     const roundedMinutes = Math.round(p.seconds / 60);
     const hours = Math.floor(roundedMinutes / 60);
     const mins = roundedMinutes % 60;
@@ -474,7 +475,7 @@
       <button class="pill home-menu-bottom" id="home-menu-bottom" type="button" aria-haspopup="dialog" aria-controls="home-menu-dialog" aria-label="End of music list. Open menu, help and settings"><span>☰ &nbsp; Menu</span><small>End of music list · Help &amp; settings</small></button>
       <dialog id="home-menu-dialog" aria-labelledby="home-menu-title">
         <div class="home-menu-heading"><h2 id="home-menu-title">Menu</h2><button class="pill" type="button" id="close-home-menu" aria-label="Close menu">Done</button></div>
-      ${C.playlistStatsChecked ? `<p class="playlist-stats-date">Track counts and play times checked ${esc(C.playlistStatsChecked)}. Play times are rounded to the nearest minute.</p>` : ""}
+      ${C.playlistStatsChecked ? `<p class="playlist-stats-date">Track counts checked ${esc(C.playlistStatsChecked)}. Play times are approximate; omitted when playlist count changed.</p>` : ""}
       <footer class="home-help" aria-labelledby="shortcut-section-title">
         <h2 id="shortcut-section-title">Save a shortcut</h2>
         <button type="button" class="pill" id="home-help" aria-haspopup="dialog">Add to Home Screen</button>
