@@ -1,4 +1,4 @@
-/* kingdom-groove-app-build:68 */
+/* kingdom-groove-app-build:84 */
 (() => {
   const C = window.MUSIC_CONFIG;
   const Offline = window.SPIRIT_PRAYERS_OFFLINE;
@@ -44,6 +44,42 @@
     .filter((s) => s.playlists.length);
   const playlists = sections.flatMap((s) => s.playlists);
   const bySlug = Object.fromEntries(playlists.flatMap(p => p.legacySlug ? [[p.slug, p], [p.legacySlug, p]] : [[p.slug, p]]));
+
+  // Exact, verified existing lyric videos. Source IDs remain the audio/save identity.
+  // Watch IDs identify only the public video; never use them as IndexedDB keys.
+  const WTP_PLAYLIST = "PLktQ9F8zYxocLFaR0SrOe5H6CTsBELmn3";
+  const remasterBySource = {"7WNcg7vTbAA":["bjX8HjVfmZI","My Heart Is Full"],"locEeYWaxrs":["aQm4soXKTcE","Five Levels"],"ZMEyVfXMayw":["lOdOP0d-cS8","Interruption"],"CnF4iKMnWWA":["Aund5dpDWqY","The Tao"],"c1iZXGdyLCk":["rMqyV3lQDcw","Remembered"],"EKkdzBk-yiw":["1Bmk6HVHQKE","Fall On Your Sword"],"vRPO_Ajw-bY":["xGf0DwSt2lI","Arrogance"],"mKRBEEmguao":["Ilxa1nG_KUY","Responsibility"],"V6r-zyEbzdg":["wSArhX8cVcQ","Sacred Yes"],"6ndLZkkmsws":["4mSGdW1AOhI","Faster"],"8jy_qKehljY":["C9VUWyno5L8","New Day"],"Ospp4OjXr1Y":["bj7B-7IAMIA","Sing Their Names"],"0ZFpmJJifrg":["lnjBBrndCOw","One World"],"Nli1Gcs1ZHE":["RgMvyJ_FArA","Footprints"],"vrSeMYhOV8c":["DZAAKHohhjk","Chains Off"],"XtWYNDxCmWI":["MR5RThakDVA","Certainty"],"5iKLiihZSmM":["cMSqGElqRtE","How Does It Get Any Better Than This"],"NkZYFjEmrGM":["3dVm4IgYVVE","Let It Shine"],"t235ad_u0eY":["qiPy1A7sgIQ","Legacy"],"G-EJUThvrGw":["e5FG7sVerRA","The Round Table"],"D9KFsGz_Rjs":["ytrQvNmt39Q","Warrior's Path"],"ZTuB3njh0HU":["Gu_IhllKNdE","I Was Wrong"],"0HYhFiQkODA":["uG_LSoNZ49w","Let It Burn"],"s1RLqnAKge0":["urMOvROJ-DM","Shook Up"],"K2j7ydUmpPc":["LBGkqgZiaf4","I Hear You"],"HLjN7-LrUUA":["eJ_Tg7Wyzsc","Walk Humbly"],"whbDPP9C0_0":["6QLmeFZXZdc","Beliefs"],"8O2kXHrsfrk":["Hpzil7GWdAE","The Wolf"],"d97q4Jli2yA":["BLiCb3CfRg8","Simplicity"],"1aA6LlIEwNs":["2UG-pavapIc","All Things"],"i-JRErLm4fE":["FGdvjWJRRN8","City on a Hill"],"G2f-xFIVTJE":["PjLdXN-sATk","Brand New Me"],"pdbRiZLYz5w":["FQuhj8tzRV4","River of Grace"],"booaWzME7cA":["l9lCDtf5Guk","Stand Free"],"SeQK1QeKUlk":["2LBRx4afs5U","Sacred"],"XIkwc8eHXtM":["OJF6QAX7cg8","Failure"],"K8rjPrYD3J8":["bAr5isdb7U4","Good Works"],"uXIGiiQ8VRE":["Jh68rqzHApQ","Centered"],"J8rxl3Oh4-o":["1NDOo1f9v5o","Sovereignty"],"pfENXVPAXLk":["IG5n5x38fjs","Respect"],"B-BO3qJVnCg":["wDVb2M7Vvc0","Trauma"],"ltgXrt_BR0c":["-hUyRx2aq1Y","Wisdom"],"iZH7ED43zbA":["ajVUWQsBgKE","Divine Channel"],"A3rCrhSDZk0":["zFW48yRKE0g","Completion"],"kxLVrlEbxNM":["AIw0hAmZFCQ","Transformation"],"aScmrqoyPa8":["UVD_UaljvBY","Lighthouse"],"G6PL-tD2sCo":["kRA1_0YfT5A","Judgment"],"1gWWOoJcz5g":["0Cf2kvgmVb4","Forgiveness"],"QfStPDCYSdM":["5g7Vr_K-rO0","Purpose and surrender"],"3ZeEDVZfOfw":["Tw_0DBp11gA","Receive"],"4o_w3Py4TOM":["_deFZ5slS_A","Happy to be here"],"kNKGcXdx04g":["vaF21vvxjR8","Energy"],"Mu62l6emE94":["Xvld85QKMGg","Domestication"],"grFXEuagYqc":["j6g-BGkCgZc","Vision"],"UVS8VjFw6TI":["atJxbNYjXHc","Dream Stealers"],"zqt2KT1UUvg":["glSMQ9y4ocQ","Winning Strategies"],"oMfgSshazQQ":["fqxhMIF2VFw","Mess to Message"],"KH54ST6ek8s":["-liR0Uj1FsQ","Magic versus Miracles"],"7c8IUlG1Y24":["mzmBu3yWa28","You know them by their Fruit"],"210Aw-6qjXQ":["hObGf2ocqQ8","Your Mind is Your Garden"],"_O7q4b1Zefc":["msxxRgbX40w","Out Slow The Darkness"],"b4hLDK2dOBM":["3SABh0UXIgA","A Team"],"ce4PP-kUvos":["oL0ZZ-C0ZA4","Touch the Sky"],"oMtCfV0i384":["HIWJ9oWahQU","From the Darkness to the light"],"d_43vaTQHnU":["0cjjLpO1R1A","Service"],"EyUk-D_Iv3o":["rOOpWTCnAng","Vulnerable"],"0mT1vgCj1V0":["kt0o39TD_h4","Good Man to God Man"],"BS4Ix5Eahf8":["xon2S_OOQnk","The Freedom Creed"],"lQ0GlS4atbI":["0mZn3oXpMlM","Stone & Spirit"],"YgRaWGOT9dE":["r2TS3h8rN4I","Sacred Fire"],"PkqucMF2J1U":["m1S0GfnjKQg","Forgive the Mirror"],"9cpkBETfEDM":["_r7Ys3u1mfM","The Observer"],"SIxld9X-AFM":["AMEe8LBX0qU","Time"],"vZ3353C4YV4":["su8LBgFRIGA","The Leap"],"LzY-rHzX8fE":["aeEwoWiR9Ts","The Cave Is Burning"],"bO8Igge1Cgg":["40NT9a_dkj4","Moment of Truth"],"pfVWOoOs9J8":["06CD_b6OqUM","As They Are"],"6BkQlHVpf4k":["W1onG3Ot_CY","Kindness"],"UDWWvtaHJBc":["4VoeC_VMdjM","I Know"],"PklZpVQSyO4":["5BlG9vcVNE8","Drift"],"H8Za8sL65oM":["D0HLWOuT4_E","Don’t Give Me the Crown"],"DAyZFUJWAuc":["a0cEk_XnaE0","The Lie That Saved Me"],"CvbDjnrDwwI":["_SHApbIMWrI","Willing"],"6GOdPyjNy_o":["-2xDy3yK5VI","Question"],"XcCpW-b6ieo":["lT87U0f4k3g","The Pleaser"],"mA9_fONAaj4":["piJcdWbC7j8","Self Sabotage"],"i6mHD9SM1uM":["3JG6dwWh4hg","Intimacy"],"tUzJ54Hymkc":["ylYTkVdUHgs","What the Funk"],"QrakNtDAyU8":["ybUU891jVHs","The Elders"],"ryvUHsR9ybI":["16hR2IJNyZ8","Two Wolves"],"tnchaWAxCyU":["E6jlJ8EuuR0","Hero's Journey"],"ppUtG2gphiw":["RpKBmLIUdbM","Soul Friends"],"1pQ_Nt2zG48":["IT1eumIYOJk","Everything I Need"],"eukVDD50w8c":["VY4xoge-2tc","At the Source"],"KbOLE29WxZY":["n5NXd1Xwd7o","Dust in the Machine"],"MvMR8q3x5SE":["L8geaOC-mic","One and Many"],"XYL8e_slK3A":["YN0Yw8hnHNQ","The Will to Love"],"neT9q9WtlhI":["BVLNudkuCZQ","The Unmoved Mover"],"pBCAlUvs6wI":["IAobg1LzUCM","I Think, Therefore I Am Not"],"zjUL68j2ANw":["wLpM1qQB-x8","Parts of Me"],"iz3dv8eh_yM":["cWeRdgVZKBg","Projection"],"eaQCuwsv3Jk":["OQ8YNRAM5QE","The Inner Critic"],"yKPOGwmfcq8":["5SipaTTF7co","Attachment"],"NLarcFuHi24":["L1SqNoy_GUI","The Real Ones"],"JhOB9BGxvbo":["4V3yaQYz8LA","Wake Up!"],"0UxdPFC4jms":["kJLNQZcgLxE","The Difference"],"EXL0Hu8dvJk":["lj4mcrfDAGQ","Drop The Mask"],"RYTpVeqQuS8":["IZRRtka9MEc","Freedom"],"D8eYKql7Eco":["x4PydhYzA4g","Crazy"],"oQMR5ABQVUo":["wayAYXLP8Qs","Peace"],"bX_kiUC6iK0":["8Ld1l-0APi0","Dance"],"B5zVLWvLM_4":["_YZR0Uyat_c","The Trigger Man"],"OkaFTxeLDIk":["EsK9BJxU86A","From Dust, We Dance"],"jVss6DV5lMo":["N8uuk6i8A9Q","What Is Earthwaking"],"quo9ESOcir0":["a9D0siBQC40","Guard My Heart"],"UiD17uhAhRg":["5mkAvV5owfg","The Surgeon"],"PqlmtQ7y7wU":["RIqVQrAF7l0","The Nurse"],"XQncIV0rLY0":["MRwlXArSmX0","Assisting"],"R8dm1BAW760":["FaojapHCbzU","Congruency"],"nF2kzCn9Imo":["Z_Vr3HXojuI","Integrity Game"],"miUb9D05JIE":["j1WVcoXYL5k","From Not For"],"JjxZe-2a6xY":["45xDMAAY_5E","Leadership"],"t013NzfwhXg":["oqEFwXE2TPs","Always There"],"FpKFvYr84qU":["2WXL4KPyU9E","Group Listening"],"sTyaFHPIpeo":["ihd3zuXQnwk","Love in Disguise"],"fshxDTJ4w3Q":["VC-ISmsctwE","Reality"],"uiZ1lxSEbMQ":["2DS2GlfRXt8","Network Of Conversations"],"74TRR5TUxMY":["84--OYnub7I","Caring Enough Not To Care"],"pHM7BFyaHOA":["zihx7LZvnLQ","Character vs Reputation"],"9Chq9XPUvJo":["KMuYM0HdfD4","Borrowed, Not Owned"],"48_gl6xyQuw":["ZHQjZiBxpQs","Only Time Could Teach"],"IsG3cOMbuFo":["RvzeAqDB0h4","Humble and Ready"],"rUvXs4a9XBo":["SCOc-qRRysY","Stop Talking"],"qQiy01ezpLA":["g8pK03DZnzs","Fulfill It Then Stop"],"7o6XWaXdvf8":["9VYl8vBhrkY","Look Where It’s Pointing"],"sQoUakqMp2s":["MGDEl2CXu2s","The Three You’s"],"CDiM3WDtajs":["RDSBTAOfKHE","Union"],"AJl9mkUhB1E":["Gpjt2as8i5w","Conscious Listening"],"BXtLPfo3Gs4":["2v2x604GWoU","Second Swing"],"4qfFxVCjqD8":["9jp35ds-DVs","Hear More"],"baMKYDgQrxg":["EOpWB8fxcFk","The Listening In The Room"],"hgPxvWPlpQI":["g78KJuQa1l8","Courage"],"71GAL0G0h2k":["bUdCkpQi6OE","What Am I Going To Use It For"],"HGaiNvwKSzA":["PykNIKkvAGM","The Triad"],"rn2Slh63V_o":["Gdm40FKK8ZY","Standards Vs Values"],"E8ayh2YflOc":["Xy0eaudiWmI","Seeing the Greatness"],"kaElB-RiWcc":["PQRPYA_S3e4","Listening and Speaking From Love"],"6N65Yre0yxY":["gBZZ_mr0WdI","Authenticity"],"4VDKN10Fihc":["dU4wlpZ-x7U","They Call It Lazy"],"MI5aaawbT1c":["_yfaJnYSRuI","The Warrior's Promise"],"LLe2iQePjMg":["BuEyWkazijs","Calcification"],"ntz30XmvUKw":["5hDXURyudMo","I Swear"],"oqQnQjPPKzs":["S8zr5e7Kyj0","Right Here, Right Now"],"CNffVgx1-w8":["gSvSuW4Mq1s","Inspiration"],"UCEQoQg3Nuc":["ppBKhoV8lUI","Integrity"],"4Bf44h4p3Ao":["tezW1JvVvmY","Mind Mapping"],"F4BNwMOOUxU":["JMr3VWrJv5c","Fun and Play"],"8OhLhx_Ya8w":["oR-WKC24nZM","Shine It Anyway"],"dY4Xmte2Rss":["Yv_RPpMiTXw","Clarity"],"Jf5nlQr3FgE":["KxMUO-AGoXA","Judged Anyway"],"JAO9XtzRZU8":["lZnCVWCCbkQ","Know When to Stop"],"B8DXR8KVzlk":["sQ-DZtib5PA","Dumb Enough to Learn"],"1rOAN5-UzdA":["GsbsvcJGV9E","Game of Perspective"],"zu-oLiC6HlI":["szOITrNBb_8","Choose Wisely"],"yYduXEI0BKM":["_71URzUwQUY","Explain"],"GgRlnqcDtR0":["oF6LYF1nN_c","Ocean in a Drop"],"fD73yeygpUU":["9HbX6-BVxdQ","Greatness"],"CNtZ7IDhOoY":["9vVLPfbu-GI","Free to Be Disliked"],"0p-iO45OiOs":["rV2bwLZ0a00","Avoiding Life"],"QjSctw5gzuM":["wOL1kpSckCw","Unknown Friends"],"YbpiVHNntP0":["MpAXNtxD6K8","Slow Burn"],"s8awYyeS5L0":["9dPjLvAtpJM","The Wound"],"ieTWud01ysM":["GgvLPyJsi1I","The Price of Freedom"],"zfADKBVQMDY":["vwaSa8bwafM","Welcome"],"ntGy4Vu2BnA":["mTHJPveUGVg","Didn’t Know It Was Gold"],"61wObInzGy4":["YKwErttbWaQ","Wrong Audience"],"WCB_nbtuwv8":["F9qMqByLp2U","Too Free to Fear"],"DmK7qAM03LE":["Lxmj5LbRP1g","Proof of Life"],"C1fvOYvXVDk":["LV7u9Z2gZPI","Lose My Taste"],"D-I3XqwO6IM":["89B_wdcomzA","I’m Not the One"],"RZThqF9SsG4":["OJ2e7SUCrmw","The Generous Hand"],"wBHE2pgFP-A":["nxhdI3TOAl4","Rebellion"],"jUfYp2jne8w":["IlOKUuJNjm8","Becoming"],"fM9EBUrEBBA":["gG9795XSj-U","The Cost"],"6LrNUGHGWyo":["-RdvKU1IyMw","Stop Performing"],"uSlkS2vUHlA":["03-6pYUpako","Embodiment"],"GnYhE0rD3oc":["3QYMiCoQ7vU","Kill the Buddha"],"84QpfieYnvM":["snDOZjGJGwA","Distinguished"],"Hy6S6qS75-k":["I9K_g210DHE","Your Vibe, Your Tribe"],"4YATUbXYSjY":["rERvTxBwPAc","Four Agreements"],"Pbil_GJGZ20":["uz38YoAcing","Acknowledgement"],"myAADUC27is":["EM143NjfnkU","Apology"],"hqULBtEh3kg":["UwmLTQ7C_N4","The Ego"],"A1yCR1x1onw":["jg_LeJ2UwjU","Why to Live"],"ByKBTFIe8qI":["CzRlgHt86iA","I Go First"],"26QFrxu5vTA":["Ay6yw-ZZmKw","Light Up the Dark"],"sIXstoQjYIo":["pmKzYqFJWno","Perfect"],"ffuq_a0SWtc":["kw72z54dYjg","We Did It"],"QE4djqIJh3o":["NrtyfVKkby4","Celebrate"],"kV5gLBzyENU":["0N9CKk9Z4GM","The Villain"],"XYfzMah-XVg":["kV-yW24IODQ","The Hero"],"HJqJY4oxkuY":["odPH7yMmmFA","The Victim"],"lTjf1FLSqJE":["sYe7ZTliXBE","Tree of Knowledge"],"GXPVhkkaDAE":["GXPVhkkaDAE","Waiting"],"V30moGM-EqI":["V30moGM-EqI","Clue by Four"],"d_biDvmCU64":["d_biDvmCU64","Truth"],"LNoqkbTrnuY":["LNoqkbTrnuY","Do It Anyway"],"OBDebTEHRKw":["OBDebTEHRKw","Shame"],"_NvCC1KGheA":["_NvCC1KGheA","Fool Me Once"],"92u1kW43_8I":["92u1kW43_8I","The Hidden Battle"],"0AHjJfVoMBM":["0AHjJfVoMBM","Quitter"],"Grzw0fwqGYw":["Grzw0fwqGYw","Transformation for Evil"],"cN7aDljtM2o":["cN7aDljtM2o","Accountability"],"QQJ8kRGbfec":["8Tip4NHEb9A","I Am"],"Lnt1NI2Oi2Q":["P5uE7Tp4keU","Faith"],"5oGsR8Qrp9s":["dIbImvo9ulw","Devils Wear Decency"],"cAQ_AnVQ6RY":["dakY5IwSJOM","Stranger’s Prayer"],"exhQsTl9h0I":["VU4lcs2nTrI","Beyond Belief"],"4AL2MaRqvLs":["aLXcfqXvAEk","Million Lights"],"_6meaWfIS-k":["BTPhivBAXsU","Forward in Faith"],"y7zWCqfcyt8":["GiAt1o7FOMM","The Gift of This Moment"],"hKUEZjm5df8":["crtyH9vy71s","Make a Joyful Noise"],"qbulrbggrw0":["EQ2B6w2maUE","Speak With an Intention to Be Heard"],"-VK7bqQf6Ps":["ZFYsqNO7dQ0","Through The Floor"],"5kEw-Dzo8u8":["M_XCPq0Qvro","Sacred Moment"],"Y5sx3XlnE0k":["abo21jkECGE","Hijacked"],"34ZF6IZXCrI":["4gEnkz5qNEs","Coachable"],"wX4IFVxCe5g":["lzY6ckFPxXk","The Word and the World"]};
+  const wtpAliases = {"t70rLhw8ziI":"b4lhti49bx8","bjX8HjVfmZI":"7WNcg7vTbAA","aQm4soXKTcE":"locEeYWaxrs","lOdOP0d-cS8":"ZMEyVfXMayw","rMqyV3lQDcw":"c1iZXGdyLCk","DZAAKHohhjk":"vrSeMYhOV8c","MR5RThakDVA":"XtWYNDxCmWI","cMSqGElqRtE":"5iKLiihZSmM","3dVm4IgYVVE":"NkZYFjEmrGM","qiPy1A7sgIQ":"t235ad_u0eY","e5FG7sVerRA":"G-EJUThvrGw","ytrQvNmt39Q":"D9KFsGz_Rjs","Gu_IhllKNdE":"ZTuB3njh0HU","uG_LSoNZ49w":"0HYhFiQkODA","FQuhj8tzRV4":"pdbRiZLYz5w","l9lCDtf5Guk":"booaWzME7cA","2LBRx4afs5U":"SeQK1QeKUlk","OJF6QAX7cg8":"XIkwc8eHXtM","bAr5isdb7U4":"K8rjPrYD3J8","Jh68rqzHApQ":"uXIGiiQ8VRE","1NDOo1f9v5o":"J8rxl3Oh4-o","IG5n5x38fjs":"pfENXVPAXLk","wDVb2M7Vvc0":"B-BO3qJVnCg","-hUyRx2aq1Y":"ltgXrt_BR0c","ajVUWQsBgKE":"iZH7ED43zbA","zFW48yRKE0g":"A3rCrhSDZk0","UVD_UaljvBY":"aScmrqoyPa8","kRA1_0YfT5A":"G6PL-tD2sCo","0Cf2kvgmVb4":"1gWWOoJcz5g","vaF21vvxjR8":"kNKGcXdx04g","Xvld85QKMGg":"Mu62l6emE94","j6g-BGkCgZc":"grFXEuagYqc","atJxbNYjXHc":"UVS8VjFw6TI","glSMQ9y4ocQ":"zqt2KT1UUvg","0cjjLpO1R1A":"d_43vaTQHnU","rOOpWTCnAng":"EyUk-D_Iv3o","kt0o39TD_h4":"0mT1vgCj1V0","RpKBmLIUdbM":"ppUtG2gphiw","RvzeAqDB0h4":"IsG3cOMbuFo","SCOc-qRRysY":"rUvXs4a9XBo","g8pK03DZnzs":"qQiy01ezpLA","9VYl8vBhrkY":"7o6XWaXdvf8","MGDEl2CXu2s":"sQoUakqMp2s","RDSBTAOfKHE":"CDiM3WDtajs","Gpjt2as8i5w":"AJl9mkUhB1E","2v2x604GWoU":"BXtLPfo3Gs4","9jp35ds-DVs":"4qfFxVCjqD8","EOpWB8fxcFk":"baMKYDgQrxg","g78KJuQa1l8":"hgPxvWPlpQI","bUdCkpQi6OE":"71GAL0G0h2k","PykNIKkvAGM":"HGaiNvwKSzA","Gdm40FKK8ZY":"rn2Slh63V_o","Xy0eaudiWmI":"E8ayh2YflOc","PQRPYA_S3e4":"kaElB-RiWcc","gBZZ_mr0WdI":"6N65Yre0yxY","BuEyWkazijs":"LLe2iQePjMg","5hDXURyudMo":"ntz30XmvUKw","9geqw5DGOkk":"zuOVjxAmnLg","mgDbRa5i_j8":"GXPVhkkaDAE","c225w8yL_t4":"V30moGM-EqI","lyYMlkFPlSY":"d_biDvmCU64","sHxngM8N6rU":"LNoqkbTrnuY","SNhXuEDE_t8":"OBDebTEHRKw","Q-5g0PDOYEE":"_NvCC1KGheA","lgEyftnjgXQ":"92u1kW43_8I","A4qSJrNT6Cg":"0AHjJfVoMBM","HzISKbKuKCE":"Grzw0fwqGYw","H3vtL3CKnjI":"cN7aDljtM2o","Aund5dpDWqY":"CnF4iKMnWWA","1Bmk6HVHQKE":"EKkdzBk-yiw","xGf0DwSt2lI":"vRPO_Ajw-bY","Ilxa1nG_KUY":"mKRBEEmguao","wSArhX8cVcQ":"V6r-zyEbzdg","4mSGdW1AOhI":"6ndLZkkmsws","C9VUWyno5L8":"8jy_qKehljY","bj7B-7IAMIA":"Ospp4OjXr1Y","lnjBBrndCOw":"0ZFpmJJifrg","RgMvyJ_FArA":"Nli1Gcs1ZHE","urMOvROJ-DM":"s1RLqnAKge0","LBGkqgZiaf4":"K2j7ydUmpPc","eJ_Tg7Wyzsc":"HLjN7-LrUUA","6QLmeFZXZdc":"whbDPP9C0_0","Hpzil7GWdAE":"8O2kXHrsfrk","BLiCb3CfRg8":"d97q4Jli2yA","2UG-pavapIc":"1aA6LlIEwNs","FGdvjWJRRN8":"i-JRErLm4fE","PjLdXN-sATk":"G2f-xFIVTJE","AIw0hAmZFCQ":"kxLVrlEbxNM","5g7Vr_K-rO0":"QfStPDCYSdM","Tw_0DBp11gA":"3ZeEDVZfOfw","_deFZ5slS_A":"4o_w3Py4TOM","fqxhMIF2VFw":"oMfgSshazQQ","-liR0Uj1FsQ":"KH54ST6ek8s","mzmBu3yWa28":"7c8IUlG1Y24","hObGf2ocqQ8":"210Aw-6qjXQ","msxxRgbX40w":"_O7q4b1Zefc","3SABh0UXIgA":"b4hLDK2dOBM","oL0ZZ-C0ZA4":"ce4PP-kUvos","HIWJ9oWahQU":"oMtCfV0i384","xon2S_OOQnk":"BS4Ix5Eahf8","0mZn3oXpMlM":"lQ0GlS4atbI","r2TS3h8rN4I":"YgRaWGOT9dE","m1S0GfnjKQg":"PkqucMF2J1U","_r7Ys3u1mfM":"9cpkBETfEDM","AMEe8LBX0qU":"SIxld9X-AFM","su8LBgFRIGA":"vZ3353C4YV4","aeEwoWiR9Ts":"LzY-rHzX8fE","40NT9a_dkj4":"bO8Igge1Cgg","06CD_b6OqUM":"pfVWOoOs9J8","W1onG3Ot_CY":"6BkQlHVpf4k","4VoeC_VMdjM":"UDWWvtaHJBc","5BlG9vcVNE8":"PklZpVQSyO4","D0HLWOuT4_E":"H8Za8sL65oM","a0cEk_XnaE0":"DAyZFUJWAuc","_SHApbIMWrI":"CvbDjnrDwwI","-2xDy3yK5VI":"6GOdPyjNy_o","lT87U0f4k3g":"XcCpW-b6ieo","piJcdWbC7j8":"mA9_fONAaj4","3JG6dwWh4hg":"i6mHD9SM1uM","ylYTkVdUHgs":"tUzJ54Hymkc","ybUU891jVHs":"QrakNtDAyU8","16hR2IJNyZ8":"ryvUHsR9ybI","E6jlJ8EuuR0":"tnchaWAxCyU","IT1eumIYOJk":"1pQ_Nt2zG48","VY4xoge-2tc":"eukVDD50w8c","n5NXd1Xwd7o":"KbOLE29WxZY","L8geaOC-mic":"MvMR8q3x5SE","YN0Yw8hnHNQ":"XYL8e_slK3A","BVLNudkuCZQ":"neT9q9WtlhI","IAobg1LzUCM":"pBCAlUvs6wI","wLpM1qQB-x8":"zjUL68j2ANw","cWeRdgVZKBg":"iz3dv8eh_yM","OQ8YNRAM5QE":"eaQCuwsv3Jk","5SipaTTF7co":"yKPOGwmfcq8","L1SqNoy_GUI":"NLarcFuHi24","4V3yaQYz8LA":"JhOB9BGxvbo","kJLNQZcgLxE":"0UxdPFC4jms","lj4mcrfDAGQ":"EXL0Hu8dvJk","IZRRtka9MEc":"RYTpVeqQuS8","x4PydhYzA4g":"D8eYKql7Eco","wayAYXLP8Qs":"oQMR5ABQVUo","8Ld1l-0APi0":"bX_kiUC6iK0","_YZR0Uyat_c":"B5zVLWvLM_4","EsK9BJxU86A":"OkaFTxeLDIk","N8uuk6i8A9Q":"jVss6DV5lMo","a9D0siBQC40":"quo9ESOcir0","5mkAvV5owfg":"UiD17uhAhRg","RIqVQrAF7l0":"PqlmtQ7y7wU","MRwlXArSmX0":"XQncIV0rLY0","FaojapHCbzU":"R8dm1BAW760","Z_Vr3HXojuI":"nF2kzCn9Imo","j1WVcoXYL5k":"miUb9D05JIE","45xDMAAY_5E":"JjxZe-2a6xY","oqEFwXE2TPs":"t013NzfwhXg","2WXL4KPyU9E":"FpKFvYr84qU","ihd3zuXQnwk":"sTyaFHPIpeo","VC-ISmsctwE":"fshxDTJ4w3Q","2DS2GlfRXt8":"uiZ1lxSEbMQ","84--OYnub7I":"74TRR5TUxMY","zihx7LZvnLQ":"pHM7BFyaHOA","KMuYM0HdfD4":"9Chq9XPUvJo","ZHQjZiBxpQs":"48_gl6xyQuw","dU4wlpZ-x7U":"4VDKN10Fihc","_yfaJnYSRuI":"MI5aaawbT1c","S8zr5e7Kyj0":"oqQnQjPPKzs","gSvSuW4Mq1s":"CNffVgx1-w8","ppBKhoV8lUI":"UCEQoQg3Nuc","tezW1JvVvmY":"4Bf44h4p3Ao","JMr3VWrJv5c":"F4BNwMOOUxU","oR-WKC24nZM":"8OhLhx_Ya8w","Yv_RPpMiTXw":"dY4Xmte2Rss","KxMUO-AGoXA":"Jf5nlQr3FgE","lZnCVWCCbkQ":"JAO9XtzRZU8","sQ-DZtib5PA":"B8DXR8KVzlk","GsbsvcJGV9E":"1rOAN5-UzdA","szOITrNBb_8":"zu-oLiC6HlI","_71URzUwQUY":"yYduXEI0BKM","oF6LYF1nN_c":"GgRlnqcDtR0","9HbX6-BVxdQ":"fD73yeygpUU","9vVLPfbu-GI":"CNtZ7IDhOoY","rV2bwLZ0a00":"0p-iO45OiOs","wOL1kpSckCw":"QjSctw5gzuM","MpAXNtxD6K8":"YbpiVHNntP0","9dPjLvAtpJM":"s8awYyeS5L0","GgvLPyJsi1I":"ieTWud01ysM","vwaSa8bwafM":"zfADKBVQMDY","mTHJPveUGVg":"ntGy4Vu2BnA","YKwErttbWaQ":"61wObInzGy4","F9qMqByLp2U":"WCB_nbtuwv8","Lxmj5LbRP1g":"DmK7qAM03LE","LV7u9Z2gZPI":"C1fvOYvXVDk","89B_wdcomzA":"D-I3XqwO6IM","OJ2e7SUCrmw":"RZThqF9SsG4","nxhdI3TOAl4":"wBHE2pgFP-A","IlOKUuJNjm8":"jUfYp2jne8w","gG9795XSj-U":"fM9EBUrEBBA","-RdvKU1IyMw":"6LrNUGHGWyo","03-6pYUpako":"uSlkS2vUHlA","3QYMiCoQ7vU":"GnYhE0rD3oc","snDOZjGJGwA":"84QpfieYnvM","I9K_g210DHE":"Hy6S6qS75-k","rERvTxBwPAc":"4YATUbXYSjY","uz38YoAcing":"Pbil_GJGZ20","EM143NjfnkU":"myAADUC27is","UwmLTQ7C_N4":"hqULBtEh3kg","jg_LeJ2UwjU":"A1yCR1x1onw","CzRlgHt86iA":"ByKBTFIe8qI","Ay6yw-ZZmKw":"26QFrxu5vTA","pmKzYqFJWno":"sIXstoQjYIo","kw72z54dYjg":"ffuq_a0SWtc","NrtyfVKkby4":"QE4djqIJh3o","0N9CKk9Z4GM":"kV5gLBzyENU","kV-yW24IODQ":"XYfzMah-XVg","odPH7yMmmFA":"HJqJY4oxkuY","sYe7ZTliXBE":"lTjf1FLSqJE","8Tip4NHEb9A":"QQJ8kRGbfec","P5uE7Tp4keU":"Lnt1NI2Oi2Q","dIbImvo9ulw":"5oGsR8Qrp9s","dakY5IwSJOM":"cAQ_AnVQ6RY","VU4lcs2nTrI":"exhQsTl9h0I","aLXcfqXvAEk":"4AL2MaRqvLs","BTPhivBAXsU":"_6meaWfIS-k","GiAt1o7FOMM":"y7zWCqfcyt8","crtyH9vy71s":"hKUEZjm5df8","EQ2B6w2maUE":"qbulrbggrw0","ZFYsqNO7dQ0":"-VK7bqQf6Ps","M_XCPq0Qvro":"5kEw-Dzo8u8","abo21jkECGE":"Y5sx3XlnE0k","4gEnkz5qNEs":"34ZF6IZXCrI","lzY6ckFPxXk":"wX4IFVxCe5g"};
+  const recordingId = id => Object.hasOwn(wtpAliases,id) ? wtpAliases[id] : id;
+  const remasterFor = id => Object.hasOwn(remasterBySource,recordingId(id)) ? remasterBySource[recordingId(id)] : null;
+  const streamId = song => song?.streamVideoId || song?.videoId;
+  const thumbUrl = id => "https://i.ytimg.com/vi/"+id+"/mqdefault.jpg";
+  function canonicalCover(cover) {
+    const raw=cover.videoId, id=recordingId(raw), remaster=remasterFor(raw);
+    if (id===raw && !remaster) return cover;
+    const artId=remaster ? remaster[0] : raw;
+    return {...cover,videoId:id,streamVideoId:artId,
+      ...(remaster ? {watchVideoId:artId} : {}),
+      ...(cover.autoArtwork ? {art:thumbUrl(artId),artVideoId:artId,fallbackArt:cover.fallbackArt || thumbUrl(raw)} : {})};
+  }
+  function canonicalCovers(covers) {
+    const seen=new Set();
+    return covers.map(canonicalCover).filter(c=>!seen.has(c.videoId)&&seen.add(c.videoId));
+  }
+  function playlistRows(index, playlistId) {
+    const input=index?.[playlistId];
+    if (!Array.isArray(input)) return null;
+    if (playlistId!==WTP_PLAYLIST) return input;
+    // Some originals are absent from the old static index, but their exact
+    // remasters were independently verified in today's actual public playlist.
+    const seen=new Set(input.map(row=>recordingId(row[0])));
+    return [...input,...Object.entries(remasterBySource).filter(([id])=>!seen.has(id))
+      .map(([id,[watch,title]])=>[id,title+" | What the Phunk (Official Lyric Video)"])];
+  }
+  function coverForRow(rawId,title,artist,knownArt) {
+    const art=knownArt.get(recordingId(rawId)) || knownArt.get(rawId);
+    return canonicalCover(art || {videoId:rawId,name:splitTitle(title).name,artist,autoArtwork:true,art:thumbUrl(rawId)});
+  }
 
   // ── Helpers ───────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -227,7 +263,8 @@
     let h = "";
     try { h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); } catch { /* Use Home if a shortcut has an invalid hash. */ }
     const localPlaylist = bySlug[h]?.localCovers ? bySlug[h] : null;
-    const artPlaylist = h.startsWith("cover-art/") ? bySlug[h.slice(10)] : localPlaylist;
+    const primaryWtp = navigator.onLine && bySlug[h]?.id===WTP_PLAYLIST ? bySlug[h] : null;
+    const artPlaylist = h.startsWith("cover-art/") ? bySlug[h.slice(10)] : (localPlaylist || primaryWtp);
     const newReleases = h === "new-releases";
     const searchTerm = h.startsWith("search/") ? h.slice(7) : null;
     const artRoute = searchTerm !== null || newReleases || h === "cover-art" || Boolean(artPlaylist);
@@ -237,7 +274,7 @@
     }
     galleryActive = artRoute ? h : "";
     document.body.classList.toggle("cover-gallery-open", artRoute);
-    if (artRoute) return renderCoverGallery(artPlaylist, newReleases, {autoplay:Boolean(localPlaylist && autoplay), directList:Boolean(localPlaylist),searchTerm});
+    if (artRoute) return renderCoverGallery(artPlaylist, newReleases, {autoplay:Boolean((localPlaylist || primaryWtp) && autoplay), directList:Boolean(localPlaylist || primaryWtp),searchTerm});
     if (h === "all") return renderList(null);
     if (bySlug[h]) {
       const p = bySlug[h];
@@ -393,13 +430,13 @@
   }
   function releaseCovers(data, curated) {
     const artwork = new Map(curated.map(cover => [cover.videoId,cover]));
-    return recentReleases(data).map(song => artwork.get(song.videoId) || {
+    return canonicalCovers(recentReleases(data).map(song => artwork.get(recordingId(song.videoId)) || artwork.get(song.videoId) || {
       videoId:song.videoId,
       name:splitTitle(song.title).name,
       artist:song.playlists.map(id => playlists.find(p => p.id === id)?.section).find(Boolean) || "Kingdom Groove Music",
       autoArtwork:true,
       art:song.thumb
-    });
+    }));
   }
   function refreshReleaseNote() {
     const note = $("#release-note");
@@ -667,19 +704,21 @@
     if (!words.length) return [];
     const byId=new Map(), knownArt=new Map(curated.map(c=>[c.videoId,c]));
     const add=(cover, extra="")=>{
+      cover=canonicalCover(cover);
+      extra += " " + (remasterFor(cover.videoId)?.[1] || "");
       const previous=byId.get(cover.videoId);
       if(previous) { previous.terms += " " + extra; return; }
       byId.set(cover.videoId,{cover,terms:cover.name+" "+cover.artist+" "+extra});
     };
     for(const p of playlists) {
       for(const cover of p.localCovers||[]) add({...cover,watchVideoId:p.watchVideoId},p.section);
-      const rows=index[p.id];
+      const rows=playlistRows(index,p.id);
       if(!Array.isArray(rows)) continue;
       for(const row of rows) {
         if(!Array.isArray(row)||!/^[-\w]{11}$/.test(row[0])||typeof row[1]!=="string") continue;
         const [id,title]=row;
         const cleanTitle=title.split(/\s+[—–|]\s+|\s+-\s+/)[0];
-        add(knownArt.get(id)||{videoId:id,name:cleanTitle,artist:p.section,autoArtwork:true,art:"https://i.ytimg.com/vi/"+id+"/mqdefault.jpg"},p.section+" "+title);
+        add(coverForRow(id,cleanTitle,p.section,knownArt),p.section+" "+title);
       }
     }
     for(const cover of curated) add(cover);
@@ -727,18 +766,16 @@
       }
       const ownArt = new Map(curated.map(x => [x.videoId,x]));
       const catalog=searching ? await loadPlaylistArt().catch(()=>null) : null;
-      const rows = playlist && !local ? (await loadPlaylistArt())[playlist.id] : null;
+      const rows = playlist && !local ? playlistRows(await loadPlaylistArt(),playlist.id) : null;
       if (playlist && !local && !Array.isArray(rows)) throw Error("Playlist unavailable");
       if(searching && !catalog) {
         status.textContent="The music catalog isn’t available right now. Open the app once online, then try again.";
         return;
       }
-      const covers = searching ? catalogMatches(searchTerm,catalog,curated) : local || (newReleases ? releaseCovers(releaseData, curated) : playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => {
-        return ownArt.get(videoId) || {videoId,name:splitTitle(title).name,artist:playlist.section,autoArtwork:true,art:`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`};
-      }) : curated.filter(cover => !cover.hideInLegacy));
+      const covers = searching ? catalogMatches(searchTerm,catalog,curated) : canonicalCovers(local || (newReleases ? releaseCovers(releaseData, curated) : playlist ? rows.filter(row => Array.isArray(row) && /^[a-zA-Z0-9_-]{11}$/.test(row[0]) && typeof row[1] === "string").map(([videoId,title]) => coverForRow(videoId,title,playlist.section,ownArt)) : curated.filter(cover => !cover.hideInLegacy)));
       if (!gallery.isConnected || routeKey !== galleryActive) return;
       if (!covers.length) { status.textContent = searching ? "No matching songs. Try a different title or artist." : newReleases ? "No releases in the past 30 days." : "No covers are available yet."; return; }
-      const queue = covers.map(cover => ({videoId:cover.videoId,title:cover.name + " — " + cover.artist}));
+      const queue = covers.map(cover => ({videoId:cover.videoId,streamVideoId:cover.streamVideoId,watchVideoId:cover.watchVideoId,title:cover.name + " — " + cover.artist}));
       if(searching) {
         const intro=gallery.querySelector(".cover-intro");
         intro.classList?.add("search-result-count");
@@ -748,9 +785,14 @@
       status.remove();
       gallery.insertAdjacentHTML("beforeend", `<ul class="cover-tiles">${covers.map((cover, index) => `
         <li><button class="cover-song" data-cover-index="${index}" type="button" aria-label="Open cover and play ${esc(cover.name)} by ${esc(cover.artist)}">
-          <img src="${esc(cover.art)}" width="800" height="450" ${index > 1 ? 'loading="lazy"' : ''} decoding="async" alt="">
+          <img src="${esc(cover.art)}" ${cover.fallbackArt?`data-fallback-art="${esc(cover.fallbackArt)}"`:""} width="800" height="450" ${index > 1 ? 'loading="lazy"' : ''} decoding="async" alt="">
           ${searching?`<span class="catalog-result-name">${esc(cover.name)}<small>${esc(cover.artist)}</small></span>`:""}
         </button></li>`).join("")}</ul>`);
+      for(const image of gallery.querySelectorAll("img[data-fallback-art]")){
+        const fallback=()=>{if(image.src!==image.dataset.fallbackArt)image.src=image.dataset.fallbackArt;};
+        image.addEventListener("error",fallback);
+        if(image.complete && !image.naturalWidth)fallback();
+      }
       const openCover = setupCoverViewer(gallery, covers, queue);
       gallery.addEventListener("click", event => {
         const button = event.target.closest("[data-cover-index]");
@@ -771,6 +813,12 @@
         if(first)openCover(0,first);
       }
     } catch {
+      if (gallery.isConnected && directList && playlist?.id===WTP_PLAYLIST) {
+        // If the optional gallery index was unavailable, preserve the original
+        // streaming/download route. Never strand saved tracks on missing covers.
+        galleryActive="";document.body.classList.remove("cover-gallery-open");
+        renderPlaylist(playlist,false);return;
+      }
       if (gallery.isConnected) status.textContent = "The covers aren’t available right now. Try again when you’re online.";
     }
   }
@@ -790,6 +838,7 @@
         ${playerTransport("play", "data-sleeve-play")}
         ${playerTransport("next", "data-sleeve-next")}
         ${playerTransport("screen", "data-sleeve-art-full")}
+        <button type="button" class="pill" data-sleeve-watch hidden>Watch ↗</button>
         <button type="button" class="pill" data-sleeve-close aria-label="Exit gallery" title="Exit gallery">Exit</button>
       </div>
       <div class="cover-accessible-status">
@@ -822,9 +871,10 @@
     const openArtwork = cover => {
       const revision = ++coverArtRevision;
       const ready = sharpCoverUrls.get(cover.videoId);
+      img.onerror=()=>{if(cover.fallbackArt && img.src!==cover.fallbackArt)img.src=cover.fallbackArt;};
       img.src = ready || cover.art;
       if (!cover.autoArtwork || ready || !navigator.onLine) return;
-      const url = `https://i.ytimg.com/vi/${cover.videoId}/maxresdefault.jpg`;
+      const url = `https://i.ytimg.com/vi/${cover.artVideoId || cover.videoId}/maxresdefault.jpg`;
       const full = new Image();
       full.src = url;
       full.decode().then(() => {
@@ -881,6 +931,9 @@
       qs("page").textContent = `${cover.artist} · ${index + 1} of ${covers.length}`;
       openArtwork(cover);
       img.alt = `Cover art for ${cover.name} by ${cover.artist}`;
+      qs("watch").hidden=!remasterFor(cover.videoId);
+      qs("watch").style.display=remasterFor(cover.videoId)?"":"none";
+      qs("watch").setAttribute("aria-label","Watch "+cover.name+" lyric video on YouTube");
       reset();
       refreshTransport();
     };
@@ -1001,6 +1054,15 @@
       qs("screen-help").hidden=true;
       if(fullscreen()===surface){await exitArtFull();syncArtFull();return;}
       await expandArt(true);
+    };
+    qs("watch").onclick=()=>{
+      const id=remasterFor(covers[index].videoId)?.[0];
+      if(!id) return;
+      if(!navigator.onLine) {toast("Reconnect to watch the lyric video. Your saved audio is still available.");return;}
+      yieldCoverPlayback();
+      view.querySelector("[data-off-audio]")?.pause();
+      try {state.player?.pauseVideo?.();state.playlistPlayer?.pauseVideo?.();}catch{}
+      window.open("https://www.youtube.com/watch?v="+id,"_blank","noopener");
     };
     qs("close").onclick=()=>dialog.close();
     qs("play").onclick=()=>{
@@ -1515,7 +1577,7 @@
     const hosted=queueIsHosted;
     stopQueueAudio();
     if(hosted && navigator.onLine && state.queue[state.qi] && !state.queue[state.qi].videoId.startsWith("local-")) {
-      if(state.playerReady) state.player.loadVideoById(state.queue[state.qi].videoId);
+      if(state.playerReady) state.player.loadVideoById(streamId(state.queue[state.qi]));
       else ensurePlayer();
       syncCoverTransport?.();return;
     }
@@ -1611,7 +1673,7 @@
     } else if (s.videoId.startsWith("local-")) {
       queueUnavailable=true;
       toast("Couldn’t open this recording. Reconnect and retry.");
-    } else if (state.playerReady) state.player.loadVideoById(s.videoId);
+    } else if (state.playerReady) state.player.loadVideoById(streamId(s));
     else ensurePlayer();
     syncCoverTransport?.();
   }
@@ -1619,13 +1681,13 @@
   function ensurePlayer() {
     if (state.player || !state.apiReady || state.qi < 0 || queueLoading || queueAudioUrl || queueUnavailable) return;
     state.player = new YT.Player("player", {
-      videoId: state.queue[state.qi].videoId,
+      videoId: streamId(state.queue[state.qi]),
       playerVars: { autoplay: 1, playsinline: 1, rel: 0, controls: 1, fs: 0, origin: location.origin },
       events: {
         onReady: (e) => {
           state.playerReady = true;
           if(queueLoading || queueAudioUrl || queueUnavailable) { e.target.pauseVideo(); return; }
-          const v = state.queue[state.qi]?.videoId;
+          const v = streamId(state.queue[state.qi]);
           if (v && e.target.getVideoData?.().video_id !== v) e.target.loadVideoById(v);
           else e.target.playVideo();
         },
