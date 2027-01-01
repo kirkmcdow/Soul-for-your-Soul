@@ -1,11 +1,11 @@
 "use strict";
 const root = new URL("./", self.location.href);
 const prefix = "music-for-the-spirit-shell-offline-v";
-const cacheName = prefix + "85";
+const cacheName = prefix + "86";
 const url = p => new URL(p, root).href;
 const index = url("index.html");
 const assets = { "style.css":"text/css", "config.js":"javascript", "prayers-offline.js":"javascript", "app.js":"javascript" };
-const critical = ["style.css?v=48","config.js?v=30","prayers-offline.js?v=47","app.js?v=84"];
+const critical = ["style.css?v=48","config.js?v=30","prayers-offline.js?v=48","app.js?v=84"];
 const optional = ["funk-pets-cover.webp","cover-gallery-44Cf4VgyG8g.webp","cover-gallery-rbisCv5jXso.webp","playlist-art-strips.webp","playlist-art-strips.json","playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=8","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
 const ownOptional = new Map(optional.map(p => [new URL(p,root).pathname,url(p)]));
 const requiredPaths = new Set(Object.keys(assets).map(p=>new URL(p,root).pathname));
@@ -13,8 +13,8 @@ const appPaths = new Set([root.pathname,new URL(index).pathname]);
 const stamp = n => n.startsWith(prefix) && /^\d+$/.test(n.slice(prefix.length)) ? Number(n.slice(prefix.length)) : -1;
 async function names(){
  let keys=[];
- try{keys=await caches.keys();}catch{keys=[prefix+"84",prefix+"83",prefix+"82",prefix+"72",prefix+"71"];}
- const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<85).sort((a,b)=>stamp(b)-stamp(a));
+ try{keys=await caches.keys();}catch{keys=[prefix+"85",prefix+"84",prefix+"83",prefix+"82",prefix+"72",prefix+"71"];}
+ const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<86).sort((a,b)=>stamp(b)-stamp(a));
  return [cacheName,...saved];
 }
 function mime(res, kind) {
@@ -24,8 +24,8 @@ function mime(res, kind) {
 function responseIsTrusted(res){
  return res?.ok&&!res.redirected&&(!res.url||new URL(res.url).origin===root.origin);
 }
-const pinned={"app.js?v=68":"212014bc868f01d710fde05d696ff6da4e144ec9675cbbf727ec8b59d0c46e3b","prayers-offline.js?v=47":"7e3f6859370a44c54dc0ee6a968599757c7829e8164c0ac3b14a00c0a3298f09","prayers-offline.js?v=46":"ebde2ff45647b5b0f98121476a2a5327231e36fcc13100ac12b28317d83808e0","config.js?v=30":"bae8724a06cbed2e4d08c1132561e737601a67694272424d19ad4cd514105d99","style.css?v=48":"730748ef2e71458f5009d815f7d6372ef11d66af20e126f9cac397be6c54bc8e","app.js?v=84":"239cf9bf6f5fbc1d0688bf56804f7d1caeebdfd1a68ad226c18fb4706e36a80c"};
-const pages=new Set(["4d096a5906ea035054a591a6e8e42a428e209e4cc8f2474c9a6841885eccd43e","6b39fccf570331f789c9583ddd1820fa68b538d791630452fc03765b295dd54a","d5c9db3047cc72d7e052089d089d5f4413048e42e225e158ad2ac0480c884712"]);
+const pinned={"prayers-offline.js?v=48":"10ae7298a8b2a926cb255d829a85ecc60e842d772935f2644f1d6e19ae70a72d","app.js?v=68":"212014bc868f01d710fde05d696ff6da4e144ec9675cbbf727ec8b59d0c46e3b","prayers-offline.js?v=47":"7e3f6859370a44c54dc0ee6a968599757c7829e8164c0ac3b14a00c0a3298f09","prayers-offline.js?v=46":"ebde2ff45647b5b0f98121476a2a5327231e36fcc13100ac12b28317d83808e0","config.js?v=30":"bae8724a06cbed2e4d08c1132561e737601a67694272424d19ad4cd514105d99","style.css?v=48":"730748ef2e71458f5009d815f7d6372ef11d66af20e126f9cac397be6c54bc8e","app.js?v=84":"239cf9bf6f5fbc1d0688bf56804f7d1caeebdfd1a68ad226c18fb4706e36a80c"};
+const pages=new Set(["2e054ef00f964f2a72974a9a1745f214ca95244c05b557175f1c1f9b9a320a90","4d096a5906ea035054a591a6e8e42a428e209e4cc8f2474c9a6841885eccd43e","6b39fccf570331f789c9583ddd1820fa68b538d791630452fc03765b295dd54a","d5c9db3047cc72d7e052089d089d5f4413048e42e225e158ad2ac0480c884712"]);
 async function sha(response){
  const bytes=await response.clone().arrayBuffer();
  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");

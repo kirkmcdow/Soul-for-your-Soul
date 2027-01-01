@@ -1,4 +1,4 @@
-/* kingdom-groove-offline-build:47 */
+/* kingdom-groove-offline-build:48 */
 (() => {
 "use strict";
 const catalogs = {
@@ -527,7 +527,18 @@ async function checkNewSource(response,blob,track){
  if(got!==track.sha256)throw Error("Recording verification failed.");
 }
 const usableCopy=blob=>blob instanceof Blob&&blob.size>0;
-const savedCopy=(modern,legacy)=>usableCopy(modern)?modern:usableCopy(legacy)?legacy:null;
+// Validate at read time without deleting or changing the user's stored bytes.
+const expectedSizes=new Map();
+for(const catalog of Object.values(catalogs))for(const track of catalog.tracks){
+ if(!Number.isSafeInteger(track.bytes)||track.bytes<=0)continue;
+ if(!expectedSizes.has(track.key))expectedSizes.set(track.key,new Set());
+ expectedSizes.get(track.key).add(track.bytes);
+}
+function savedCopy(modern,legacy,key){
+ const sizes=expectedSizes.get(key);
+ const matches=blob=>usableCopy(blob)&&(!sizes||sizes.has(blob.size));
+ return matches(modern)?modern:matches(legacy)?legacy:null;
+}
 const supports=id=>Boolean(catalogs[id]);
 const partial=id=>Boolean(catalogs[id]?.partial);
 const forVideo=(c,id)=>id?c.tracks.find(t=>t.id===id||t.aliases?.includes(id)):undefined;
@@ -641,7 +652,7 @@ async function read(c){
  return access("readonly",s=>{
   const entries=c.tracks.map(t=>[t.key,s.get("recording:"+t.key)]);
   const legacy=(c.title==="Prayers"||c.tracks.some(t=>t.sharedPrayer))?s.get("prayers-v1"):null;
-  return ()=>Object.fromEntries(entries.map(([key,r])=>[key,savedCopy(r.result,legacy?.result?.[key])]));
+  return ()=>Object.fromEntries(entries.map(([key,r])=>[key,savedCopy(r.result,legacy?.result?.[key],key)]));
  });
 }
 // Reuse checked catalog IDs; never choose a saved recording by title alone.
@@ -656,7 +667,7 @@ async function readSavedAudio(id){
   const row=s.get("recording:"+key);
   const legacy=all.some(t=>t.key===key&&t.sharedPrayer)?s.get("prayers-v1"):null;
   return ()=>{
-   return savedCopy(row.result,legacy?.result?.[key]);
+   return savedCopy(row.result,legacy?.result?.[key],key);
   };
  });
 }
