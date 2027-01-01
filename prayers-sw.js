@@ -1,21 +1,20 @@
 "use strict";
 const root = new URL("./", self.location.href);
 const prefix = "music-for-the-spirit-shell-offline-v";
-const cacheName = prefix + "72";
+const cacheName = prefix + "85";
 const url = p => new URL(p, root).href;
 const index = url("index.html");
 const assets = { "style.css":"text/css", "config.js":"javascript", "prayers-offline.js":"javascript", "app.js":"javascript" };
-const critical = ["style.css?v=48","config.js?v=30","prayers-offline.js?v=47","app.js?v=68"];
+const critical = ["style.css?v=48","config.js?v=30","prayers-offline.js?v=47","app.js?v=84"];
 const optional = ["funk-pets-cover.webp","cover-gallery-44Cf4VgyG8g.webp","cover-gallery-rbisCv5jXso.webp","playlist-art-strips.webp","playlist-art-strips.json","playlist-covers.json","cover-gallery.json","recent-releases.json","manifest.webmanifest?v=8","kingdom-crown-192.png","kingdom-crown-512.png","kingdom-crown-180.png","kingdom-crown-maskable-512.png"];
 const ownOptional = new Map(optional.map(p => [new URL(p,root).pathname,url(p)]));
 const requiredPaths = new Set(Object.keys(assets).map(p=>new URL(p,root).pathname));
 const appPaths = new Set([root.pathname,new URL(index).pathname]);
-const marker = new Map([[url("app.js?v=68"),"kingdom-groove-app-build:68"],[url("prayers-offline.js?v=47"),"kingdom-groove-offline-build:47"]]);
 const stamp = n => n.startsWith(prefix) && /^\d+$/.test(n.slice(prefix.length)) ? Number(n.slice(prefix.length)) : -1;
 async function names(){
  let keys=[];
- try{keys=await caches.keys();}catch{}
- const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<72).sort((a,b)=>stamp(b)-stamp(a));
+ try{keys=await caches.keys();}catch{keys=[prefix+"84",prefix+"83",prefix+"82",prefix+"72",prefix+"71"];}
+ const saved=keys.filter(n=>stamp(n)>=0&&stamp(n)<85).sort((a,b)=>stamp(b)-stamp(a));
  return [cacheName,...saved];
 }
 function mime(res, kind) {
@@ -25,14 +24,19 @@ function mime(res, kind) {
 function responseIsTrusted(res){
  return res?.ok&&!res.redirected&&(!res.url||new URL(res.url).origin===root.origin);
 }
-async function sameBuild(response, asset) {
- if (!responseIsTrusted(response)||!mime(response,assets[asset.split("?")[0]])) return false;
- if(asset==="config.js?v=30")return /window\.MUSIC_CONFIG\s*=/.test(await response.clone().text());
- const want=marker.get(url(asset));
- return !want||(await response.clone().text()).includes(want);
+const pinned={"app.js?v=68":"212014bc868f01d710fde05d696ff6da4e144ec9675cbbf727ec8b59d0c46e3b","prayers-offline.js?v=47":"7e3f6859370a44c54dc0ee6a968599757c7829e8164c0ac3b14a00c0a3298f09","prayers-offline.js?v=46":"ebde2ff45647b5b0f98121476a2a5327231e36fcc13100ac12b28317d83808e0","config.js?v=30":"bae8724a06cbed2e4d08c1132561e737601a67694272424d19ad4cd514105d99","style.css?v=48":"730748ef2e71458f5009d815f7d6372ef11d66af20e126f9cac397be6c54bc8e","app.js?v=84":"239cf9bf6f5fbc1d0688bf56804f7d1caeebdfd1a68ad226c18fb4706e36a80c"};
+const pages=new Set(["4d096a5906ea035054a591a6e8e42a428e209e4cc8f2474c9a6841885eccd43e","6b39fccf570331f789c9583ddd1820fa68b538d791630452fc03765b295dd54a","d5c9db3047cc72d7e052089d089d5f4413048e42e225e158ad2ac0480c884712"]);
+async function sha(response){
+ const bytes=await response.clone().arrayBuffer();
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function sameBuild(response,asset){
+ if(!responseIsTrusted(response)||!mime(response,assets[asset.split("?")[0]]))return false;
+ try{return Object.prototype.hasOwnProperty.call(pinned,asset)&&await sha(response)===pinned[asset];}catch{return false;}
 }
 async function shellFiles(response) {
  if (!responseIsTrusted(response)||!mime(response,"text/html")) return null;
+ try{if(!pages.has(await sha(response)))return null;}catch{return null;}
  const html=await response.clone().text();
  if (!/<title>Kingdom Groove Music<\/title>/i.test(html)) return null;
  const versions=Object.keys(assets).map(p=>{
@@ -55,6 +59,8 @@ async function fetchOK(request,{timeout=2200,cache="no-cache"}={}) {
  try {
   const response=await fetch(request,{signal:controller.signal,cache,redirect:"error"});
   if (!responseIsTrusted(response)) throw Error("App files unavailable");
+  // Keep abort active until the small same-origin shell resource finishes.
+  await response.clone().arrayBuffer();
   return response;
  } finally {clearTimeout(timer);}
 }
@@ -77,31 +83,77 @@ self.addEventListener("install",event=>event.waitUntil((async()=>{
  await self.skipWaiting();
 })()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
- // Keep a previous known-good shell and its cached gallery metadata.
- let backup;
- for(const name of (await names()).slice(1)){
-  const old=await caches.open(name);
-  if(!backup&&await coherent(old)) backup=name;
-  if(name!==backup)await caches.delete(name);
- }
+ // Do not read old caches during activation. Navigation checks each on demand.
  await self.clients.claim();
 })()));
 const recovery = () => new Response('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kingdom Groove Music</title><body style="background:#121016;color:#fff;font:18px system-ui;padding:1.25rem"><h1>Kingdom Groove Music</h1><p>The offline app couldn’t open. Connect once, reopen the app, then try again.</p><p>Your saved songs haven’t been removed.</p><a style="color:#ffbc87" href="./">Try again</a></body>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8"}});
+// A read failure affects only this asset. Other pinned copies may survive.
+async function readable(cache,file){
+ try{return await sameBuild(await cache.match(url(file)),file);}
+ catch{return false;}
+}
 async function navigation(){
- for(const name of await names()){
-  try{const page=await coherent(await caches.open(name));if(page)return page;}catch{}
+ const buckets=await names();
+ const candidates=[];
+ for(const name of buckets){
+  try{
+   const cache=await caches.open(name);
+   const page=await cache.match(index);
+   const files=await shellFiles(page);
+   if(!files)continue;
+   const missing=(await Promise.all(files.map(async file=>
+     await readable(cache,file)?null:file))).filter(Boolean);
+   if(!missing.length)return page;
+   candidates.push({page,missing,files});
+  }catch{}
+ }
+ // Exact files may survive separately across versions. No writes or networking.
+ for(const {page,missing} of candidates){
+  const found=await Promise.all(missing.map(async file=>{
+   for(const name of buckets){
+    try{if(await sameBuild(await (await caches.open(name)).match(url(file)),file))return true;}catch{}
+   }
+   return false;
+  }));
+  if(found.every(Boolean))return page;
  }
  try {
-  const page=await fetchOK(index);
-  if (JSON.stringify(await shellFiles(page))!==JSON.stringify(critical)) throw Error("Not the matching app page");
+  // Restore only an incomplete shell. Commit the entry point last.
+  // Reuse individually pinned assets across old buckets if possible.
+  // Reuse only an already verified page for this exact release.
+  // An unavailable index must not block repair of a single dependency.
+  const local=candidates.find(c=>JSON.stringify(c.files)===JSON.stringify(critical));
+  const [page,...parts]=await Promise.all([
+   local?.page || fetchOK(index).catch(()=>null),...critical.map(p=>exactAsset(url(p),new URL(url(p))))
+  ]);
+  if(JSON.stringify(await shellFiles(page))!==JSON.stringify(critical)||
+    !parts.every(r=>r.status===200))return recovery();
+  const dest=await caches.open(cacheName);
+  // Do not duplicate valid cached assets when storage is tight.
+  // Recheck every dependency before serving the page.
+  for(const [i,p] of critical.entries()){
+   let present=false;
+   for(const name of buckets){
+    try{if(await readable(await caches.open(name),p)){present=true;break;}}catch{}
+   }
+   if(!present)await dest.put(url(p),parts[i].clone());
+  }
+  if(!local)await dest.put(index,page.clone());
+  for(const p of critical){
+   let valid=false;
+   for(const name of buckets){
+    try{if(await readable(await caches.open(name),p)){valid=true;break;}}catch{}
+   }
+   if(!valid)return recovery();
+  }
   return page;
  } catch {return recovery();}
 }
 async function exactAsset(request,u){
  const base=u.pathname.slice(root.pathname.length);
- const version=base+u.search;
+ const version=u.search?base+u.search:critical.find(v=>v.startsWith(base+"?"));
  for(const name of await names()){
-  try{const item=await (await caches.open(name)).match(u.href);if(await sameBuild(item,version))return item;}catch{}
+  try{const item=await (await caches.open(name)).match(u.search?u.href:url(version));if(await sameBuild(item,version))return item;}catch{}
  }
  // Current or explicit unversioned resources can recover from network.
  // Unknown versioned requests cannot be fulfilled by a different release.
@@ -113,13 +165,6 @@ async function exactAsset(request,u){
  }
  return new Response("",{status:503});
 }
-async function refreshConfig(request){
- if(self.navigator.onLine===false)return;
- try{
-  const item=await fetchOK(request,{timeout:1500});
-  if(await sameBuild(item,"config.js?v=30"))await (await caches.open(cacheName)).put(url("config.js?v=30"),item);
- }catch{}
-}
 function expectedOptional(u){
  if(u.pathname.endsWith(".json")||u.pathname.endsWith(".webmanifest"))return "json";
  if(u.pathname.endsWith(".webp"))return "image/webp";
@@ -129,9 +174,11 @@ async function supportingAsset(request,u,canonical){
  const kind=expectedOptional(u);
  let fallback;
  for(const name of await names()){
+  try {
   const cache=await caches.open(name);
   const entry=await cache.match(u.href)||await cache.match(canonical);
   if(responseIsTrusted(entry)&&mime(entry,kind)){fallback=entry;break;}
+  } catch { continue; }
  }
  try{
   if(self.navigator.onLine===false&&fallback)return fallback;
@@ -148,7 +195,6 @@ self.addEventListener("fetch",event=>{
   event.respondWith(navigation());return;
  }
  if(requiredPaths.has(u.pathname)){
-  if(u.href===url("config.js?v=30"))event.waitUntil(refreshConfig(request));
   event.respondWith(exactAsset(request,u));return;
  }
  const canonical=ownOptional.get(u.pathname);
