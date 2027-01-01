@@ -933,3 +933,12 @@ body.cover-gallery-open { background:#100d11; color:#fff8ed; color-scheme:dark; 
 .home .featured-artist .playlist-actions .pill{min-height:44px;padding:6px 10px;font-size:.9rem;line-height:1.15;background:#562741;color:#fff8ed;border:1px solid #562741}
 .home .featured-artist .playlist-actions .playlist-download::before{margin-right:4px;font-size:1em}
 .home .featured-artist .playlist-actions [data-offline-saved]{font-size:.82rem;padding:0}
+
+/* Search results look like the cover gallery: full-width artwork on the same
+   dark page, with the song name in a slim dark caption instead of a white bar. */
+.cover-gallery > .catalog-search { margin:10px 0 2px; padding:0 12px; }
+.cover-gallery > .catalog-search input { padding:12px 16px; min-height:48px; }
+.cover-gallery .search-result-count { margin:0; padding:6px 12px 10px; font-size:.95rem; font-weight:650; color:#eee0dc; }
+.cover-gallery .catalog-result-name { background:#100d11; color:#fff8ed; font-size:1rem; font-weight:700; line-height:1.25; padding:7px 12px 9px; overflow-wrap:anywhere; }
+.cover-gallery .catalog-result-name small { margin-top:2px; font-size:.85rem; font-weight:500; color:#cdb5ad; }
+.cover-gallery .cover-song:hover .catalog-result-name { background:#1b151c; }

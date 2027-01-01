@@ -698,6 +698,17 @@
     } catch { /* The gallery link remains clear and usable offline. */ }
   }
 
+  // Show a plain song name in search results: drop the artist, "Official
+  // Audio" and lesson tags from upload titles. Display only; the full title
+  // still counts for matching, and no song identity changes.
+  function tidyTitle(title) {
+    const start=title.split(/\s+[—–|]\s+|\s+-\s+/)[0];
+    const artists="what\\s+the\\s+(?:phunk|funk)|rooted|soul\\s+for\\s+your\\s+soul|sanctified|narrow\\s+road|funk\\s+pets";
+    let name=start.replace(new RegExp("\\s+by\\s+(?:"+artists+")\\b.*$","i"),"");
+    for(let i=0;i<3;i++) name=name.replace(/[\s\])”"]+$/,"").replace(/\s*[([]?\s*official\s+(?:audio|lyric\s+video|music\s+video|video)\s*[)\]]?$/i,"");
+    name=name.replace(/[\s\]”"]+$/,"").replace(/\s{2,}/g," ").trim();
+    return name || start;
+  }
   // Search the existing catalog, including local tracks, without a YouTube API key.
   function catalogMatches(term, index, curated) {
     const words=norm(term.trim()).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -717,8 +728,7 @@
       for(const row of rows) {
         if(!Array.isArray(row)||!/^[-\w]{11}$/.test(row[0])||typeof row[1]!=="string") continue;
         const [id,title]=row;
-        const cleanTitle=title.split(/\s+[—–|]\s+|\s+-\s+/)[0];
-        add(coverForRow(id,cleanTitle,p.section,knownArt),p.section+" "+title);
+        add(coverForRow(id,tidyTitle(title),p.section,knownArt),p.section+" "+title);
       }
     }
     for(const cover of curated) add(cover);
