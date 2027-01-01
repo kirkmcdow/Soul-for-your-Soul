@@ -15,6 +15,7 @@ stamp=now.isoformat()
 floor=(now-timedelta(days=120)).isoformat()[:10]
 ns={'a':'http://www.w3.org/2005/Atom','yt':'http://www.youtube.com/xml/schemas/2015'}
 def fetch(id):
+ reason='Feed unavailable'
  for attempt in range(2):
   try:
    url='https://www.youtube.com/feeds/videos.xml?'+urlencode({'playlist_id':id})
@@ -30,10 +31,27 @@ def fetch(id):
      items.append((vid,title,date))
    return id,items,None
   except Exception as e:
+   reason=f'{type(e).__name__}: {e}'
    if not attempt: time.sleep(2)
- return id,None,str(e) if 'e' in locals() else 'Feed unavailable'
-with ThreadPoolExecutor(max_workers=5) as pool: results=list(pool.map(fetch,ids))
+ return id,None,reason
+def fetch_all(wanted):
+ with ThreadPoolExecutor(max_workers=5) as pool: return {r[0]:r for r in pool.map(fetch,wanted)}
+# YouTube sometimes refuses every feed for a minute or so. Wait and ask again
+# for only the missing ones, staying inside the workflow's five-minute limit.
+started=time.monotonic()
+found=fetch_all(ids)
+last=time.monotonic()-started
+for wait in (15,30,60):
+ missing=[i for i in ids if found[i][1] is None]
+ if not missing or time.monotonic()-started+wait+last>170:break
+ print(f'{len(missing)}/{len(ids)} feeds unavailable; trying those again in {wait}s.',file=sys.stderr)
+ time.sleep(wait)
+ again=time.monotonic()
+ found.update(fetch_all(missing))
+ last=time.monotonic()-again
+results=[found[i] for i in ids]
 failed=[i for i,a,_ in results if a is None]
+for why in sorted({w for _,a,w in results if a is None}):print('Feed error: '+why,file=sys.stderr)
 if len(failed)==len(ids):sys.exit('All feeds unavailable; keeping the last good index.')
 videos={}
 for row in old.get('videos',[]):
